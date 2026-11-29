@@ -194,7 +194,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     <SeatStepper className="lg:ml-auto lg:shrink-0" label="Entradas" value={seatCount} min={minSeats} max={maxSeats} onAdd={addSeat} onRemove={removeSeat} />
   ) : null;
   const joinLabel = left > 0 ? (seatCount > 1 ? "Comprar entradas" : "Comprar entrada") : "Inscribirme de suplente";
-  const payLabel = "Pagar";
+  const payLabel = seatCount > 1 ? "Comprar entradas" : "Comprar entrada";
   // Anotado sin pagar: va al pago con todos los cupos (los que ya tenia + los marcados).
   const payNow = () => {
     const go = () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?cupos=${seatCount}` : ""}`);
@@ -225,7 +225,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
       // Entradas extra reservados: se pagan aparte, sin tocar lo que ya pagaste.
       cta = (
         <div className="space-y-2 lg:contents">
-          <PitchButton className="w-full uppercase lg:basis-full" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pending === 1 ? "Pagar 1 entrada extra" : `Pagar ${pending} entradas extra`}</PitchButton>
+          <PitchButton className="w-full uppercase lg:basis-full" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pending === 1 ? "Comprar entrada" : "Comprar entradas"}</PitchButton>
         </div>
       );
     } else if (!me.paid && me.receiptStatus === "pending") {
