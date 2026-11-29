@@ -2,14 +2,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import { markMatchSeen } from "@/lib/seen-matches";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { useLocation } from "wouter";
-import { CalendarDays, Clock, MapPin, Search } from "lucide-react";
+import { CalendarDays, Clock, Layers, MapPin, Search, Timer, Users } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { RuleList } from "@/components/pichangas/rule-list";
 import { PlayerRow } from "@/components/pichangas/player-row";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
-import { CollapsibleCard, OrganizerCard, SectionCard } from "@/components/pichangas/detail-cards";
+import { CollapsibleCard, InfoTitle, InfoValue, OrganizerCard, SectionCard } from "@/components/pichangas/detail-cards";
 import { DirectionsButton } from "@/components/pichangas/directions-button";
 import { TicketButton } from "@/components/pichangas/ticket-button";
 import { squadOf } from "@/lib/squad";
@@ -17,13 +17,12 @@ import { Button } from "@/components/ui/button";
 import { SeatStepper } from "@/components/pichangas/seat-stepper";
 import { HoldCountdown, useSecondsLeft } from "@/components/pichangas/hold-countdown";
 import { SquadList } from "@/components/pichangas/squad-list";
-import { MatchQuestions } from "@/components/pichangas/match-chat";
 import { NightBadge, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import {
-  HOLD_MINUTES, coverPhotos, dayLabel, hasStarted, priceLabel, spotsLeft, time12Label,
+  FORMAT_LABEL, HOLD_MINUTES, SURFACE_LABEL, coverPhotos, dayLabel, hasStarted, priceLabel, spotsLeft, time12Label,
   timeRange12, useJoinLeave, useMatch,
 } from "@/lib/pichangas";
 
@@ -33,13 +32,13 @@ interface MatchDetailViewProps {
 }
 
 
-function InfoRow({ icon: Icon, title, children, action }: { icon: typeof MapPin; title: string; children: ReactNode; /** Boton a la derecha de la fila (p. ej. "Cómo llegar"). */ action?: ReactNode }) {
+function InfoRow({ icon: Icon, title, children, action, className }: { icon: typeof MapPin; title: string; children: ReactNode; /** Boton a la derecha de la fila (p. ej. "Cómo llegar"). */ action?: ReactNode; className?: string }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className={cn("flex items-center gap-3", className)}>
       <Icon className="size-5 shrink-0 self-start text-aqua" aria-hidden />
       <div className="min-w-0 flex-1">
-        <p className="text-body font-bold text-night-text">{title}</p>
-        <div className="text-label text-night-muted">{children}</div>
+        <InfoTitle>{title}</InfoTitle>
+        <InfoValue>{children}</InfoValue>
       </div>
       {action}
     </div>
@@ -111,6 +110,15 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   const pending = me?.paid ? (me.pendingSeats ?? 0) : 0;
   const extraMax = me?.paid && me.status === "confirmed" && !isOrganizer && !cancelled && !started ? Math.max(0, Math.min(left, 6 - (1 + me.guests))) : 0;
   const canPick = !cancelled && !started && !isOrganizer && maxPicks > 0 && (!me || (me.status === "confirmed" && !me.paid));
+  // Ya pagado: las entradas extra que muestra el selector se ven marcadas en la plantilla (mismo numero en los dos lados).
+  const extraPicks = extraMax > 0 ? Array.from({ length: Math.min(extraCount, extraMax) }, (_, i) => i) : [];
+  const seatsPickable = canPick || (me?.paid === true && me.status === "confirmed" && extraMax > 0);
+  const seatsSelected = me?.paid ? extraPicks : picks;
+  const seatsLimitReached = me?.paid ? Math.min(extraCount, extraMax) >= extraMax : limitReached;
+  const toggleSeat = (i: number) => {
+    if (me?.paid) { setExtraCount(Math.max(1, Math.min(i + 1, extraMax))); return; }
+    togglePick(i);
+  };
   const seatCount = me ? baseSeats + picks.length : Math.max(1, picks.length);
   const maxSeats = me ? baseSeats + maxPicks : Math.max(1, maxPicks);
   // Con la reserva sin pagar se puede bajar hasta 1 cupo (quitando invitados); ya pagada, no.
@@ -274,19 +282,34 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className="h-full w-full" />
         </div>
 
-        <section className={cn(surfaceClass(), "space-y-4 p-card-pad")} aria-label="Datos del partido">
-          <InfoRow icon={CalendarDays} title={dayLabel(match.startsAt)}>
-            {new Date(match.startsAt).toLocaleDateString("es-PE", { timeZone: "America/Lima", weekday: "long", day: "numeric", month: "long" })}
-          </InfoRow>
-          <InfoRow icon={Clock} title={timeRange12(match.startsAt, match.durationMinutes)}>{match.durationMinutes} minutos de juego</InfoRow>
-          <InfoRow icon={MapPin} title={match.venue.name} action={<DirectionsButton venue={match.venue} />}>
-            {match.venue.address ? `${match.venue.address}, ` : ""}{match.venue.district}
-            <br />
-          </InfoRow>
-        </section>
+        <section className={cn(surfaceClass(), "p-card-pad")} aria-label="Datos del partido">
+          {/* Dos columnas: los datos cortos se emparejan y los largos (fecha, direccion) ocupan toda la fila. */}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-4">
+            <InfoRow icon={CalendarDays} title="Fecha" className="col-span-2">
+              {new Date(match.startsAt).toLocaleDateString("es-PE", { timeZone: "America/Lima", weekday: "long", day: "numeric", month: "long" })}
+            </InfoRow>
+            <InfoRow icon={Clock} title="Hora">
+              {timeRange12(match.startsAt, match.durationMinutes)}
+            </InfoRow>
+            <InfoRow icon={Timer} title="Duración">
+              {match.durationMinutes} minutos de juego
+            </InfoRow>
+            <InfoRow icon={Users} title="Formato">
+              {FORMAT_LABEL[match.format] ?? match.format}
+            </InfoRow>
+            <InfoRow icon={Layers} title="Superficie">
+              {SURFACE_LABEL[match.venue.surface] ?? match.venue.surface}
+            </InfoRow>
+            <InfoRow icon={MapPin} title="Dirección" action={<DirectionsButton venue={match.venue} />} className="col-span-2">
+              {match.venue.name}
+              <br />
+              {match.venue.address ? `${match.venue.address}, ` : ""}{match.venue.district}
+            </InfoRow>
+          </div>
 
-        {/* El organizador va debajo de los datos del partido (columna izquierda). */}
-        <OrganizerCard name={organizerName} avatar={organizerAvatar} isMe={isOrganizer} />
+          {/* El organizador vive dentro de la tarjeta de datos del partido, debajo de la direccion. */}
+          <OrganizerCard name={organizerName} avatar={organizerAvatar} isMe={isOrganizer} className="mt-4 border-t border-night-high pt-4" />
+        </section>
         </div>
 
         <div className="space-y-section-gap lg:col-start-2 lg:row-start-2">
@@ -299,19 +322,17 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           left={left}
           currentUserId={currentUserId}
           cancelled={cancelled}
-          canJoin={canPick}
-          selected={picks}
+          canJoin={seatsPickable}
+          selected={seatsSelected}
           mineHeld={!!me && me.status === "confirmed" && !isOrganizer && (!me.paid || pending > 0)}
-          limitReached={limitReached}
-          onToggle={togglePick}
+          limitReached={seatsLimitReached}
+          onToggle={toggleSeat}
           onRemoveGuest={removeHeldGuest}
           busy={busy}
         />
 
         {/* Plegado por defecto: las reglas ya se leen en el pase y no deben competir con la plantilla ni con el boton de pago. */}
         <CollapsibleCard title="Reglas del encuentro"><RuleList startsAt={match.startsAt} /></CollapsibleCard>
-        {/* Preguntas al organizador: abiertas a cualquier jugador con sesion, aunque aun no tenga cupo. */}
-        {currentUserId && <CollapsibleCard title="Preguntas al organizador" lazy><MatchQuestions matchId={match.id} organizerId={match.organizerId} /></CollapsibleCard>}
 
         {waitlist.length > 0 && (
           <SectionCard title="Suplentes" description="Entran por orden de llegada si alguien se baja.">
@@ -324,7 +345,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
         )}
 
         {match.description && (
-          <SectionCard title="Notas del organizador"><p className="text-body text-night-muted">{match.description}</p></SectionCard>
+          <SectionCard title="Descripción"><p className="text-body text-night-muted">{match.description}</p></SectionCard>
         )}
         </div>
       </div>

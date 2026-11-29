@@ -2,7 +2,8 @@ import type { HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttribut
 import { surfaceClass } from "@/components/pichangas/surface";
 import type { LucideIcon } from "lucide-react";
 import { ListChecks } from "lucide-react";
-import { NightInput } from "@/components/pichangas/night-controls";
+import { useLocation } from "wouter";
+import { NightBackLink, NightInput } from "@/components/pichangas/night-controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -109,8 +110,9 @@ export function AdminThead({ className, ...props }: HTMLAttributes<HTMLTableSect
   return <thead className={cn("sticky top-0 z-sticky bg-night-high", className)} {...props} />;
 }
 
-export function AdminTr({ className, ...props }: HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn("transition-colors duration-fast hover:bg-night-high", className)} {...props} />;
+/** Fila de tabla. Con `onOpen` toda la fila abre el detalle/edicion (los botones de la fila usan AdminActionsTd, que no propaga el clic). */
+export function AdminTr({ className, onOpen, ...props }: HTMLAttributes<HTMLTableRowElement> & { onOpen?: () => void }) {
+  return <tr className={cn("transition-colors duration-fast hover:bg-night-high", onOpen && "cursor-pointer", className)} onClick={onOpen} {...props} />;
 }
 
 type Align = "left" | "center" | "right";
@@ -141,7 +143,7 @@ export function AdminSub({ children }: { children: ReactNode }) {
 
 export function AdminActionsTd({ children }: { children: ReactNode }) {
   return (
-    <td className="whitespace-nowrap px-4 py-3">
+    <td className="whitespace-nowrap px-4 py-3" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-end gap-2">{children}</div>
     </td>
   );
@@ -221,24 +223,42 @@ export function AdminSelect({ options, placeholder, value, onChange, id, disable
 
 const DIALOG = "border-night-highest bg-night text-night-text";
 
-export function AdminFormDialog({ open, onOpenChange, title, testId, children, onCancel, onSubmit, submitLabel, submitDisabled }: {
-  open: boolean; onOpenChange: (o: boolean) => void; title: string; testId?: string; children: ReactNode;
+/**
+ * Formulario de alta/edicion como PAGINA (no modal): vuelta atras, titulo, campos y botones. Las vistas la muestran en lugar de la lista
+ * y su estado vive en la URL (/panel/<seccion>/new o /panel/<seccion>/<id8>), asi el boton Atras y los enlaces funcionan.
+ */
+export function AdminFormDialog({ open, title, testId, children, onCancel, onSubmit, submitLabel, submitDisabled }: {
+  open: boolean; onOpenChange?: (o: boolean) => void; title: string; testId?: string; children: ReactNode;
   onCancel: () => void; onSubmit: () => void; submitLabel: string; submitDisabled?: boolean;
 }) {
+  if (!open) return null;
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-testid={testId} className={DIALOG}>
-        <DialogHeader><DialogTitle className="text-night-text">{title}</DialogTitle></DialogHeader>
-        <div className="space-y-field-gap">
-          {children}
-          <div className="flex gap-2 pt-2">
-            <AdminButton className="flex-1" onClick={onCancel}>Cancelar</AdminButton>
-            <AdminButton tone="pitch" className="flex-1" disabled={submitDisabled} onClick={onSubmit}>{submitLabel}</AdminButton>
-          </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <section data-testid={testId} aria-labelledby="admin-form-title" className="w-full max-w-2xl space-y-field-gap">
+      <div className="space-y-2">
+        <NightBackLink label="Volver a la lista" onClick={onCancel} />
+        <h2 id="admin-form-title" className="text-heading font-bold text-night-text">{title}</h2>
+      </div>
+      {children}
+      <div className="flex gap-2 pt-2">
+        <AdminButton className="flex-1" onClick={onCancel}>Cancelar</AdminButton>
+        <AdminButton tone="pitch" className="flex-1" disabled={submitDisabled} onClick={onSubmit}>{submitLabel}</AdminButton>
+      </div>
+    </section>
   );
+}
+
+/**
+ * Estado del formulario en la URL: /panel/<seccion> = lista (undefined), /panel/<seccion>/new = nuevo (null),
+ * /panel/<seccion>/<id8> = editando ese elemento. Misma forma que un useState: [form, setForm].
+ */
+export function useFormRoute<T extends { id: string }>(items: readonly T[]): [T | null | undefined, (v: T | null | undefined) => void] {
+  const [location, setLocation] = useLocation();
+  const parts = location.split("?")[0].split("/");
+  const base = `/${parts[1]}/${parts[2]}`;
+  const third = parts[3];
+  const form = !third ? undefined : third === "new" ? null : items.find((i) => i.id === third || i.id.slice(0, 8) === third);
+  const setForm = (v: T | null | undefined) => setLocation(v === undefined ? base : v === null ? `${base}/new` : `${base}/${v.id.slice(0, 8)}`);
+  return [form, setForm];
 }
 
 export function AdminConfirm({ open, onOpenChange, title, description, confirmLabel, cancelLabel = "Volver", destructive, onConfirm }: {

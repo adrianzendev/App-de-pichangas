@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BankAccount } from "@shared/schema";
 import {
   AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminSub,
-  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr,
+  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute,
 } from "@/components/pichangas/admin-ui";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -28,7 +28,7 @@ function AccountForm({ open, account, saving, onClose, onSubmit }: {
     if (!open) return;
     setTried(false);
     setF(account ? { bankName: account.bankName, accountHolder: account.accountHolder, accountNumber: account.accountNumber, accountType: account.accountType } : EMPTY);
-  }, [open, account]);
+  }, [open, account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof AccountState>(k: K, v: string) => setF((s) => ({ ...s, [k]: v }));
   const bad = { bankName: f.bankName.trim().length < 2, accountHolder: f.accountHolder.trim().length < 3, accountNumber: f.accountNumber.trim().length < 6 };
   const submit = () => {
@@ -68,7 +68,7 @@ export function AdminAccountsView() {
   const qc = useQueryClient();
   const { data = [], isLoading, isError, refetch } = useQuery<BankAccount[]>({ queryKey: ["/api/bank-accounts"] });
   const accounts = data.filter((a) => a.countryCode === "PE");
-  const [form, setForm] = useState<BankAccount | null | undefined>(undefined); // undefined = cerrado, null = nueva
+  const [form, setForm] = useFormRoute<BankAccount>(accounts);
   const [toDelete, setToDelete] = useState<BankAccount | null>(null);
 
   const refresh = () => {
@@ -98,6 +98,12 @@ export function AdminAccountsView() {
       onError: (e) => toast({ variant: "destructive", title: "No pudimos guardar la cuenta", description: errorText(e) }),
     });
 
+  if (form !== undefined) {
+    return (
+      <AccountForm open={form !== undefined} account={form ?? null} saving={save.isPending} onClose={() => setForm(undefined)} onSubmit={onSubmit} />
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex items-center justify-between gap-3">
@@ -111,7 +117,7 @@ export function AdminAccountsView() {
           </AdminThead>
           <AdminTbody>
             {accounts.map((a) => (
-              <AdminTr key={a.id} data-testid={`admin-account-${a.id}`}>
+              <AdminTr key={a.id} data-testid={`admin-account-${a.id}`} onOpen={() => setForm(a)}>
                 <AdminTd tone="primary">{a.bankName}<AdminSub>{TYPE_LABEL[a.accountType] ?? a.accountType} · {a.currency}</AdminSub></AdminTd>
                 <AdminTd>{a.accountHolder}</AdminTd>
                 <AdminTd tone="primary">{a.accountNumber}</AdminTd>
@@ -126,7 +132,6 @@ export function AdminAccountsView() {
           </AdminTbody>
         </AdminTable>
       </AdminTableState>
-      <AccountForm open={form !== undefined} account={form ?? null} saving={save.isPending} onClose={() => setForm(undefined)} onSubmit={onSubmit} />
       <AdminConfirm
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import {
   AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminSub,
-  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTextarea, AdminTh, AdminThead, AdminTr,
+  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTextarea, AdminTh, AdminThead, AdminTr, useFormRoute,
 } from "@/components/pichangas/admin-ui";
 import { NightCheckbox } from "@/components/pichangas/night-controls";
 import { toast } from "@/hooks/use-toast";
@@ -27,7 +27,7 @@ function RuleForm({ rule, open, saving, onClose, onSubmit }: {
   const [tried, setTried] = useState(false);
   useEffect(() => {
     if (open) { setF(rule ? { title: rule.title, description: rule.description, icon: rule.icon, isActive: rule.isActive } : EMPTY); setTried(false); }
-  }, [open, rule]);
+  }, [open, rule?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const badTitle = f.title.trim().length < 3;
   const badDesc = f.description.trim().length < 3;
   const submit = () => { setTried(true); if (!badTitle && !badDesc) onSubmit({ ...f, title: f.title.trim(), description: f.description.trim() }); };
@@ -69,7 +69,7 @@ export function AdminRulesView() {
   const move = useAdminAction(moveRuleRequest);
   const remove = useAdminAction(deleteRuleRequest);
   // form: undefined = cerrado, null = regla nueva, AdminRule = editando.
-  const [form, setForm] = useState<AdminRule | null | undefined>(undefined);
+  const [form, setForm] = useFormRoute<AdminRule>(data);
   const [toDelete, setToDelete] = useState<AdminRule | null>(null);
 
   const save = (d: AdminRuleInput) => {
@@ -80,6 +80,12 @@ export function AdminRulesView() {
     if (form) update.mutate({ id: form.id, data: d }, opts); else create.mutate(d, opts);
   };
 
+  if (form !== undefined) {
+    return (
+      <RuleForm rule={form ?? null} open={form !== undefined} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex justify-end"><AdminButton tone="pitch" onClick={() => setForm(null)}>Nueva regla</AdminButton></div>
@@ -88,10 +94,10 @@ export function AdminRulesView() {
           <AdminThead><tr><AdminTh>Regla</AdminTh><AdminTh>Estado</AdminTh><AdminTh align="center">Orden</AdminTh><AdminActionsTh /></tr></AdminThead>
           <AdminTbody>
             {data.map((r, i) => (
-              <AdminTr key={r.id}>
+              <AdminTr key={r.id} onOpen={() => setForm(r)}>
                 <AdminTd tone="primary">{r.title}<AdminSub>{r.description}</AdminSub></AdminTd>
                 <AdminTd>{r.isActive ? <AdminBadge tone="success">Visible</AdminBadge> : <AdminBadge tone="neutral">Oculta</AdminBadge>}</AdminTd>
-                <AdminTd align="center">
+                <AdminTd align="center" onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-center gap-1">
                     <AdminButton compact aria-label="Subir" disabled={i === 0} onClick={() => move.mutate({ id: r.id, direction: "up" })}><ArrowUp className="size-icon-md" /></AdminButton>
                     <AdminButton compact aria-label="Bajar" disabled={i === data.length - 1} onClick={() => move.mutate({ id: r.id, direction: "down" })}><ArrowDown className="size-icon-md" /></AdminButton>
@@ -108,7 +114,6 @@ export function AdminRulesView() {
           </AdminTbody>
         </AdminTable>
       </AdminTableState>
-      <RuleForm rule={form ?? null} open={form !== undefined} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
       <AdminConfirm
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}

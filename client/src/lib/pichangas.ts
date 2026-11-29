@@ -242,6 +242,14 @@ export function useVenues() {
   return useQuery<Venue[], Error, Venue[]>({ queryKey: ["/api/venues"], staleTime: 10 * 60 * 1000, select: (d) => d ?? [] });
 }
 
+/** Notas del partido (descripcion): solo el organizador las agrega o cambia; el admin las edita desde su panel. */
+export function useUpdateMatchDescription() {
+  return useMutation({
+    mutationFn: async ({ id, description }: { id: string; description: string }) =>
+      (await apiRequest("PATCH", `/api/matches/${id}`, { description: description.trim() || null })).json(),
+  });
+}
+
 /** Anotarse / bajarse: tras cada accion se refresca el feed, el detalle y Mis partidos. */
 export function useJoinLeave(matchId: string) {
   const qc = useQueryClient();

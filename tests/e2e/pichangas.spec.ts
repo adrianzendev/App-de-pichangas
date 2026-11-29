@@ -217,6 +217,49 @@ test.describe("Pago manual con comprobante", () => {
 });
 
 test.describe("Panel de administracion", () => {
+  test("Partidos: un clic en la fila abre la edición como página (URL con el id), no como modal", async ({ page, context }) => {
+    await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
+    await loginApi(context.request, ADMIN);
+    const all: { id: string; title: string }[] = await (await context.request.get("/api/admin/pichangas/matches")).json();
+    const target = all[0];
+    const short = target.id.slice(0, 8);
+    await page.goto("/panel/matches", { waitUntil: "networkidle" });
+    await page.getByTestId("admin-match-search").fill(short);
+    await page.getByTestId(`admin-match-${target.id}`).locator("td").first().click();
+    await expect(page).toHaveURL(new RegExp(`/panel/matches/${short}$`));
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Editar partido" })).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+    // Abrir el enlace directo también funciona, y "Volver" regresa a la lista
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Editar partido" })).toBeVisible();
+    await page.getByRole("button", { name: "Volver a la lista" }).click();
+    await expect(page).toHaveURL(/\/panel\/matches$/);
+  });
+
+  test("Cuentas: «Nueva cuenta» abre una página (/panel/accounts/new)", async ({ page, context }) => {
+    await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
+    await loginApi(context.request, ADMIN);
+    await page.goto("/panel/accounts", { waitUntil: "networkidle" });
+    await page.getByTestId("admin-account-new").dispatchEvent("click"); // el boton de columnas (solo dev) cubre la esquina
+    await expect(page).toHaveURL(/\/panel\/accounts\/new$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByTestId("admin-account-form")).toBeVisible();
+  });
+
+  test("Partidos: la lupa busca por el id corto del enlace", async ({ page, context }) => {
+    await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
+    await loginApi(context.request, ADMIN);
+    const all: { id: string; title: string }[] = await (await context.request.get("/api/admin/pichangas/matches")).json();
+    const target = all[0];
+    await page.goto("/panel/matches", { waitUntil: "networkidle" });
+    await page.getByTestId("admin-match-search").fill(target.id.slice(0, 8));
+    await expect(page.getByTestId(`admin-match-${target.id}`)).toBeVisible();
+    await expect(page.getByText(`ID ${target.id.slice(0, 8)}`).first()).toBeVisible();
+    await page.getByTestId("admin-match-search").fill("zzzz-no-existe");
+    await expect(page.getByTestId(`admin-match-${target.id}`)).toHaveCount(0);
+  });
+
   test("Cuentas de pago: lista las cuentas y ofrece crear una", async ({ page, context }) => {
     await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
     await loginApi(context.request, ADMIN);

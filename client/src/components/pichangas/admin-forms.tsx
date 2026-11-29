@@ -29,7 +29,7 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
       name: venue.name, district: venue.district, city: venue.city, address: venue.address ?? "", surface: venue.surface,
       pricePerHour: venue.pricePerHour ? String(Number(venue.pricePerHour)) : "", phone: venue.phone ?? "",
     } : EMPTY_VENUE);
-  }, [open, venue]);
+  }, [open, venue?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = <K extends keyof VenueState>(k: K, v: string) => setF((s) => ({ ...s, [k]: v }));
   const price = f.pricePerHour.trim() === "" ? null : Number(f.pricePerHour);
@@ -106,7 +106,7 @@ export function AdminPlayerForm({ open, player, saving, onClose, onSubmit }: Pla
     if (!open) return;
     setTried(false);
     setF(player ? { name: player.name, email: player.email, whatsapp: player.whatsapp ?? "" } : { name: "", email: "", whatsapp: "" });
-  }, [open, player]);
+  }, [open, player?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const badName = f.name.trim().length < 2;
   const badEmail = !/^\S+@\S+\.\S+$/.test(f.email.trim());

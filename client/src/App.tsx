@@ -84,6 +84,7 @@ function Router() {
         <Route path={PLAY_PATTERNS.match} component={Play} />
       <Route path="/panel" component={AdminPlay} />
       <Route path="/panel/:section" component={AdminPlay} />
+      <Route path="/panel/:section/:id" component={AdminPlay} />
       <Route path={ROUTES.home} component={Home} />
       <Route path={ROUTE_PATTERNS.homeTask} component={Home} />
       <Route path="/chat" component={Home} />

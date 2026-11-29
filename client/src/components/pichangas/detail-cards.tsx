@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 // Tarjetas del detalle de una pichanga (tema Pichanga Black). Una sola fuente para cada tipo; el detalle solo las compone.
 
-/** Tarjeta con titulo (y texto de apoyo opcional) y contenido: Suplentes, Notas del organizador. */
+/** Tarjeta con titulo (y texto de apoyo opcional) y contenido: Suplentes, Descripción. */
 export function SectionCard({ title, description, className, children }: { title: string; description?: string; className?: string; children: ReactNode }) {
   return (
     <section className={cn(surfaceClass(), "space-y-3 p-card-pad", className)} aria-label={title}>
@@ -31,15 +31,25 @@ export function CollapsibleCard({ title, className, lazy, children }: { title: s
   );
 }
 
-/** Ficha del organizador: va aparte de la plantilla (no ocupa cupo). */
+/** Titulo de una fila de datos: Fecha, Hora, Duracion, Formato, Superficie, Direccion y Organizador comparten el mismo rotulo. */
+export function InfoTitle({ children }: { children: ReactNode }) {
+  return <p className="text-caption font-normal text-night-muted">{children}</p>;
+}
+
+/** Contenido de una fila de datos (debajo del titulo): mismo tamano, peso y color en toda la tarjeta, tambien en el organizador. */
+export function InfoValue({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn("text-label font-semibold text-night-muted", className)}>{children}</div>;
+}
+
+/** Fila del organizador: va dentro de la tarjeta de datos del partido (no ocupa cupo de la plantilla). */
 export function OrganizerCard({ name, avatar, isMe, className }: { name: string; avatar?: string | null; isMe?: boolean; className?: string }) {
   return (
-    <section className={cn(surfaceClass(), "flex items-center gap-3 p-card-pad", className)} aria-label="Organizador">
+    <div className={cn("flex items-center gap-3", className)} aria-label="Organizador">
       <HostAvatar name={name} avatar={avatar} size="sm" />
       <div className="min-w-0">
-        <p className="text-caption font-bold uppercase text-night-muted">Organizador</p>
-        <p className="truncate text-body font-bold text-night-text">{name}{isMe ? " (tú)" : ""}</p>
+        <InfoTitle>Organizador</InfoTitle>
+        <InfoValue className="truncate">{name}{isMe ? " (tú)" : ""}</InfoValue>
       </div>
-    </section>
+    </div>
   );
 }

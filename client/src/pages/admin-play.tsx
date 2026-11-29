@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, CircleDollarSign, Receipt, Wallet, Gauge, Globe2, LayoutDashboard, SlidersHorizontal, ListChecks, MapPin, ScrollText, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleDollarSign, Receipt, Search, Wallet, Gauge, Globe2, LayoutDashboard, SlidersHorizontal, ListChecks, MapPin, ScrollText, Users, type LucideIcon } from "lucide-react";
 import { ListScreen } from "@/components/ui/list-screen";
 import { PageLoader } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminHeader, AdminMetric, AdminPanel, AdminPills, AdminSub,
-  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr,
+  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute,
 } from "@/components/pichangas/admin-ui";
 import { NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
+import { NightInput } from "@/components/pichangas/night-controls";
 import { LOGOUT_ACTION, PlayerShell, type ShellItem } from "@/components/pichangas/player-shell";
 import { ProfileMenuButton } from "@/components/layout/profile-menu-button";
 import { toast } from "@/hooks/use-toast";
@@ -146,8 +147,9 @@ function MatchesView() {
   const update = useAdminAction(updateMatchRequest);
   const remove = useAdminAction(deleteMatchRequest);
   // form: undefined = cerrado, null = partido nuevo, AdminMatch = editando.
-  const [form, setForm] = useState<AdminMatch | null | undefined>(undefined);
+  const [form, setForm] = useFormRoute<AdminMatch>(data);
   const [toDelete, setToDelete] = useState<AdminMatch | null>(null);
+  const [query, setQuery] = useState("");
 
   const save = (input: AdminMatchInput) => {
     const done = (title: string) => () => { toast({ title, description: input.title, variant: "success" }); setForm(undefined); };
@@ -167,11 +169,15 @@ function MatchesView() {
   const rows = useMemo(() => {
     const now = Date.now();
     const isUpcoming = (m: AdminMatch) => (m.status === "open" || m.status === "full") && new Date(m.startsAt).getTime() >= now;
-    if (filter === "upcoming") return data.filter(isUpcoming).reverse();
-    if (filter === "finished") return data.filter((m) => m.status === "finished");
-    if (filter === "cancelled") return data.filter((m) => m.status === "cancelled");
-    return data;
-  }, [data, filter]);
+    let list = data;
+    if (filter === "upcoming") list = data.filter(isUpcoming).reverse();
+    else if (filter === "finished") list = data.filter((m) => m.status === "finished");
+    else if (filter === "cancelled") list = data.filter((m) => m.status === "cancelled");
+    // Busqueda: por id (los 8 primeros caracteres que van en el enlace, o el id completo), titulo, cancha u organizador.
+    const q = query.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((m) => m.id.toLowerCase().startsWith(q) || [m.title, m.venue.name, m.venue.district, m.organizerName].some((t) => t.toLowerCase().includes(q)));
+  }, [data, filter, query]);
 
   const confirmCancel = () => {
     if (!target) return;
@@ -181,10 +187,27 @@ function MatchesView() {
     });
   };
 
+  if (form !== undefined) {
+    return (
+      <MatchForm
+        open={form !== undefined}
+        match={form ?? null}
+        venues={venues}
+        saving={create.isPending || update.isPending}
+        onClose={() => setForm(undefined)}
+        onSubmit={save}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <AdminPills options={MATCH_FILTERS} value={filter} onChange={setFilter} />
+        <div className="relative w-full lg:ml-auto lg:w-80">
+          <Search className="pointer-events-none absolute left-4 top-1/2 size-icon-lg -translate-y-1/2 text-night-muted" aria-hidden />
+          <NightInput shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por id, título o cancha" aria-label="Buscar partidos" className="pl-11" data-testid="admin-match-search" />
+        </div>
         <AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-match-new">Nuevo partido</AdminButton>
       </div>
       <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={7} onRetry={() => refetch()}>
@@ -196,10 +219,11 @@ function MatchesView() {
             {rows.map((m) => {
               const canCancel = m.status === "open" || m.status === "full";
               return (
-                <AdminTr key={m.id} data-testid={`admin-match-${m.id}`}>
+                <AdminTr key={m.id} data-testid={`admin-match-${m.id}`} onOpen={() => setForm(m)}>
                   <AdminTd tone="primary">
                     {m.title}
                     <AdminSub>{dayLabel(m.startsAt)} {timeLabel(m.startsAt)}, {FORMAT_LABEL[m.format] ?? m.format}</AdminSub>
+                    <AdminSub>ID {m.id.slice(0, 8)}</AdminSub>
                   </AdminTd>
                   <AdminTd tone="secondary">{m.venue.name}<AdminSub>{m.venue.district}, {m.venue.city}</AdminSub></AdminTd>
                   <AdminTd tone="secondary">{m.organizerName}</AdminTd>
@@ -242,14 +266,6 @@ function MatchesView() {
         destructive
         onConfirm={confirmDelete}
       />
-      <MatchForm
-        open={form !== undefined}
-        match={form ?? null}
-        venues={venues}
-        saving={create.isPending || update.isPending}
-        onClose={() => setForm(undefined)}
-        onSubmit={save}
-      />
     </div>
   );
 }
@@ -263,7 +279,7 @@ function VenuesView() {
   const update = useAdminAction(updateVenueRequest);
   const remove = useAdminAction(deleteVenueRequest);
   // form: undefined = cerrado, null = cancha nueva, AdminVenue = editando.
-  const [form, setForm] = useState<AdminVenue | null | undefined>(undefined);
+  const [form, setForm] = useFormRoute<AdminVenue>(data);
   const [toDelete, setToDelete] = useState<AdminVenue | null>(null);
 
   const setActive = (v: AdminVenue, isActive: boolean) =>
@@ -279,6 +295,12 @@ function VenuesView() {
     else create.mutate(input, { onSuccess: done("Cancha creada"), onError: fail("No pudimos crear la cancha") });
   };
 
+  if (form !== undefined) {
+    return (
+      <AdminVenueForm open={form !== undefined} venue={form ?? null} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex justify-end"><AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-venue-new">Nueva cancha</AdminButton></div>
@@ -289,7 +311,7 @@ function VenuesView() {
           </AdminThead>
           <AdminTbody>
             {data.map((v) => (
-              <AdminTr key={v.id} data-testid={`admin-venue-${v.id}`}>
+              <AdminTr key={v.id} data-testid={`admin-venue-${v.id}`} onOpen={() => setForm(v)}>
                 <AdminTd tone="primary">{v.name}{v.address && <AdminSub>{v.address}</AdminSub>}</AdminTd>
                 <AdminTd tone="secondary">{v.district}<AdminSub>{v.city}</AdminSub></AdminTd>
                 <AdminTd tone="secondary">{SURFACE_LABEL[v.surface] ?? v.surface}</AdminTd>
@@ -308,7 +330,6 @@ function VenuesView() {
           </AdminTbody>
         </AdminTable>
       </AdminTableState>
-      <AdminVenueForm open={form !== undefined} venue={form ?? null} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
       <AdminConfirm
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}
@@ -354,7 +375,7 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" }) {
   const update = useAdminAction(updatePlayerRequest);
   const remove = useAdminAction(deletePlayerRequest);
   // form: undefined = cerrado, null = jugador nuevo, AdminPlayer = editando.
-  const [form, setForm] = useState<AdminPlayer | null | undefined>(undefined);
+  const [form, setForm] = useFormRoute<AdminPlayer>(all);
   const [toDelete, setToDelete] = useState<AdminPlayer | null>(null);
 
   // "Ver como": el servidor cambia la sesion a este jugador en solo lectura (30 min, queda en la auditoria). Solo el super admin.
@@ -380,6 +401,12 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" }) {
     else create.mutate(input, { onSuccess: done("Jugador creado"), onError: fail("No pudimos crear al jugador") });
   };
 
+  if (form !== undefined) {
+    return (
+      <AdminPlayerForm open={form !== undefined} player={form ?? null} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
+    );
+  }
+
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex justify-end"><AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-player-new">Nuevo jugador</AdminButton></div>
@@ -392,7 +419,7 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" }) {
             {data.map((p) => {
               const suspended = p.status === "suspended";
               return (
-                <AdminTr key={p.id} data-testid={`admin-player-${p.id}`}>
+                <AdminTr key={p.id} data-testid={`admin-player-${p.id}`} onOpen={() => setForm(p)}>
                   <AdminTd tone="primary">{p.name}<AdminSub>{p.email}</AdminSub></AdminTd>
                   <AdminTd align="center" tone="secondary">{p.joined}</AdminTd>
                   <AdminTd align="center" tone="secondary">{p.organized}</AdminTd>
@@ -413,7 +440,6 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" }) {
           </AdminTbody>
         </AdminTable>
       </AdminTableState>
-      <AdminPlayerForm open={form !== undefined} player={form ?? null} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
       <AdminConfirm
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}

@@ -39,7 +39,7 @@ type VenueOption = Pick<AdminVenue, "id" | "name" | "district" | "city" | "isAct
 function useMatchForm(match: AdminMatch | null, active: boolean) {
   const [f, setF] = useState<FormState>(EMPTY);
   const [tried, setTried] = useState(false);
-  useEffect(() => { if (active) { setF(match ? fromMatch(match) : EMPTY); setTried(false); } }, [active, match]);
+  useEffect(() => { if (active) { setF(match ? fromMatch(match) : EMPTY); setTried(false); } }, [active, match?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setF((s) => ({ ...s, [k]: v }));
   const max = Number(f.maxPlayers);

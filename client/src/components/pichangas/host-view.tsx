@@ -5,12 +5,13 @@ import { CalendarPlus, UserCog } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AdminField, AdminFormDialog, AdminTextarea } from "@/components/pichangas/admin-ui";
 import { MatchCard } from "@/components/pichangas/match-card";
 import { NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
 import { PLAY_ROUTES } from "@/lib/routes";
-import { useMyMatches, usePlayerProfile, type MatchSummary } from "@/lib/pichangas";
+import { useMyMatches, usePlayerProfile, useUpdateMatchDescription, type MatchSummary } from "@/lib/pichangas";
 
 const refreshMatches = () => queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
 
@@ -20,12 +21,25 @@ export function HostView({ userId }: { userId: string }) {
   const { data: profile, isLoading: loadingProfile } = usePlayerProfile();
   const { data: mine = [], isLoading, isError, refetch } = useMyMatches();
   const [toCancel, setToCancel] = useState<MatchSummary | null>(null);
+  const [editing, setEditing] = useState<MatchSummary | null>(null);
+  const [draft, setDraft] = useState("");
 
   const cancel = useMutation({
     mutationFn: async (id: string) => (await apiRequest("POST", `/api/matches/${id}/cancel`)).json(),
     onSuccess: () => { void refreshMatches(); toast({ title: "Partido cancelado" }); },
     onError: (e) => toast({ variant: "destructive", title: "No pudimos cancelar", description: e instanceof Error ? e.message : undefined }),
   });
+
+  // Notas del partido: el host las agrega o cambia cuando quiera; se guardan en el partido (misma columna que edita el admin).
+  const updateDescription = useUpdateMatchDescription();
+  const openDescription = (m: MatchSummary) => { setEditing(m); setDraft(m.description ?? ""); };
+  const saveDescription = () => {
+    if (!editing) return;
+    updateDescription.mutate({ id: editing.id, description: draft }, {
+      onSuccess: () => { void refreshMatches(); setEditing(null); toast({ title: "Descripción guardada", variant: "success" }); },
+      onError: (e) => toast({ variant: "destructive", title: "No pudimos guardar la descripción", description: e instanceof Error ? e.message : undefined }),
+    });
+  };
 
   if (loadingProfile) return <div className="px-page-h py-6 lg:px-0"><Skeleton className="h-40 w-full" /></div>;
 
@@ -46,6 +60,26 @@ export function HostView({ userId }: { userId: string }) {
   const hosted = mine
     .filter((m) => m.organizerId === userId)
     .sort((a, b) => new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime());
+
+  // La descripcion se edita en una pagina (no en un modal): reemplaza a la lista mientras esta abierta.
+  if (editing) {
+    return (
+      <AdminFormDialog
+        open={!!editing}
+        onOpenChange={(o) => !o && setEditing(null)}
+        title="Descripción del partido"
+        testId="host-description-form"
+        onCancel={() => setEditing(null)}
+        onSubmit={saveDescription}
+        submitLabel={updateDescription.isPending ? "Guardando…" : "Guardar"}
+        submitDisabled={updateDescription.isPending}
+      >
+        <AdminField label="Descripción (opcional)" htmlFor="host-description" hint="Se muestra como «Descripción» en el detalle. Ejemplo: lleva tu camiseta, hay estacionamiento, etc.">
+          <AdminTextarea id="host-description" rows={4} maxLength={500} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        </AdminField>
+      </AdminFormDialog>
+    );
+  }
 
   return (
     <div className="space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
@@ -68,11 +102,16 @@ export function HostView({ userId }: { userId: string }) {
           {hosted.map((m) => (
             <div key={m.id} className="space-y-2">
               <MatchCard match={m} onOpen={(id) => setLocation(PLAY_ROUTES.match(id))} />
-              {m.status === "cancelled" ? (
-                <p className="px-1 text-caption font-bold text-crimson">Partido cancelado</p>
-              ) : new Date(m.startsAt).getTime() > Date.now() ? (
-                <Button variant="crimson-outline" size="compact" onClick={() => setToCancel(m)}>Cancelar partido</Button>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="night-secondary" size="compact" onClick={() => openDescription(m)}>
+                  {m.description ? "Editar descripción" : "Agregar descripción"}
+                </Button>
+                {m.status === "cancelled" ? (
+                  <p className="px-1 text-caption font-bold text-crimson">Partido cancelado</p>
+                ) : new Date(m.startsAt).getTime() > Date.now() ? (
+                  <Button variant="crimson-outline" size="compact" onClick={() => setToCancel(m)}>Cancelar partido</Button>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>
@@ -89,6 +128,7 @@ export function HostView({ userId }: { userId: string }) {
         destructive
         onConfirm={() => toCancel && cancel.mutate(toCancel.id)}
       />
+
     </div>
   );
 }

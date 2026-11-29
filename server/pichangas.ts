@@ -502,6 +502,27 @@ export function registerPichangas(app: Express) {
     }
   });
 
+  // El organizador agrega o cambia las notas (descripcion) de un partido suyo; el admin las ve y edita en su panel.
+  app.patch("/api/matches/:id", async (req, res) => {
+    const userId = requireUser(req, res);
+    if (!userId) return;
+    try {
+      if (await isSuspended(userId)) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
+      const parsed = z.object({ description: z.string().trim().max(500).nullable() }).safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
+      const [updated] = await db
+        .update(matches)
+        .set({ description: parsed.data.description || null })
+        .where(and(eq(matches.id, req.params.id), eq(matches.organizerId, userId)))
+        .returning();
+      if (!updated) return res.status(404).json({ message: "Partido no encontrado" });
+      res.json(updated);
+    } catch (error) {
+      console.error("[PATCH /api/matches/:id] error:", error);
+      res.status(500).json({ message: "No se pudo actualizar el partido" });
+    }
+  });
+
   // Anotarse: confirmado si hay cupo, si no, a suplentes. Bloquea la fila del partido para no sobrevender cupos.
   app.post("/api/matches/:id/join", async (req, res) => {
     const userId = requireUser(req, res);
