@@ -3,7 +3,7 @@ import { surfaceClass } from "@/components/pichangas/surface";
 import { useLocation } from "wouter";
 import QRCode from "qrcode";
 import {
-  CalendarDays, CalendarPlus, CheckCircle2, Clock, MapPin, MessageSquare, Navigation, Search, Send, Share2,
+  CalendarDays, CalendarPlus, CheckCircle2, Clock, MapPin, MessageSquare, Search, Send, Share2,
   ShieldCheck, Ticket, Users, XCircle,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,6 +12,7 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { NightIconButton, NightInput, NightTile } from "@/components/pichangas/night-controls";
 import { NightBadge, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
 import { RuleList } from "@/components/pichangas/rule-list";
+import { DirectionsButton } from "@/components/pichangas/directions-button";
 import { TicketBox } from "@/components/pichangas/ticket-box";
 import { GuestNamesEditor } from "@/components/pichangas/guest-names-editor";
 import { GuestNamesDialog } from "@/components/pichangas/guest-names-dialog";
@@ -22,7 +23,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import {
-  dayLabel, googleCalendarUrl, inviteMessage, mapsUrl,
+  dayLabel, googleCalendarUrl, inviteMessage,
   passNumber, spotsLeft, time12Label, timeRange12, useMatch, useMatchMessages, useSendMatchMessage,
   type MatchMessage,
 } from "@/lib/pichangas";
@@ -283,15 +284,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
               <p className="text-body font-bold text-night-text">{match.venue.name}</p>
               <p className="text-label text-night-muted">{match.venue.address ?? match.venue.district}{match.venue.address ? ` (${match.venue.district})` : ""}</p>
             </div>
-            <a
-              href={mapsUrl(match.venue)}
-              target="_blank"
-              rel="noreferrer"
-              className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-pitch px-4 text-label font-bold text-pitch-on transition-colors duration-fast hover:bg-pitch-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch"
-            >
-              <Navigation className="size-icon-sm" aria-hidden />
-              Cómo llegar
-            </a>
+            <DirectionsButton venue={match.venue} />
           </div>
         </section>
 

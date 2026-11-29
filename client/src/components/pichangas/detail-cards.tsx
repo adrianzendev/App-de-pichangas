@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { surfaceClass } from "@/components/pichangas/surface";
-import { UserAvatar } from "@/components/ui/user-avatar";
+import { HostAvatar } from "@/components/pichangas/host-avatar";
 import { cn } from "@/lib/utils";
 
 // Tarjetas del detalle de una pichanga (tema Pichanga Black). Una sola fuente para cada tipo; el detalle solo las compone.
@@ -35,7 +35,7 @@ export function CollapsibleCard({ title, className, lazy, children }: { title: s
 export function OrganizerCard({ name, avatar, isMe, className }: { name: string; avatar?: string | null; isMe?: boolean; className?: string }) {
   return (
     <section className={cn(surfaceClass(), "flex items-center gap-3 p-card-pad", className)} aria-label="Organizador">
-      <UserAvatar name={name} avatar={avatar} size="md" />
+      <HostAvatar name={name} avatar={avatar} size="sm" />
       <div className="min-w-0">
         <p className="text-caption font-bold uppercase text-night-muted">Organizador</p>
         <p className="truncate text-body font-bold text-night-text">{name}{isMe ? " (tú)" : ""}</p>

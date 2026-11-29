@@ -25,6 +25,8 @@ export interface SquadListProps {
   /** Mi cupo (y los de mis acompañantes) esta reservado sin pagar: se paga junto con los marcados, asi que se ve marcado igual. */
   mineHeld?: boolean;
   onToggle?: (freeIndex: number) => void;
+  /** Quita un invitado de mi reserva sin pagar (clic en una de sus filas marcadas). */
+  onRemoveGuest?: () => void;
   /** Se llego al maximo de cupos: los libres sin marcar quedan deshabilitados. */
   limitReached?: boolean;
   busy?: boolean;
@@ -34,7 +36,7 @@ export interface SquadListProps {
 // Bloque "Plantilla": titulo + contador, filas de jugadores, cupos libres y "Faltan N jugadores".
 export function SquadList({
   players, seatOf, nextSeat, maxPlayers, confirmedCount, left, currentUserId,
-  cancelled, canJoin, selected = [], mineHeld, onToggle, limitReached, busy, className,
+  cancelled, canJoin, selected = [], mineHeld, onToggle, onRemoveGuest, limitReached, busy, className,
 }: SquadListProps) {
   const freeCount = cancelled ? 0 : left;
   // Posicion de cada fila en la lista (para escalonar la animacion): los acompañantes tambien cuentan.
@@ -51,7 +53,7 @@ export function SquadList({
           const mine = !!mineHeld && p.userId === currentUserId;
           // Estado de pago de la fila (y de sus acompañantes: pagan juntos): Pagado, o Reservado con la cuenta regresiva del plazo.
           const payBadge = p.paid
-            ? <NightBadge tone="brand" size="sm">Pagado</NightBadge>
+            ? <NightBadge tone="brand" size="sm">Inscrito</NightBadge>
             : p.receiptStatus === "pending" ? <NightBadge tone="muted" size="sm">En verificación</NightBadge>
             : p.holdExpiresAt ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
           return [
@@ -76,6 +78,9 @@ export function SquadList({
                 muted
                 highlight={mine}
                 selected={mine}
+                // Mi reserva sin pagar: un clic en un invitado marcado lo quita (baja la cantidad de cupos y el total).
+                onSelect={mine && onRemoveGuest && !busy ? onRemoveGuest : undefined}
+                title={mine && onRemoveGuest ? "Quitar invitado" : undefined}
                 number={seatOf[i] + g + 1}
                 index={rowIndex(i) + g + 1}
                 action={mine ? undefined : payBadge}

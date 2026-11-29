@@ -480,8 +480,8 @@ export function registerPichangas(app: Express) {
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
-      if (await isSuspended(userId)) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
-      await releaseExpiredHolds();
+      const [suspended] = await Promise.all([isSuspended(userId), releaseExpiredHolds()]);
+      if (suspended) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
       const parsed = z.object({
         paid: z.boolean().optional(),
         guests: z.number().int().min(0).max(5).optional(),
@@ -495,7 +495,16 @@ export function registerPichangas(app: Express) {
       const nameUpdate = (n: number) => (namesGiven ? { guestNames: (parsed.data.guestNames ?? []).slice(0, n) } : {});
       const seats = 1 + guests;
       const result = await db.transaction(async (tx) => {
-        const [match] = await tx.select().from(matches).where(eq(matches.id, req.params.id)).for("update");
+        const [locked] = await tx
+          .select({
+            match: matches,
+            // Cupos confirmados (jugadores + acompañantes, sin el organizador), en la misma consulta que bloquea el partido.
+            taken: sql<number>`coalesce((select sum(1 + mp.guests) from match_players mp where mp.match_id = ${matches.id} and mp.status = 'confirmed' and mp.user_id <> ${matches.organizerId}), 0)::int`,
+          })
+          .from(matches)
+          .where(eq(matches.id, req.params.id))
+          .for("update");
+        const match = locked?.match;
         if (!match) return { error: 404 as const, message: "Partido no encontrado" };
         if (match.status === "cancelled" || match.status === "finished" || match.startsAt.getTime() <= Date.now()) {
           return { error: 409 as const, message: "Este partido ya no admite jugadores" };
@@ -532,10 +541,7 @@ export function registerPichangas(app: Express) {
           return { error: 409 as const, message: "Ya estás anotado en este partido" };
         }
 
-        const [{ n }] = await tx
-          .select({ n: sql<number>`coalesce(sum(1 + ${matchPlayers.guests}), 0)::int` })
-          .from(matchPlayers)
-          .where(and(eq(matchPlayers.matchId, match.id), eq(matchPlayers.status, "confirmed"), ne(matchPlayers.userId, match.organizerId)));
+        const n = locked.taken;
         // Todos los cupos de la inscripcion tienen que caber; si no, entra de suplente.
         const status = n + seats <= match.maxPlayers ? "confirmed" : "waitlist";
         // Quien ya pago no puede quedar de suplente: si sus cupos ya no caben (otro se inscribio antes), no se cobra.

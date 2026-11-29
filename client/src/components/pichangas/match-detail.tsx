@@ -10,6 +10,7 @@ import { RuleList } from "@/components/pichangas/rule-list";
 import { PlayerRow } from "@/components/pichangas/player-row";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
 import { CollapsibleCard, OrganizerCard, SectionCard } from "@/components/pichangas/detail-cards";
+import { DirectionsButton } from "@/components/pichangas/directions-button";
 import { squadOf } from "@/lib/squad";
 import { Button } from "@/components/ui/button";
 import { SeatStepper } from "@/components/pichangas/seat-stepper";
@@ -21,7 +22,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import {
-  HOLD_MINUTES, SURFACE_LABEL, coverPhotos, dayLabel, priceLabel, spotsLeft, time12Label,
+  HOLD_MINUTES, coverPhotos, dayLabel, priceLabel, spotsLeft, time12Label,
   timeRange12, useJoinLeave, useMatch,
 } from "@/lib/pichangas";
 
@@ -103,7 +104,8 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   const canPick = !cancelled && !isOrganizer && maxPicks > 0 && (!me || (me.status === "confirmed" && !me.paid));
   const seatCount = me ? baseSeats + picks.length : Math.max(1, picks.length);
   const maxSeats = me ? baseSeats + maxPicks : Math.max(1, maxPicks);
-  const minSeats = me ? baseSeats : 1;
+  // Con la reserva sin pagar se puede bajar hasta 1 cupo (quitando invitados); ya pagada, no.
+  const minSeats = me?.paid ? baseSeats : 1;
   // Los cupos marcados siempre son CONSECUTIVOS desde el primer cupo libre: marcar uno marca desde el primero hasta ese; desmarcar uno quita ese y los siguientes.
   const pickFirst = (n: number) => setPicked(Array.from({ length: Math.max(0, Math.min(n, maxPicks)) }, (_, i) => i));
   const togglePick = (i: number) => {
@@ -115,7 +117,14 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     if (limitReached) return;
     pickFirst(picks.length + 1);
   };
-  const removeSeat = () => setPicked(picks.slice(0, -1));
+  // Quitar un invitado de mi reserva sin pagar: el servidor acepta cambiar la cantidad mientras corre el plazo.
+  const removeHeldGuest = () => {
+    if (!me || me.paid || me.guests <= 0) return;
+    join.mutate({ paid: false, guests: me.guests - 1 }, {
+      onError: (e) => toast({ variant: "destructive", title: "No pudimos quitar el invitado", description: e instanceof Error ? e.message : undefined }),
+    });
+  };
+  const removeSeat = () => (picks.length > 0 ? setPicked(picks.slice(0, -1)) : removeHeldGuest());
   const busy = join.isPending || leave.isPending;
 
   // Primero se paga, luego esta el ticket: solo quien ya pago (o el partido es gratis) abre el pase digital.
@@ -190,7 +199,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     cta = (
       <div className="space-y-2 lg:flex lg:flex-1 lg:items-center lg:gap-6 lg:space-y-0">
         {stepper}
-        <PitchButton className="w-full uppercase lg:flex-1" disabled={busy} onClick={requestJoin}>{joinLabel}</PitchButton>
+        <PitchButton className="w-full uppercase lg:flex-1" disabled={busy} onClick={requestJoin}>{join.isPending ? "Reservando tu cupo…" : joinLabel}</PitchButton>
       </div>
     );
   }
@@ -232,9 +241,12 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           <InfoRow icon={MapPin} title={match.venue.name}>
             {match.venue.address ? `${match.venue.address}, ` : ""}{match.venue.district}
             <br />
-            {SURFACE_LABEL[match.venue.surface] ?? match.venue.surface}
+            <DirectionsButton venue={match.venue} className="mt-3 inline-flex" />
           </InfoRow>
         </section>
+
+        {/* El organizador va debajo de los datos del partido (columna izquierda). */}
+        <OrganizerCard name={organizerName} avatar={organizerAvatar} isMe={isOrganizer} />
         </div>
 
         <div className="space-y-section-gap lg:col-start-2 lg:row-start-2">
@@ -252,10 +264,9 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           mineHeld={!!me && me.status === "confirmed" && !me.paid && !isOrganizer}
           limitReached={limitReached}
           onToggle={togglePick}
+          onRemoveGuest={removeHeldGuest}
           busy={busy}
         />
-
-        <OrganizerCard name={organizerName} avatar={organizerAvatar} isMe={isOrganizer} />
 
         {/* Plegado por defecto: las reglas ya se leen en el pase y no deben competir con la plantilla ni con el boton de pago. */}
         <CollapsibleCard title="Reglas del encuentro"><RuleList startsAt={match.startsAt} /></CollapsibleCard>

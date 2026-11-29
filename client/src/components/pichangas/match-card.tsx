@@ -1,9 +1,7 @@
-// Pito de arbitro (Game Icons): lucide no trae silbato.
-import { GiWhistle } from "react-icons/gi";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { UserAvatar } from "@/components/ui/user-avatar";
+import { HostAvatar } from "@/components/pichangas/host-avatar";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
 import { isRecent, useSeenMatches } from "@/lib/seen-matches";
 import { coverPhotos, dayLabel, priceLabel, spotsLeft, timeRange12, type MatchSummary } from "@/lib/pichangas";
@@ -68,14 +66,9 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        {/* Anfitrion: un pito de arbitro dentro de su foto (esquina inferior derecha), en lugar de la palabra "Organiza". */}
+        {/* Anfitrion: su foto con el pito de arbitro (HostAvatar) en lugar de la palabra "Organiza". */}
         <p className="flex min-w-0 items-center gap-2 px-1 text-label font-bold text-night-text" title="Organizador">
-          <span className="relative shrink-0">
-            <UserAvatar name={match.organizerName} avatar={match.organizerAvatar} size="sm" />
-            <span className="absolute bottom-0 right-0 flex size-4 items-center justify-center rounded-full bg-brand text-brand-on">
-              <GiWhistle className="size-3" aria-label="Organizador" role="img" />
-            </span>
-          </span>
+          <HostAvatar name={match.organizerName} avatar={match.organizerAvatar} />
           <span className="truncate">{match.organizerName}</span>
         </p>
         {row && <p className="hidden text-label lg:block"><span className="text-night-muted">Cupos </span><span className="font-bold text-night-text">{match.confirmedCount}/{match.maxPlayers}</span></p>}
