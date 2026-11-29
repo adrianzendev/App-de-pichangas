@@ -118,7 +118,7 @@ test.describe("Detalle del partido", () => {
 });
 
 test.describe("Compra adicional (como el cine)", () => {
-  test("quien ya pago puede comprar mas entradas y pagarlos con Yape sin tocar lo pagado", async ({ page, context }) => {
+  test("quien ya pago puede comprar mas entradas y pagarlas con comprobante sin tocar lo pagado", async ({ page, context }) => {
     const api = await prepare(page, context);
     const m = await freeMatch(api);
     await leave(api, m);
@@ -132,12 +132,10 @@ test.describe("Compra adicional (como el cine)", () => {
       let row = await myRow(api, m);
       expect(row).toMatchObject({ paid: true, guests: 2, pendingSeats: 2 });
       await expect(page.getByText(new RegExp(`S/ ${(Number(m.pricePerPlayer) * 2).toFixed(2)}`)).first()).toBeVisible();
-      // Yape simulado: celular ya viene lleno; falta el codigo de 6 digitos
-      await page.getByLabel("Código de aprobación de 6 dígitos").fill("123456");
-      await page.getByRole("button", { name: "Pagar" }).click();
-      await expect(page).toHaveURL(/\/pass$/, { timeout: 15_000 });
-      row = await myRow(api, m);
-      expect(row).toMatchObject({ paid: true, guests: 2, pendingSeats: 0 });
+      // Solo hay pago manual: cuenta + comprobante (sin pestañas de forma de pago).
+      await expect(page.getByRole("tab", { name: "Yape" })).toHaveCount(0);
+      await expect(page.getByTestId("pay-account-number")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Enviar comprobante" })).toBeDisabled();
     } finally { await leave(api, m); }
   });
 
@@ -206,7 +204,6 @@ test.describe("Pago manual con comprobante", () => {
     await leave(api, m);
     try {
       await page.goto(`/play/${slugOf(m)}/pay`, { waitUntil: "networkidle" });
-      await page.getByRole("tab", { name: "Manual" }).click();
       await expect(page.getByRole("heading", { name: "Transfiere" })).toBeVisible();
       await expect(page.getByTestId("pay-account-number")).toBeVisible();
       const send = page.getByRole("button", { name: "Enviar comprobante" });

@@ -3,25 +3,19 @@ import { useLocation } from "wouter";
 import { Check, Clock, Copy, ExternalLink, Info, Paperclip, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { NightIconButton, NightInput, NightTabs } from "@/components/pichangas/night-controls";
+import { NightIconButton } from "@/components/pichangas/night-controls";
 import { NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
 
-// ───────────── DATOS DE PRUEBA ─────────────
-// El cobro todavia no existe: no hay pasarela, comision real ni cupones. Estas cifras y el "pago" son simulados;
-// al confirmar solo se marca el cupo como pagado (join con paid: true). Reemplazar por la pasarela cuando se integre.
+// ───────────── Plazo y formato ─────────────
 // El plazo para pagar es real: al reservar, el servidor guarda holdExpiresAt (10 min) y libera el cupo si no se paga a tiempo.
-const MOCK_YAPE_PHONE = "987 654 321";
 const LOCK_SECONDS = 10 * 60; // plazo local mientras el servidor no responde con su limite
 
 const money = (n: number) => `S/ ${n.toFixed(2)}`;
 
-// Dos formas de pago: "yape" (la simulada de siempre) y "manual" (transferencia + comprobante que revisa el administrador).
-type PayMethod = "yape" | "manual";
-const METHOD_TABS = [{ id: "yape", label: "Yape" }, { id: "manual", label: "Manual" }] as const;
 const RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const RECEIPT_MAX_MB = 8;
 
@@ -63,8 +57,7 @@ interface MatchCheckoutViewProps {
   me: { id: string; name: string };
 }
 
-// Confirmar y pagar (tema Pichanga Black), al minimo: celular y codigo de Yape, el total y el boton.
-// Pago simulado: ver "DATOS DE PRUEBA" arriba.
+// Confirmar y pagar: transferencia a la cuenta de la plataforma + comprobante que revisa el administrador.
 export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const [, setLocation] = useLocation();
   const { data: match, isLoading, isError, refetch } = useMatch(matchId);
@@ -85,12 +78,6 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
 
   // Al vencer el plazo el servidor ya libero la reserva: se refresca para mostrar el estado real.
   useEffect(() => { if (lockLeft === 0) void refetch(); }, [lockLeft === 0]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [phone, setPhone] = useState(MOCK_YAPE_PHONE);
-  const [code, setCode] = useState("");
-  const [codeError, setCodeError] = useState(false);
-  const [processing, setProcessing] = useState(false);
-  const codeRef = useRef<HTMLInputElement>(null);
-  const [method, setMethod] = useState<PayMethod>("yape");
   const [file, setFile] = useState<File | null>(null);
   const [accountId, setAccountId] = useState<string | undefined>();
   const { data: accounts = [], isLoading: accountsLoading } = usePaymentAccounts();
@@ -149,7 +136,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   if (spotsLeft(match) === 0 && !mine) {
     return <div className="p-4"><NightEmpty icon={<Info className="size-icon-empty" />} title="Ya no quedan entradas" description="Puedes entrar de suplente desde el detalle del partido." action={back("Volver al partido", PLAY_ROUTES.match(match))} /></div>;
   }
-  if (lockLeft === 0 && !processing) {
+  if (lockLeft === 0) {
     return (
       <div className="p-4">
         <NightEmpty
@@ -192,41 +179,6 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     });
   };
 
-  const pay = async () => {
-    if (code.length !== 6) {
-      setCodeError(true);
-      codeRef.current?.focus();
-      return;
-    }
-    // Nada se reserva al elegir: antes de cobrar se confirma con el servidor que los cupos siguen libres.
-    setProcessing(true);
-    const { data: fresh } = await refetch();
-    if (fresh) {
-      const freshMine = fresh.players.find((p) => p.userId === me.id);
-      const freshOwned = freshMine?.status === "confirmed" ? 1 + freshMine.guests : 0;
-      const available = spotsLeft(fresh) + freshOwned;
-      if (seats > available) {
-        setProcessing(false);
-        toast({ variant: "destructive", title: available === 0 ? "Ya no quedan entradas" : `Solo quedan ${available} ${available === 1 ? "entrada" : "entradas"}`, description: "Otro jugador se inscribió antes. No se cobró nada." });
-        setLocation(PLAY_ROUTES.match(fresh), { replace: true });
-        return;
-      }
-    }
-    // Pago simulado: un momento de "procesando" y se marca el cupo como pagado.
-    window.setTimeout(() => {
-      join.mutate(extraPending > 0 ? { paid: true } : { paid: true, guests: seats - 1 }, {
-        onSuccess: () => {
-          toast({ title: "¡Entrada confirmada!", description: `Pago de ${money(total)} registrado.`, variant: "success" });
-          setLocation(PLAY_ROUTES.pass(match), { replace: true });
-        },
-        onError: (e) => {
-          setProcessing(false);
-          toast({ variant: "destructive", title: "No pudimos confirmar tu pago", description: e instanceof Error ? e.message : undefined });
-        },
-      });
-    }, 1200);
-  };
-
   return (
     <div className="flex min-h-full flex-1 flex-col">
       {/* Igual que el detalle y el pase: columna de lectura en movil; desde lg ocupa todo el ancho de la columna (sin max-w ni relleno propio). */}
@@ -242,43 +194,12 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
           <p role="alert" className="rounded-lg bg-crimson-container p-3 text-label font-bold text-crimson">Tu comprobante fue rechazado. Envía otro antes de que termine el tiempo.</p>
         )}
 
-        <NightTabs tabs={METHOD_TABS} value={method} onChange={setMethod} ariaLabel="Forma de pago" />
-
-        {method === "yape" ? (
-          <section className="space-y-3" aria-label="Pago con Yape">
-            <span className="flex size-10 items-center justify-center rounded-thumb bg-yape text-label font-extrabold text-white" aria-label="Yape">yape</span>
-            <div className="relative flex items-center">
-              <label htmlFor="yape-phone" className="sr-only">Celular vinculado a tu Yape</label>
-              <span className="pointer-events-none absolute left-3 text-caption font-bold text-night-muted">+51</span>
-              <NightInput id="yape-phone" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="pl-16 font-bold" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1">
-                <label htmlFor="yape-code" className="sr-only">Código de aprobación de 6 dígitos</label>
-                <NightInput
-                  id="yape-code" ref={codeRef} type="text" inputMode="numeric" maxLength={6} placeholder="Código de 6 dígitos" value={code}
-                  invalid={codeError} aria-describedby={codeError ? "yape-code-error" : undefined}
-                  onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setCodeError(false); }}
-                  className="min-w-0 flex-1 px-3 text-center font-bold tracking-widest placeholder:tracking-normal"
-                />
-                <Button
-                  type="button" variant="ghost" size="xs" className="shrink-0 bg-yape/30 font-bold text-orchid hover:bg-yape/40"
-                  onClick={() => toast({ title: "Abre Yape en tu celular", description: "Menú lateral > Código de aprobación. (Simulado: aún no hay conexión con Yape.)" })}
-                >
-                  <ExternalLink aria-hidden />
-                  Abrir Yape
-                </Button>
-              </div>
-              {codeError && <p id="yape-code-error" className="mt-1 text-caption font-bold text-crimson">Ingresa el código de 6 dígitos.</p>}
-            </div>
-          </section>
-        ) : (
-          <div className="space-y-6" data-testid="pay-manual">
+<div className="space-y-6" data-testid="pay-manual">
             <Step n={1} title="Transfiere">
               {accountsLoading ? (
                 <Skeleton className="h-32 w-full bg-night-container" />
               ) : accounts.length === 0 ? (
-                <p className="rounded-lg border border-night-border p-4 text-label text-night-muted">Todavía no hay una cuenta de pago configurada. Usa Yape o contacta a soporte.</p>
+                <p className="rounded-lg border border-night-border p-4 text-label text-night-muted">Todavía no hay una cuenta de pago configurada. Contacta a soporte.</p>
               ) : (
                 <>
                   {accounts.length > 1 && (
@@ -335,7 +256,6 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
               <p className="text-caption text-night-muted">Tu entrada se mantiene reservada mientras el administrador revisa el comprobante.</p>
             </Step>
           </div>
-        )}
       </div>
 
       <div className="sticky bottom-0 border border-night-high bg-night-container p-4 lg:rounded-lg lg:p-6">
@@ -344,21 +264,12 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
             <p className="text-caption font-bold uppercase text-night-muted">Total</p>
             <p className="text-subheading font-bold text-pitch">{money(total)}</p>
           </div>
-          {method === "yape" ? (
-            <Button
-              type="button" variant="pitch" size="xl" className="flex-1 uppercase"
-              isLoading={processing} disabled={processing || join.isPending} onClick={pay}
-            >
-              {processing ? "Procesando pago…" : "Pagar"}
-            </Button>
-          ) : (
             <Button
               type="button" variant="pitch" size="xl" className="flex-1 uppercase"
               isLoading={sendReceipt.isPending} disabled={!file || sendReceipt.isPending || join.isPending} onClick={sendProof}
             >
               {sendReceipt.isPending ? "Enviando…" : "Enviar comprobante"}
             </Button>
-          )}
         </div>
       </div>
     </div>

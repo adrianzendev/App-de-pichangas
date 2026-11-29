@@ -1,6 +1,5 @@
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { HostAvatar } from "@/components/pichangas/host-avatar";
 import { TicketButton } from "@/components/pichangas/ticket-button";
 import { NightBadge } from "@/components/pichangas/night-ui";
@@ -73,22 +72,11 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
           <HostAvatar name={match.organizerName} avatar={match.organizerAvatar} />
           <span className="truncate">{match.organizerName}</span>
         </p>
-        <SeatCount match={match} />
+        {row && <SeatCount match={match} className="hidden lg:block" />}
       </div>
 
-      <footer className={cn("mt-2 flex items-center gap-3", row && "lg:mt-auto")}>
-        <Button
-          // "Unirme" siempre esta disponible (aunque ya estes inscrito puedes comprar mas entradas); el estado va en la etiqueta "Inscrito".
-          variant={started ? "night-secondary" : "pitch-solid"}
-          size="compact"
-          className={cn("shrink-0 uppercase", paid && "hidden")}
-          disabled={started}
-          aria-label={started ? `Inscripciones cerradas: ${match.title} ya empezó` : `Unirme a ${match.title}`}
-          onClick={(e) => { e.stopPropagation(); (onDetail ?? onOpen)(match.id); }}
-        >
-          {started ? "Cerrado" : "Unirme"}
-        </Button>
-        {/* Con inscripcion pagada el segundo boton lleva al pase; "Ver detalle" ya no existe (Unirme y la tarjeta abren el detalle). */}
+      <footer className={cn("mt-2 flex items-center gap-3", row && "lg:mt-auto", row && !paid && "lg:hidden")}>
+        {/* Sin boton "Unirme": toda la tarjeta abre el detalle. Con inscripcion pagada, "Ver mi entrada" lleva a la entrada. */}
         {row && paid && (
           <TicketButton
             className="hidden lg:inline-flex"
@@ -98,6 +86,7 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
             Ver mi entrada
           </TicketButton>
         )}
+        <SeatCount match={match} className={cn(row && "lg:hidden")} />
         <MatchPrice match={match} className={cn("ml-auto", row && "lg:hidden")} />
       </footer>
       </div>
