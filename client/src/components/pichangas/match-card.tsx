@@ -85,7 +85,7 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
           // "Unirme" siempre esta disponible (aunque ya estes inscrito puedes comprar mas entradas); el estado va en la etiqueta "Inscrito".
           variant={started ? "night-secondary" : "pitch-solid"}
           size="compact"
-          className={cn("shrink-0 uppercase", row && paid && "lg:hidden")}
+          className={cn("shrink-0 uppercase", paid && "hidden")}
           disabled={started}
           aria-label={started ? `Inscripciones cerradas: ${match.title} ya empezó` : `Unirme a ${match.title}`}
           onClick={(e) => { e.stopPropagation(); (onDetail ?? onOpen)(match.id); }}
