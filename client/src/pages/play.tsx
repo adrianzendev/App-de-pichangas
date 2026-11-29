@@ -223,7 +223,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
       <section aria-label="Pichangas disponibles" className="flex flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <NightHeading level={2}>Pichangas disponibles</NightHeading>
+            <NightHeading level={2}>Disponibles</NightHeading>
             {/* role=status: un lector de pantalla anuncia el nuevo conteo al cambiar un filtro, sin mover el foco. */}
             <span role="status" className="sr-only">{visible.length} {visible.length === 1 ? "pichanga encontrada" : "pichangas encontradas"}</span>
           </div>
