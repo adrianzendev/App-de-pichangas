@@ -51,8 +51,6 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
         {isNew && (
           <NightBadge tone="brand" size="sm" className="pointer-events-none absolute bottom-3 left-3 font-extrabold uppercase" data-testid="badge-new">Nuevo</NightBadge>
         )}
-        {/* Cupos ocupados: pegado a la esquina superior derecha de la foto (solo movil). */}
-        <SeatCount variant="corner" match={match} className={cn(row && "lg:hidden")} />
       </div>
 
       <div className={cn("flex flex-col gap-3 p-3", row && "lg:min-w-0 lg:flex-1 lg:p-4")}>
@@ -75,12 +73,10 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
           <HostAvatar name={match.organizerName} avatar={match.organizerAvatar} />
           <span className="truncate">{match.organizerName}</span>
         </p>
-        {row && <SeatCount variant="inline" match={match} className="hidden lg:block" />}
+        <SeatCount match={match} />
       </div>
 
-      <footer className={cn("mt-2 flex items-center justify-between gap-3", row && "lg:mt-auto lg:justify-start")}>
-        {/* Cuota por jugador. */}
-        <MatchPrice match={match} className={cn(row && "lg:hidden")} />
+      <footer className={cn("mt-2 flex items-center gap-3", row && "lg:mt-auto")}>
         <Button
           // "Unirme" siempre esta disponible (aunque ya estes inscrito puedes comprar mas entradas); el estado va en la etiqueta "Inscrito".
           variant={started ? "night-secondary" : "pitch-solid"}
@@ -102,6 +98,7 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
             Ver mi entrada
           </TicketButton>
         )}
+        <MatchPrice match={match} className={cn("ml-auto", row && "lg:hidden")} />
       </footer>
       </div>
     </article>

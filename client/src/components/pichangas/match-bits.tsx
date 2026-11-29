@@ -23,16 +23,12 @@ export function MatchPrice({ match, className }: { match: Pick<MatchSummary, "pr
   return <p className={cn("shrink-0 text-subheading font-extrabold text-night-text", className)}>{priceLabel(match.pricePerPlayer)}</p>;
 }
 
-/** Entradas ocupadas / total. `corner` = caja amarilla pegada a la esquina de la foto; `inline` = "Entradas 3/14" en una linea. */
-export function SeatCount({ match, variant, className }: { match: Pick<MatchSummary, "confirmedCount" | "maxPlayers">; variant: "corner" | "inline"; className?: string }) {
-  const count = `${match.confirmedCount}/${match.maxPlayers}`;
-  if (variant === "inline") {
-    return <p className={cn("text-label", className)}><span className="text-night-muted">Entradas </span><span className="font-bold text-night-text">{count}</span></p>;
-  }
+/** Entradas ocupadas / total en una linea: "Entradas 3/14". */
+export function SeatCount({ match, className }: { match: Pick<MatchSummary, "confirmedCount" | "maxPlayers">; className?: string }) {
   return (
-    <div className={cn("pointer-events-none absolute right-0 top-0 rounded-bl-lg bg-pitch px-3 py-2 text-right text-pitch-on", className)}>
-      <p className="text-label font-bold uppercase text-night-highest">Entradas</p>
-      <p className="text-label font-extrabold text-pitch-on">{count}</p>
-    </div>
+    <p className={cn("text-label", className)}>
+      <span className="text-night-muted">Entradas </span>
+      <span className="font-bold text-night-text">{match.confirmedCount}/{match.maxPlayers}</span>
+    </p>
   );
 }
