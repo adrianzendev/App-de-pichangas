@@ -58,7 +58,7 @@ test.describe("Privacidad", () => {
 test.describe("Feed y tarjetas", () => {
   test("con inscripción pagada la tarjeta muestra «Inscrito» y no lleva botones (toda la tarjeta abre el detalle)", async ({ page, context }) => {
     const api = await prepare(page, context);
-    await loginApi(api, "valeria@pichangas.test");
+    await loginApi(api, "luis@pichangas.test");
     await page.goto("/play/mine", { waitUntil: "networkidle" });
     const card = page.locator('[data-testid^="match-card-"]').first();
     await expect(card).toBeVisible();
@@ -67,9 +67,24 @@ test.describe("Feed y tarjetas", () => {
     await expect(card.getByRole("button")).toHaveCount(0);
   });
 
+  test("el feed tiene pildoras Próximos / Historial y el historial trae las pichangas ya terminadas", async ({ page, context }) => {
+    const api = await prepare(page, context);
+    await loginApi(api, "luis@pichangas.test");
+    const past: { title: string }[] = await (await api.get("/api/matches?history=1&city=Lima")).json();
+    expect(past.length).toBeGreaterThan(0);
+    await page.goto("/play", { waitUntil: "networkidle" });
+    for (const name of ["Próximos", "Historial"]) await expect(page.getByRole("tab", { name: new RegExp(`^${name}`) })).toBeVisible();
+    await page.getByRole("tab", { name: /^Historial/ }).click();
+    await expect(page.getByText(past[0].title).first()).toBeVisible();
+    await expect(page.getByText("Finalizado").first()).toBeVisible();
+    // Las disponibles no incluyen las que ya terminaron
+    const feed: { title: string }[] = await (await api.get("/api/matches")).json();
+    expect(feed.some((m) => m.title === past[0].title)).toBe(false);
+  });
+
   test("la entrada muestra la franja de cuenta regresiva y la entrada con QR", async ({ page, context }) => {
     const api = await prepare(page, context);
-    await loginApi(api, "valeria@pichangas.test");
+    await loginApi(api, "luis@pichangas.test");
     const mine: { id: string; playerPaid?: boolean }[] = await (await api.get("/api/matches/mine")).json();
     const paid = mine.find((m) => m.playerPaid);
     test.skip(!paid, "Valeria no tiene un partido pagado");
@@ -103,6 +118,18 @@ test.describe("Detalle del partido", () => {
     await expect(link).toHaveAttribute("target", "_blank");
   });
 
+  test("al marcar entradas: la primera sale con mi foto y nombre; las demás, como «Invitado»", async ({ page, context }) => {
+    const api = await prepare(page, context);
+    const m = await freeMatch(api);
+    await leave(api, m);
+    await page.goto(`/play/${slugOf(m)}`, { waitUntil: "networkidle" });
+    await expect(page.getByRole("button", { name: /Disponible/ }).first()).toBeVisible();
+    await page.getByRole("button", { name: /Disponible/ }).nth(2).click(); // marca de la primera a la tercera
+    await expect(page.getByText(/\(tú\)/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Invitado/ })).toHaveCount(2);
+    await expect(page.getByRole("button", { name: /^\d+\s*Reservar$/ })).toHaveCount(0);
+  });
+
   test("un clic en un «Invitado» de una reserva sin pagar lo quita", async ({ page, context }) => {
     const api = await prepare(page, context);
     const m = await freeMatch(api);
@@ -126,9 +153,14 @@ test.describe("Compra adicional (como el cine)", () => {
     try {
       await page.goto(`/play/${slugOf(m)}`, { waitUntil: "networkidle" });
       await expect(page.getByRole("button", { name: /Ver mi entrada/ })).toHaveCount(0); // la barra del detalle ya no lo lleva
+      // El plazo de pago corre desde que selecciono (no desde que abro la pantalla): antes no hay cuenta regresiva en las filas
+      await expect(page.getByText(/Reservado ·/)).toHaveCount(0);
       await page.getByRole("button", { name: "Agregar una entrada" }).click();
+      await expect(page.getByText(/Reservado · \d\d:\d\d/).first()).toBeVisible();
       await page.getByRole("button", { name: "Comprar entradas" }).click();
       await expect(page).toHaveURL(/\/pay/);
+      // Recién comprada la extra, el pago muestra el comprobante (no «Ya tienes tu entrada»)
+      await expect(page.getByText("Ya tienes tu entrada")).toHaveCount(0);
       let row = await myRow(api, m);
       expect(row).toMatchObject({ paid: true, guests: 2, pendingSeats: 2 });
       await expect(page.getByText(new RegExp(`S/ ${(Number(m.pricePerPlayer) * 2).toFixed(2)}`)).first()).toBeVisible();
@@ -213,6 +245,53 @@ test.describe("Pago manual con comprobante", () => {
       await send.click();
       await expect(page.getByText("Estamos verificando tu pago")).toBeVisible({ timeout: 15_000 });
     } finally { await leave(api, m); }
+  });
+});
+
+test.describe("Anfitrión", () => {
+  const HOST = "carlos@pichangas.test";
+
+  test("el panel de anfitrión es solo para anfitriones y trae estadísticas y sus partidos", async ({ context }) => {
+    const player = await context.browser()!.newContext({ baseURL: "http://localhost:5000" });
+    await loginApi(player.request, PLAYER);
+    expect((await player.request.get("/api/host/dashboard")).status()).toBe(403);
+    await player.close();
+    await loginApi(context.request, HOST);
+    const r = await context.request.get("/api/host/dashboard");
+    expect(r.status()).toBe(200);
+    const d = await r.json();
+    expect(d.stats.total).toBe(d.matches.length);
+    expect(d.matches.every((m: { organizerName: string }) => m.organizerName.startsWith("Carlos"))).toBe(true);
+  });
+
+  test("menú sin «Mis entradas», «Mis partidos» como inicio y perfil de anfitrión distinto del de jugador", async ({ page, context }) => {
+    await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
+    await loginApi(context.request, HOST);
+    await page.goto("/play/host", { waitUntil: "networkidle" });
+    const nav = page.getByRole("complementary", { name: "Menú principal" });
+    await expect(nav.getByRole("button", { name: "Mis partidos" })).toBeVisible();
+    await expect(nav.getByRole("button", { name: "Mis entradas" })).toHaveCount(0);
+    await expect(page.getByTestId("host-stats")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /Próximos/ })).toBeVisible();
+    // «Mis entradas» redirige al panel
+    await page.goto("/play/mine", { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(/\/play\/host$/);
+    // Perfil: presentación, sin fecha de nacimiento ni posición
+    await page.goto("/play/profile", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Perfil de anfitrión", exact: true })).toBeVisible();
+    await expect(page.getByLabel("Presentación (opcional)")).toBeVisible();
+    await expect(page.getByText("Fecha de nacimiento")).toHaveCount(0);
+    await expect(page.getByText("Posición", { exact: true })).toHaveCount(0);
+    // La presentación se guarda y se muestra en el detalle de sus partidos
+    const text = `Anfitrión de prueba ${Date.now()}`;
+    await page.getByLabel("Presentación (opcional)").fill(text);
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByText("Perfil actualizado", { exact: true })).toBeVisible({ timeout: 15_000 });
+    const mine = await (await context.request.get("/api/host/dashboard")).json();
+    const m = mine.matches.find((x: { status: string }) => x.status !== "cancelled");
+    const detail = await (await context.request.get(`/api/matches/${m.id}`)).json();
+    expect(detail.organizerBio).toBe(text);
+    await context.request.put("/api/host/profile", { data: { bio: null } });
   });
 });
 

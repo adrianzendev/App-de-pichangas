@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { markMatchSeen } from "@/lib/seen-matches";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { useLocation } from "wouter";
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import {
   FORMAT_LABEL, HOLD_MINUTES, SURFACE_LABEL, coverPhotos, dayLabel, hasEnded, hasStarted, priceLabel, spotsLeft, time12Label,
-  timeRange12, useJoinLeave, useMatch,
+  timeRange12, useJoinLeave, useMatch, type MatchDetail,
 } from "@/lib/pichangas";
 
 interface MatchDetailViewProps {
@@ -45,14 +46,6 @@ function InfoRow({ icon: Icon, title, children, action, className }: { icon: typ
 }
 
 // Detalle de una pichanga (tema Pichanga Black): quien va, cuanto falta y la accion principal (anotarme / bajarme) siempre a mano.
-/** Plazo para pagar los cupos recien marcados: cuenta regresiva desde el primer cupo marcado (se monta al marcar y se desmonta al desmarcar). Al llegar a 00:00 se sueltan los cupos. */
-function PickHoldNote({ minutes, onExpire }: { minutes: number; onExpire: () => void }) {
-  const [deadline] = useState(() => new Date(Date.now() + minutes * 60_000).toISOString());
-  const left = useSecondsLeft(deadline);
-  useEffect(() => { if (left === 0) onExpire(); }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <>Paga en <HoldCountdown iso={deadline} /> o perderás tu entrada.</>;
-}
-
 /**
  * Vigila el plazo de pago de MIS entradas reservadas: al llegar a 00:00 se sueltan (el servidor las libera para los demas)
  * y se refresca el partido hasta que la plantilla ya no las muestre. Se desmonta solo cuando desaparece el plazo.
@@ -72,6 +65,9 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   const [, setLocation] = useLocation();
   const { data: match, isLoading, isError, refetch } = useMatch(matchId);
   const { join, leave } = useJoinLeave(matchId);
+  const qc = useQueryClient();
+  const { data: meUser } = useQuery<{ name: string; avatar?: string | null } | null>({ queryKey: ["/api/user/current"] });
+  const matchKey = [`/api/matches/${matchId}`];
   const [confirmLeave, setConfirmLeave] = useState(false);
   // Abrir el partido lo marca como visto: se apaga su etiqueta "Nuevo" en el feed.
   useEffect(() => { if (match?.id) markMatchSeen(match.id); }, [match?.id]);
@@ -79,6 +75,14 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   const [picked, setPicked] = useState<number[]>([]);
   // Compra adicional (quien ya pago): cuantos entradas extra quiere agregar.
   const [extraCount, setExtraCount] = useState(1);
+  // El plazo de pago corre desde que SELECCIONO entradas (no desde que abro la pantalla). Quien ya pago marca extras con el selector o las filas.
+  const [extraTouched, setExtraTouched] = useState(false);
+  const [selDeadline, setSelDeadline] = useState<string | null>(null);
+  const selecting = (match?.players.find((p) => p.userId === currentUserId)?.paid ? extraTouched : picked.length > 0);
+  useEffect(() => {
+    setSelDeadline((prev) => (selecting ? (prev ?? new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString()) : null));
+  }, [selecting]);
+  const bumpExtra = (n: number) => { setExtraTouched(true); setExtraCount(n); };
 
   if (isLoading) {
     return (
@@ -125,12 +129,12 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   const extraMax = me?.paid && me.status === "confirmed" && !isOrganizer && !cancelled && !started ? Math.max(0, Math.min(left, 6 - (1 + me.guests))) : 0;
   const canPick = !cancelled && !started && !isOrganizer && maxPicks > 0 && (!me || (me.status === "confirmed" && !me.paid));
   // Ya pagado: las entradas extra que muestra el selector se ven marcadas en la plantilla (mismo numero en los dos lados).
-  const extraPicks = extraMax > 0 ? Array.from({ length: Math.min(extraCount, extraMax) }, (_, i) => i) : [];
-  const seatsPickable = canPick || (me?.paid === true && me.status === "confirmed" && extraMax > 0);
+  const extraPicks = extraMax > 0 && pending === 0 ? Array.from({ length: Math.min(extraCount, extraMax) }, (_, i) => i) : [];
+  const seatsPickable = canPick || (me?.paid === true && me.status === "confirmed" && extraMax > 0 && pending === 0);
   const seatsSelected = me?.paid ? extraPicks : picks;
   const seatsLimitReached = me?.paid ? Math.min(extraCount, extraMax) >= extraMax : limitReached;
   const toggleSeat = (i: number) => {
-    if (me?.paid) { setExtraCount(Math.max(1, Math.min(i + 1, extraMax))); return; }
+    if (me?.paid) { bumpExtra(Math.max(1, Math.min(i + 1, extraMax))); return; }
     togglePick(i);
   };
   const seatCount = me ? baseSeats + picks.length : Math.max(1, picks.length);
@@ -149,13 +153,25 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     pickFirst(picks.length + 1);
   };
   // Quitar un invitado de mi reserva sin pagar: el servidor acepta cambiar la cantidad mientras corre el plazo.
+  // Actualizacion optimista: la fila desaparece al instante (sin esperar al servidor) y se restaura si el servidor la rechaza.
   const removeHeldGuest = () => {
-    if (!me || me.guests <= 0) return;
+    const cached = qc.getQueryData<MatchDetail>(matchKey);
+    const mineNow = cached?.players.find((p) => p.userId === currentUserId) ?? me;
+    if (!cached || !mineNow || mineNow.guests <= 0) return;
+    const pendingNow = mineNow.paid ? (mineNow.pendingSeats ?? 0) : 0;
     // Pagada: solo se pueden quitar los entradas extra pendientes. Sin pagar: cualquier invitado.
-    const input = me.paid ? (pending > 0 ? { extra: pending - 1 } : null) : { paid: false, guests: me.guests - 1 };
+    const input = mineNow.paid ? (pendingNow > 0 ? { extra: pendingNow - 1 } : null) : { paid: false, guests: mineNow.guests - 1 };
     if (!input) return;
+    qc.setQueryData<MatchDetail>(matchKey, {
+      ...cached,
+      confirmedCount: Math.max(0, cached.confirmedCount - 1),
+      players: cached.players.map((p) => p.userId !== currentUserId ? p : { ...p, guests: Math.max(0, p.guests - 1), pendingSeats: p.paid ? Math.max(0, (p.pendingSeats ?? 0) - 1) : p.pendingSeats }),
+    });
     join.mutate(input, {
-      onError: (e) => toast({ variant: "destructive", title: "No pudimos quitar el invitado", description: e instanceof Error ? e.message : undefined }),
+      onError: (e) => {
+        qc.setQueryData<MatchDetail>(matchKey, cached);
+        toast({ variant: "destructive", title: "No pudimos quitar el invitado", description: e instanceof Error ? e.message : undefined });
+      },
     });
   };
   const removeSeat = () => (picks.length > 0 ? setPicked(picks.slice(0, -1)) : removeHeldGuest());
@@ -242,11 +258,15 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
       const n = Math.min(extraCount, extraMax);
       cta = (
         <div className="space-y-2 lg:contents">
-          <SeatStepper className="lg:ml-auto lg:shrink-0" label="Entradas extra" value={n} min={1} max={extraMax} onAdd={() => setExtraCount(n + 1)} onRemove={() => setExtraCount(Math.max(1, n - 1))} />
+          <SeatStepper className="lg:ml-auto lg:shrink-0" label="Entradas extra" value={n} min={1} max={extraMax} onAdd={() => bumpExtra(n + 1)} onRemove={() => bumpExtra(Math.max(1, n - 1))} />
           <PitchButton
             className="w-full uppercase lg:basis-full" disabled={busy}
             onClick={() => join.mutate({ extra: n }, {
-              onSuccess: () => setLocation(PLAY_ROUTES.pay(match)),
+              onSuccess: async () => {
+                await qc.refetchQueries({ queryKey: matchKey });
+                setExtraTouched(false);
+                setLocation(PLAY_ROUTES.pay(match));
+              },
               onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar las entradas", description: e instanceof Error ? e.message : undefined }),
             })}
           >
@@ -272,9 +292,11 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   if (!cancelled && !isOrganizer) {
     if (me && me.status !== "waitlist" && (!me.paid || pending > 0) && me.holdExpiresAt) {
       holdIso = me.holdExpiresAt;
-      holdNote = <>Paga en <HoldCountdown iso={me.holdExpiresAt} /> (antes de las {time12Label(me.holdExpiresAt)}) o perderás tu entrada.</>;
+      holdNote = <>Paga en <HoldCountdown iso={me.holdExpiresAt} /> (antes de las {time12Label(me.holdExpiresAt)}) o perderás {(me.paid ? pending : seatCount) > 1 ? "tus entradas" : "tu entrada"}.</>;
+    } else if (me?.paid && pending === 0 && extraMax > 0 && extraTouched) {
+      holdNote = selDeadline ? <>Paga en <HoldCountdown iso={selDeadline} /> o perderás {Math.min(extraCount, extraMax) > 1 ? "tus entradas" : "tu entrada"}.</> : null;
     } else if (!me && left > 0 && picks.length > 0) {
-      holdNote = <PickHoldNote minutes={HOLD_MINUTES} onExpire={() => setPicked([])} />;
+      holdNote = selDeadline ? <>Paga en <HoldCountdown iso={selDeadline} /> o perderás {picks.length > 1 ? "tus entradas" : "tu entrada"}.</> : null;
     }
   }
 
@@ -298,22 +320,22 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className="h-full w-full" />
         </div>
 
-        <section className={cn(surfaceClass(), "p-card-pad")} aria-label="Datos del partido">
+        <section aria-label="Datos del partido">
           {/* Dos columnas: los datos cortos se emparejan y los largos (fecha, direccion) ocupan toda la fila. */}
           <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-            <InfoRow icon={CalendarDays} title="Fecha" className="col-span-2">
+            <InfoRow icon={CalendarDays} title="Fecha">
               {new Date(match.startsAt).toLocaleDateString("es-PE", { timeZone: "America/Lima", weekday: "long", day: "numeric", month: "long" })}
             </InfoRow>
             <InfoRow icon={Clock} title="Hora">
               {timeRange12(match.startsAt, match.durationMinutes)}
             </InfoRow>
             <InfoRow icon={Timer} title="Duración">
-              {match.durationMinutes} minutos de juego
+              {match.durationMinutes} minutos
             </InfoRow>
             <InfoRow icon={Users} title="Formato">
               {FORMAT_LABEL[match.format] ?? match.format}
             </InfoRow>
-            <InfoRow icon={Layers} title="Superficie">
+            <InfoRow icon={Layers} title="Superficie" className="col-span-2">
               {SURFACE_LABEL[match.venue.surface] ?? match.venue.surface}
             </InfoRow>
             <InfoRow icon={MapPin} title="Dirección" action={<DirectionsButton venue={match.venue} />} className="col-span-2">
@@ -324,15 +346,9 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           </div>
 
           {/* El organizador vive dentro de la tarjeta de datos del partido, debajo de la direccion. */}
-          <OrganizerCard name={organizerName} avatar={organizerAvatar} isMe={isOrganizer} className="mt-4 border-t border-night-high pt-4" />
+          <OrganizerCard name={organizerName} avatar={organizerAvatar} bio={match.organizerBio} isMe={isOrganizer} className="mt-4 border-t border-night-high pt-4" />
         </section>
 
-        {/* La descripcion va fuera de la caja de datos, debajo: mismo InfoRow (icono + titulo en negrita + texto normal). */}
-        {match.description && (
-          <InfoRow icon={FileText} title="Descripción" className="px-1">
-            <span className="whitespace-pre-line">{match.description}</span>
-          </InfoRow>
-        )}
         </div>
 
         <div className="space-y-section-gap lg:col-start-2 lg:row-start-2">
@@ -344,9 +360,11 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           confirmedCount={match.confirmedCount}
           left={left}
           currentUserId={currentUserId}
+          me={meUser ? { name: meUser.name, avatar: meUser.avatar } : undefined}
           cancelled={cancelled}
           canJoin={seatsPickable}
           selected={seatsSelected}
+          selectionDeadline={holdIso ?? selDeadline}
           mineHeld={!!me && me.status === "confirmed" && !isOrganizer && (!me.paid || pending > 0)}
           limitReached={seatsLimitReached}
           onToggle={toggleSeat}
@@ -368,6 +386,13 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
         )}
 
         </div>
+
+        {/* La descripcion va fuera de las cajas, a todo el ancho en escritorio (debajo de la plantilla y los datos): mismo InfoRow. */}
+        {match.description && (
+          <InfoRow icon={FileText} title="Descripción" className="px-1 lg:col-span-2 lg:row-start-3">
+            <span className="whitespace-pre-line">{match.description}</span>
+          </InfoRow>
+        )}
       </div>
 
       {/* Accion principal fija al fondo: superficie propia (night-high, mas clara que el fondo) para que no se funda con la pagina; sin sombra. El boton se estira a todo el ancho, alineado con el contenido. */}
@@ -381,6 +406,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           {cta}
         </div>
         {holdIso && <HoldExpiryWatcher iso={holdIso} onExpire={() => { void refetch(); setPicked([]); setExtraCount(1); }} />}
+        {selDeadline && !holdIso && <HoldExpiryWatcher iso={selDeadline} onExpire={() => { setPicked([]); setExtraTouched(false); setExtraCount(1); }} />}
         {holdNote && <p className="mt-4 border-t border-night-high pt-3 text-center text-caption font-bold text-crimson">{holdNote}</p>}
       </div>
 

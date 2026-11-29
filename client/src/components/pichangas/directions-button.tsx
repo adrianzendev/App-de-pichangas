@@ -10,7 +10,7 @@ export function DirectionsButton({ venue, className }: { venue: Venue; className
       target="_blank"
       rel="noreferrer"
       className={cn(
-        "flex h-10 shrink-0 items-center gap-1 rounded-full border-2 border-pitch bg-night-lowest px-4 text-label font-bold text-night-text transition-colors duration-fast hover:bg-night-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch",
+        "flex h-8 shrink-0 items-center gap-1 rounded-full border border-pitch bg-night-lowest px-4 text-label font-bold text-night-text transition-colors duration-fast hover:bg-night-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch",
         className,
       )}
     >

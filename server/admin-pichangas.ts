@@ -492,7 +492,7 @@ export function registerAdminPichangas(app: Express) {
     try {
       const [u] = await db.select({ id: users.id }).from(users).where(eq(users.id, req.params.id));
       if (!u) return res.status(404).json({ message: "Jugador no encontrado" });
-      await db.execute(sql`insert into player_profiles (user_id, is_host) values (${u.id}, ${parsed.data.isHost}) on conflict (user_id) do update set is_host = excluded.is_host`);
+      await db.execute(sql`insert into player_profiles (user_id, is_host, host_since) values (${u.id}, ${parsed.data.isHost}, case when ${parsed.data.isHost} then now() else null end) on conflict (user_id) do update set is_host = excluded.is_host, host_since = case when excluded.is_host then coalesce(player_profiles.host_since, now()) else player_profiles.host_since end`);
       res.json({ id: u.id, isHost: parsed.data.isHost });
     } catch (error) {
       console.error("[PATCH /api/admin/pichangas/players/:id/host] error:", error);

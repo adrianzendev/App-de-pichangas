@@ -51,14 +51,17 @@ function NavGroup({ item, active, go }: { item: ShellItem; active: string; go: (
   );
 }
 
-/** Solo se muestra a quien activo el perfil de host. */
-export const HOST_NAV: ShellItem = { id: "host", label: "Anfitrión", icon: CalendarPlus, path: PLAY_ROUTES.host };
+/** Inicio del anfitrion: sus partidos (con inscritos y lo cobrado). */
+export const HOST_NAV: ShellItem = { id: "host", label: "Mis partidos", icon: CalendarPlus, path: PLAY_ROUTES.host };
 
 export const PLAYER_NAV: ShellItem[] = [
   { id: "feed", label: "Explorar", icon: Search, path: PLAY_ROUTES.feed },
   { id: "mine", label: "Mis entradas", icon: Ticket, path: PLAY_ROUTES.mine },
   { id: "chats", label: "Chats", icon: MessageSquare, path: PLAY_ROUTES.chats },
 ];
+
+/** Menu del anfitrion: sus partidos, explorar y chats. "Mis entradas" es del jugador (un anfitrion no compra entradas de sus propios partidos). */
+export const HOST_ITEMS: ShellItem[] = [HOST_NAV, PLAYER_NAV[0], PLAYER_NAV[2]];
 
 interface PlayerShellProps {
   active: string;
@@ -79,9 +82,10 @@ interface PlayerShellProps {
 // Misma cuadricula que el shell de home.tsx (CLAUDE.md "Shell de escritorio"): 12 columnas, gap-6, tope `max-w-shell`.
 export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, accountActions, headerAction, hideMobileBar, children }: PlayerShellProps) {
   const [, setLocation] = useLocation();
-  // El menu del jugador suma "Organizar" cuando tiene el perfil de host (el menu del admin no cambia).
+  // El anfitrion tiene su propio menu (Mis partidos / Explorar / Chats); el del admin no cambia.
   const { data: playerProfile } = useQuery<{ isHost: boolean }>({ queryKey: ["/api/player/profile"], enabled: itemsProp === PLAYER_NAV });
-  const items = itemsProp === PLAYER_NAV && playerProfile?.isHost ? [...PLAYER_NAV, HOST_NAV] : itemsProp;
+  const isHost = itemsProp === PLAYER_NAV && !!playerProfile?.isHost;
+  const items = isHost ? HOST_ITEMS : itemsProp;
   const { data: me } = useQuery<{ name: string; avatar?: string | null } | null>({ queryKey: ["/api/user/current"] });
   const actions: AccountAction[] = accountActions ?? [
     { id: "profile", label: "Mi perfil", icon: User, onSelect: () => setLocation(PLAY_ROUTES.profile), testId: "menu-profile" },
@@ -93,7 +97,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
       <div className="shell-grid min-h-dvh lg:mx-auto lg:grid lg:w-full lg:max-w-shell lg:grid-cols-12 lg:gap-6 lg:px-6">
         <aside className="hidden flex-col gap-1 p-4 lg:sticky lg:top-0 lg:col-span-2 lg:flex lg:h-dvh" aria-label="Menú principal">
           <div className="px-4 pb-4 pt-2">
-            <Link href={PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
+            <Link href={isHost ? PLAY_ROUTES.host : PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
               <BrandLogo size="md" />
             </Link>
             {brand && <p className="mt-1 text-label font-semibold text-night-muted">{brand}</p>}

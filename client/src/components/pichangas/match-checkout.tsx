@@ -66,6 +66,8 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const lockLeft = useDeadlineCountdown(mineHold, LOCK_SECONDS);
 
   // Entrar directo al pago (sin pasar por el detalle): los cupos se reservan aqui, para que el plazo sea real.
+  // Al abrir el pago se revalida el partido: la copia guardada puede ser anterior a la compra y mostraria "Ya tienes tu entrada".
+  useEffect(() => { void refetch(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const holdAsked = useRef(false);
   useEffect(() => {
     if (!match || holdAsked.current) return;

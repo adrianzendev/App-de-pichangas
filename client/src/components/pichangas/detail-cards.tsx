@@ -43,13 +43,14 @@ export function InfoValue({ children, className }: { children: ReactNode; classN
 
 /** Fila del organizador: va dentro de la tarjeta de datos del partido (no ocupa cupo de la plantilla). */
 /** `compact` (tarjetas del feed): solo avatar + nombre, sin el titulo "Anfitrión" (el pito del avatar ya lo indica). */
-export function OrganizerCard({ name, avatar, isMe, compact, className }: { name: string; avatar?: string | null; isMe?: boolean; compact?: boolean; className?: string }) {
+export function OrganizerCard({ name, avatar, isMe, compact, bio, className }: { name: string; avatar?: string | null; isMe?: boolean; compact?: boolean; bio?: string | null; className?: string }) {
   return (
     <div className={cn("flex items-center gap-3", className)} aria-label="Anfitrión">
       <HostAvatar name={name} avatar={avatar} size="sm" />
       <div className="min-w-0">
         {!compact && <InfoTitle>Anfitrión</InfoTitle>}
         <InfoValue className="truncate">{name}{isMe ? " (tú)" : ""}</InfoValue>
+        {!compact && bio && <InfoValue className="mt-1 line-clamp-3 whitespace-pre-line">{bio}</InfoValue>}
       </div>
     </div>
   );

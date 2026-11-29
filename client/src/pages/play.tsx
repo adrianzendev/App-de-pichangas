@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { surfaceClass } from "@/components/pichangas/surface";
-import { useLocation, useRoute } from "wouter";
+import { Redirect, useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpDown, Search, SlidersHorizontal, Ticket, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES, PLAY_PATTERNS, PLAY_RESERVED, PLAY_ROUTES, ROUTES, matchIdFromParam } from "@/lib/routes";
 import {
   FORMAT_LABEL, FORMAT_OPTIONS, GENDER_LABEL, GENDER_OPTIONS, LEVEL_LABEL, LEVEL_OPTIONS, SORT_OPTIONS, WHEN_OPTIONS, useDisabledFilters, citiesOf, dayLabel, loadCity, saveCity, searchAndSort,
-  useMatches, useMyMatches, useVenues,
+  useMatches, useMyMatches, usePlayerProfile, useVenues,
   type MatchFilters, type MatchSort, type MatchSummary,
 } from "@/lib/pichangas";
 
@@ -65,6 +65,12 @@ function CardsSkeleton() {
 }
 
 // ───────────── Feed: partidos abiertos ─────────────
+
+const FEED_VIEWS = [
+  { id: "available", label: "Próximos" },
+  { id: "history", label: "Historial" },
+] as const;
+type FeedView = (typeof FEED_VIEWS)[number]["id"];
 
 type DayFilter = "today" | "tomorrow";
 
@@ -119,16 +125,25 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
     () => Array.from(new Set(venues.filter((v) => v.city === city).map((v) => v.district))).sort((a, b) => a.localeCompare(b, "es")),
     [venues, city],
   );
-  const { data: matches, isLoading, isError, refetch } = useMatches(filters);
+  // Pildoras del feed: Proximos (no empezaron o en curso) e Historial (ya terminaron).
+  const [view, setView] = useState<FeedView>("available");
+  const { data: available, isLoading: loadingAvailable, isError: errorAvailable, refetch: refetchAvailable } = useMatches(filters);
+  const { data: past, isLoading: loadingPast, isError: errorPast, refetch: refetchPast } = useMatches({ ...filters, history: "1" }, view === "history");
+  const matches = view === "history" ? past : available;
+  const isLoading = view === "history" ? loadingPast : loadingAvailable;
+  const isError = view === "history" ? errorPast : errorAvailable;
+  const refetch = view === "history" ? refetchPast : refetchAvailable;
   const { data: mine = [] } = useMyMatches();
   const mineById = useMemo(() => new Map(mine.map((m) => [m.id, m.playerStatus])), [mine]);
   const paidById = useMemo(() => new Map(mine.map((m) => [m.id, !!m.playerPaid])), [mine]);
 
   const visible = useMemo(() => {
     let list = searchAndSort(matches ?? [], query, sort);
+    // Historial: lo mas reciente primero (el orden por hora es ascendente).
+    if (view === "history" && sort === "time") list = [...list].reverse();
     if (day) list = list.filter((m) => dayLabel(m.startsAt) === (day === "today" ? "Hoy" : "Mañana"));
     return list;
-  }, [matches, query, sort, day]);
+  }, [matches, query, sort, day, view]);
 
   const hasFilters = Boolean(query.trim() || day || filters.district || filters.format || filters.level || filters.gender);
   const clearAll = () => { setQuery(""); setDay(undefined); update({ city }); };
@@ -223,7 +238,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
       <section aria-label="Pichangas disponibles" className="flex flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <NightHeading level={2}>Disponibles</NightHeading>
+            <NightTabs ariaLabel="Pichangas" tabs={FEED_VIEWS.map((v) => ({ ...v, count: v.id === "available" ? (available ?? []).length : undefined }))} value={view} onChange={setView} />
             {/* role=status: un lector de pantalla anuncia el nuevo conteo al cambiar un filtro, sin mover el foco. */}
             <span role="status" className="sr-only">{visible.length} {visible.length === 1 ? "pichanga encontrada" : "pichangas encontradas"}</span>
           </div>
@@ -244,7 +259,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
           <NightEmpty
             fill
             icon={<NoMatchesIcon />}
-            title={hasFilters ? "No hay pichangas con esos filtros" : "Todavía no hay pichangas convocadas"}
+            title={hasFilters ? "No hay pichangas con esos filtros" : view === "history" ? "Todavía no hay historial" : "Todavía no hay pichangas convocadas"}
             description={hasFilters ? "Prueba con otro distrito o quita algún filtro." : "Vuelve en un rato: se arman todos los días."}
             action={hasFilters ? <PitchButton onClick={clearAll}>Quitar filtros</PitchButton> : undefined}
           />
@@ -341,9 +356,11 @@ function MineView() {
 // ───────────── Perfil ─────────────
 
 function ProfileView({ user }: { user: CurrentUser }) {
+  const { data: playerProfile } = usePlayerProfile();
+  const isHost = !!playerProfile?.isHost;
   return (
     <div className="space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
-      <NightHeading>Perfil</NightHeading>
+      <NightHeading>{isHost ? "Perfil de anfitrión" : "Perfil"}</NightHeading>
       <section className="flex items-center gap-4">
         <ProfilePhoto name={user.name} avatar={user.avatar} />
         <div className="min-w-0">
@@ -351,7 +368,7 @@ function ProfileView({ user }: { user: CurrentUser }) {
           <p className="truncate text-body text-night-muted">{user.email}</p>
         </div>
       </section>
-      <ProfileForm user={user} />
+      <ProfileForm user={user} profile={isHost ? "host" : "player"} />
       <Button type="button" variant="crimson-outline" size="lg" className="w-full" onClick={() => void logout()}>
         Cerrar sesión
       </Button>
@@ -420,6 +437,7 @@ export default function PlayPage() {
   const [, payParams] = useRoute<{ id: string }>(PLAY_PATTERNS.pay);
   const [, chatParams] = useRoute<{ id: string }>(PLAY_PATTERNS.chat);
   const { data: user, isLoading } = useQuery<CurrentUser | null>({ queryKey: ["/api/user/current"] });
+  const { data: hostProfile } = usePlayerProfile();
 
   // Recuerda la ultima pantalla de lista para que "Volver" del detalle regrese ahi.
   useEffect(() => { rememberListRoute(location); }, [location]);
@@ -470,6 +488,8 @@ export default function PlayPage() {
   if (matchId && !isDesktop) return <MatchPage matchId={matchId} userId={user.id} />;
 
   if (location.startsWith(PLAY_ROUTES.mine)) {
+    // "Mis entradas" es del jugador: un anfitrion va a su panel "Mis partidos".
+    if (hostProfile?.isHost) return <Redirect to={PLAY_ROUTES.host} />;
     return <PlayerShell active="mine"><MineView /></PlayerShell>;
   }
   if (location.startsWith(PLAY_ROUTES.chats)) {

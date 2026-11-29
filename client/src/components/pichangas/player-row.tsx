@@ -57,7 +57,7 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
       className={cn(
         surfaceClass(), "flex h-12 items-center gap-3 px-2",
         onSelect && "cursor-pointer select-none transition-colors duration-fast hover:bg-pitch/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch",
-        selected && "border-2 border-pitch",
+        selected && "bg-night-high",
         className,
       )}
       title={title}
@@ -70,7 +70,7 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
       <span className="w-4 shrink-0 text-right text-caption font-bold text-night-muted tabular-nums">{number ?? ""}</span>
       {guest && <GuestAvatar />}
       {!placeholder && !guest && <UserAvatar name={name} avatar={avatar} size="sm" />}
-      <span className={cn("min-w-0 flex-1 truncate text-body", highlight ? cn("text-pitch", selected && "font-bold") : muted ? "text-night-muted" : "text-night-text")}>
+      <span className={cn("min-w-0 flex-1 truncate text-body", highlight ? "text-pitch" : muted ? "text-night-muted" : "text-night-text")}>
         {isMe ? `${name} (tú)` : name}
       </span>
       {goalkeeper && <GoalkeeperIcon />}

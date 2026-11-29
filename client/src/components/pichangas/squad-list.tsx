@@ -17,12 +17,16 @@ export interface SquadListProps {
   /** Cupos libres. */
   left: number;
   currentUserId?: string;
+  /** Mi nombre y foto: la primera entrada que marco (si aun no estoy en la plantilla) aparece como mia; las demas, como invitados. */
+  me?: { name: string; avatar?: string | null };
   /** Partido cancelado o terminado: no se muestran cupos libres. */
   cancelled?: boolean;
   /** Puede tomar cupos (no anotado, o anotado sin pagar): cada cupo libre se marca tocando la fila. */
   canJoin?: boolean;
   /** Indices (0 = primer cupo libre) de los cupos libres marcados; se pueden marcar varios. */
   selected?: number[];
+  /** Plazo (ISO) de pago de las entradas que marque: se muestra como cuenta regresiva en cada fila marcada. */
+  selectionDeadline?: string | null;
   /** Mi cupo (y los de mis acompañantes) esta reservado sin pagar: se paga junto con los marcados, asi que se ve marcado igual. */
   mineHeld?: boolean;
   onToggle?: (freeIndex: number) => void;
@@ -36,12 +40,13 @@ export interface SquadListProps {
 
 // Bloque "Plantilla": titulo + contador, filas de jugadores, cupos libres y "Faltan N jugadores".
 export function SquadList({
-  players, seatOf, nextSeat, maxPlayers, confirmedCount, left, currentUserId,
+  players, seatOf, nextSeat, maxPlayers, confirmedCount, left, currentUserId, me, selectionDeadline,
   cancelled, canJoin, selected = [], mineHeld, onToggle, onRemoveGuest, limitReached, busy, className,
 }: SquadListProps) {
   const freeCount = cancelled ? 0 : left;
   // Posicion de cada fila en la lista (para escalonar la animacion): los acompañantes tambien cuentan.
   const rowIndex = (i: number) => seatOf[i] - 1;
+  const iAmIn = players.some((p) => p.userId === currentUserId);
   return (
     <section className={cn("space-y-4", className)} aria-label="Plantilla">
       <div className="flex items-baseline justify-between">
@@ -101,19 +106,27 @@ export function SquadList({
           const showJoin = !!canJoin;
           const picked = selected.includes(i);
           const blocked = !!limitReached && !picked;
+          // Entradas marcadas: la primera es mia (con mi foto) si todavia no estoy en la plantilla; las demas son invitados (silueta).
+          const mineSeat = picked && !iAmIn && i === 0 && !!me;
+          const guestSeat = picked && !mineSeat;
           return (
             <PlayerRow
               key={`free-${i}`}
               number={nextSeat + i}
               index={nextSeat - 1 + i}
-              name={picked ? "Reservar" : "Disponible"}
-              placeholder
+              name={mineSeat ? me!.name : guestSeat ? "Invitado" : "Disponible"}
+              avatar={mineSeat ? me!.avatar : undefined}
+              isMe={mineSeat}
+              placeholder={!mineSeat}
+              guest={guestSeat}
+              muted={guestSeat}
               highlight={showJoin}
               onSelect={showJoin && !busy && !blocked ? () => onToggle?.(i) : undefined}
               className={blocked ? "opacity-60" : undefined}
               title={blocked ? "Máximo de entradas por persona" : undefined}
               selected={picked}
-              // Sin boton ni etiqueta: la fila entera es el control (role=button, aria-pressed, Enter/Espacio). Al marcarla, su texto pasa a "Reservar".
+              action={picked && selectionDeadline ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={selectionDeadline} /></NightBadge> : undefined}
+              // Sin boton ni etiqueta: la fila entera es el control (role=button, aria-pressed, Enter/Espacio). Al marcarla aparece con mi foto (la primera) o como "Invitado" (las demas).
             />
           );
         })}

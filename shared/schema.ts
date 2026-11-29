@@ -827,6 +827,9 @@ export const playerProfiles = pgTable("player_profiles", {
   position: text("position"), // PLAYER_POSITIONS
   // Perfil de host: puede crear y organizar partidos.
   isHost: boolean("is_host").notNull().default(false),
+  // Perfil de anfitrion (distinto del de jugador): presentacion publica y desde cuando organiza.
+  hostBio: text("host_bio"),
+  hostSince: timestamp("host_since"),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

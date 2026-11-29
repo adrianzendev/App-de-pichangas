@@ -105,6 +105,35 @@ export interface MatchPlayer {
 
 export interface MatchDetail extends MatchSummary {
   players: MatchPlayer[];
+  /** Presentacion del anfitrion (su perfil de anfitrion), si la escribio. */
+  organizerBio?: string | null;
+}
+
+/** Partido del anfitrion con su desglose de entradas y lo cobrado (panel de anfitrion). */
+export interface HostMatch extends MatchSummary {
+  paidSeats: number;
+  unpaidSeats: number;
+  waitlistSeats: number;
+  /** Entradas pagadas por la cuota. */
+  revenue: number;
+}
+export interface HostStats {
+  total: number; upcoming: number; live: number; played: number; cancelled: number;
+  /** Jugadores distintos que se inscribieron en sus partidos. */
+  players: number;
+  seatsPaid: number;
+  revenue: number;
+  /** Ocupacion media (0-100) de sus partidos no cancelados. */
+  occupancy: number;
+}
+export interface HostDashboard { stats: HostStats; matches: HostMatch[] }
+/** Panel del anfitrion: estadisticas y sus partidos. Solo responde si el perfil de anfitrion esta activo. */
+export function useHostDashboard(enabled = true) {
+  return useQuery<HostDashboard>({ queryKey: ["/api/host/dashboard"], enabled, staleTime: 0 });
+}
+export interface HostProfile { bio: string | null; hostSince: string | null }
+export function useHostProfile(enabled = true) {
+  return useQuery<HostProfile>({ queryKey: ["/api/host/profile"], enabled });
 }
 
 /** Mensaje del chat del partido ("Camerino & Coordinacion"). */
@@ -230,6 +259,8 @@ export interface MatchFilters {
   format?: string;
   level?: string;
   gender?: string;
+  /** "1" = historial: las pichangas que ya terminaron. */
+  history?: string;
 }
 
 export function matchesUrl(f: MatchFilters): string {
@@ -240,8 +271,8 @@ export function matchesUrl(f: MatchFilters): string {
 }
 
 // El queryKey es la URL completa: el queryFn por defecto (lib/queryClient.ts) hace queryKey.join("/").
-export function useMatches(filters: MatchFilters) {
-  return useQuery<MatchSummary[]>({ queryKey: [matchesUrl(filters)] });
+export function useMatches(filters: MatchFilters, enabled = true) {
+  return useQuery<MatchSummary[]>({ queryKey: [matchesUrl(filters)], enabled });
 }
 export function useMatch(id: string | undefined) {
   return useQuery<MatchDetail>({ queryKey: [`/api/matches/${id}`], enabled: !!id });

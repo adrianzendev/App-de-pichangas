@@ -1,5 +1,5 @@
 import type { Express, Request, Response } from "express";
-import { and, asc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import multer from "multer";
 import sharp from "sharp";
@@ -162,6 +162,9 @@ async function ensurePlayerProfilesTable() {
     )`);
     await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS is_host boolean NOT NULL DEFAULT false`);
     await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS birth_date date`);
+    await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS host_bio text`);
+    await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS host_since timestamp`);
+    await db.execute(sql`UPDATE player_profiles SET host_since = coalesce(updated_at, now()) WHERE is_host = true AND host_since IS NULL`);
   } catch (error) {
     console.error("[Pichangas] no se pudo crear player_profiles:", error);
   }
@@ -390,7 +393,11 @@ export function registerPichangas(app: Express) {
       const q = req.query;
       // "full" se lista igual: se puede entrar como suplente.
       // Visibles hasta que termina el partido (en juego incluido): ya empezado no admite inscripciones, pero se ve como "En juego".
-      const conds = [inArray(matches.status, ["open", "full"]), sql`${matches.startsAt} + (${matches.durationMinutes} * interval '1 minute') > now()`];
+      // Historial (?history=1): las que ya terminaron, sin las canceladas, la mas reciente primero.
+      const history = q.history === "1";
+      const conds = history
+        ? [ne(matches.status, "cancelled"), sql`${matches.startsAt} + (${matches.durationMinutes} * interval '1 minute') <= now()`]
+        : [inArray(matches.status, ["open", "full"]), sql`${matches.startsAt} + (${matches.durationMinutes} * interval '1 minute') > now()`];
       if (typeof q.format === "string" && (MATCH_FORMATS as readonly string[]).includes(q.format)) conds.push(eq(matches.format, q.format));
       if (typeof q.level === "string" && (MATCH_LEVELS as readonly string[]).includes(q.level)) conds.push(eq(matches.level, q.level));
       if (typeof q.gender === "string" && (MATCH_GENDERS as readonly string[]).includes(q.gender)) conds.push(eq(matches.gender, q.gender));
@@ -403,7 +410,7 @@ export function registerPichangas(app: Express) {
         .innerJoin(venues, eq(matches.venueId, venues.id))
         .innerJoin(users, eq(matches.organizerId, users.id))
         .where(and(...conds))
-        .orderBy(asc(matches.startsAt))
+        .orderBy(history ? desc(matches.startsAt) : asc(matches.startsAt))
         .limit(100);
 
       const activeGeo = await activeGeoDistricts();
@@ -446,7 +453,7 @@ export function registerPichangas(app: Express) {
     try {
       await releaseExpiredHolds();
       const [row] = await db
-        .select({ match: matches, venue: venues, organizerName: users.name, organizerAvatar: users.avatar })
+        .select({ match: matches, venue: venues, organizerName: users.name, organizerAvatar: users.avatar, organizerBio: sql<string | null>`(select ph.host_bio from player_profiles ph where ph.user_id = ${matches.organizerId})` })
         .from(matches)
         .innerJoin(venues, eq(matches.venueId, venues.id))
         .innerJoin(users, eq(matches.organizerId, users.id))
@@ -464,6 +471,7 @@ export function registerPichangas(app: Express) {
         venue: row.venue,
         organizerName: row.organizerName,
         organizerAvatar: row.organizerAvatar,
+        organizerBio: row.organizerBio ?? null,
         // Cupo reservado sin pagar: hasta cuando se puede pagar antes de perderlo.
         players: players.map(({ confirmedAt, ...p }) => ({
           ...p,
@@ -836,10 +844,111 @@ export function registerPichangas(app: Express) {
     }
   });
 
+  // ───── Perfil y panel del anfitrion (perfil distinto del de jugador; solo quien tiene el rol de host) ─────
+  const requireHost = async (req: Request, res: Response): Promise<string | null> => {
+    const userId = requireUser(req, res);
+    if (!userId) return null;
+    const [p] = await db.select({ isHost: playerProfiles.isHost }).from(playerProfiles).where(eq(playerProfiles.userId, userId));
+    if (!p?.isHost) { res.status(403).json({ message: "Solo los anfitriones acceden a esta sección" }); return null; }
+    return userId;
+  };
+
+  app.get("/api/host/profile", async (req, res) => {
+    const userId = await requireHost(req, res);
+    if (!userId) return;
+    try {
+      const [row] = await db.select({ bio: playerProfiles.hostBio, since: playerProfiles.hostSince }).from(playerProfiles).where(eq(playerProfiles.userId, userId));
+      res.json({ bio: row?.bio ?? null, hostSince: row?.since ?? null });
+    } catch (error) {
+      console.error("[GET /api/host/profile] error:", error);
+      res.status(500).json({ message: "No se pudo cargar tu perfil de anfitrión" });
+    }
+  });
+
+  app.put("/api/host/profile", async (req, res) => {
+    const userId = await requireHost(req, res);
+    if (!userId) return;
+    try {
+      const parsed = z.object({ bio: z.string().trim().max(500, "La presentación admite hasta 500 caracteres").nullable() }).safeParse(req.body ?? {});
+      if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? "Datos inválidos" });
+      const bio = parsed.data.bio || null;
+      await db.update(playerProfiles).set({ hostBio: bio, updatedAt: new Date() }).where(eq(playerProfiles.userId, userId));
+      res.json({ bio });
+    } catch (error) {
+      console.error("[PUT /api/host/profile] error:", error);
+      res.status(500).json({ message: "No se pudo guardar tu perfil de anfitrión" });
+    }
+  });
+
+  // Panel del anfitrion: estadisticas y sus partidos con inscritos, entradas pagadas/por pagar y lo cobrado.
+  app.get("/api/host/dashboard", async (req, res) => {
+    const userId = await requireHost(req, res);
+    if (!userId) return;
+    try {
+      const rows = await db
+        .select({ match: matches, venue: venues, organizerName: users.name, organizerAvatar: users.avatar })
+        .from(matches)
+        .innerJoin(venues, eq(matches.venueId, venues.id))
+        .innerJoin(users, eq(matches.organizerId, users.id))
+        .where(eq(matches.organizerId, userId))
+        .orderBy(desc(matches.startsAt));
+      const ids = rows.map((r) => r.match.id);
+      const seats = new Map<string, { paid: number; unpaid: number; waitlist: number; players: Set<string> }>();
+      if (ids.length > 0) {
+        const mp = await db
+          .select({ matchId: matchPlayers.matchId, userId: matchPlayers.userId, status: matchPlayers.status, paid: matchPlayers.paid, guests: matchPlayers.guests, pendingSeats: matchPlayers.pendingSeats })
+          .from(matchPlayers)
+          .where(and(inArray(matchPlayers.matchId, ids), ne(matchPlayers.userId, userId)));
+        for (const r of mp) {
+          const e = seats.get(r.matchId) ?? { paid: 0, unpaid: 0, waitlist: 0, players: new Set<string>() };
+          if (r.status === "waitlist") e.waitlist += 1 + r.guests;
+          else if (r.paid) { e.paid += 1 + r.guests - (r.pendingSeats ?? 0); e.unpaid += r.pendingSeats ?? 0; e.players.add(r.userId); }
+          else { e.unpaid += 1 + r.guests; e.players.add(r.userId); }
+          seats.set(r.matchId, e);
+        }
+      }
+      const counts = await confirmedCounts(ids);
+      rememberMatchIds(rows.map((r) => r.match));
+      const now = Date.now();
+      const matchesOut = rows.map((r) => {
+        const e = seats.get(r.match.id) ?? { paid: 0, unpaid: 0, waitlist: 0, players: new Set<string>() };
+        return {
+          ...r.match, venue: r.venue, organizerName: r.organizerName, organizerAvatar: r.organizerAvatar,
+          confirmedCount: counts.get(r.match.id) ?? 0,
+          paidSeats: e.paid, unpaidSeats: e.unpaid, waitlistSeats: e.waitlist,
+          revenue: e.paid * Number(r.match.pricePerPlayer),
+        };
+      });
+      const live = matchesOut.filter((m) => m.status !== "cancelled");
+      const ended = (m: (typeof matchesOut)[number]) => m.startsAt.getTime() + m.durationMinutes * 60_000 <= now;
+      const uniquePlayers = new Set<string>();
+      for (const e of seats.values()) for (const p of e.players) uniquePlayers.add(p);
+      const stats = {
+        total: matchesOut.length,
+        // Proximos = aun no empezaron; en juego = empezaron y no terminaron (ya no admiten inscripciones); jugados = terminaron.
+        upcoming: live.filter((m) => m.startsAt.getTime() > now).length,
+        live: live.filter((m) => m.startsAt.getTime() <= now && !ended(m)).length,
+        played: live.filter(ended).length,
+        cancelled: matchesOut.length - live.length,
+        players: uniquePlayers.size,
+        seatsPaid: live.reduce((n, m) => n + m.paidSeats, 0),
+        revenue: live.reduce((n, m) => n + m.revenue, 0),
+        occupancy: live.length ? Math.round((live.reduce((n, m) => n + Math.min(1, m.confirmedCount / Math.max(1, m.maxPlayers)), 0) / live.length) * 100) : 0,
+      };
+      res.json({ stats, matches: matchesOut });
+    } catch (error) {
+      console.error("[GET /api/host/dashboard] error:", error);
+      res.status(500).json({ message: "No se pudo cargar tu panel de anfitrión" });
+    }
+  });
+
   app.post("/api/matches/:id/cancel", async (req, res) => {
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
+      // Un partido que ya termino no se cancela (queda como finalizado).
+      const [current] = await db.select({ startsAt: matches.startsAt, durationMinutes: matches.durationMinutes }).from(matches).where(and(eq(matches.id, req.params.id), eq(matches.organizerId, userId)));
+      if (current && current.startsAt.getTime() + current.durationMinutes * 60_000 <= Date.now()) return res.status(409).json({ message: "El partido ya terminó: no se puede cancelar" });
       const [updated] = await db
         .update(matches)
         .set({ status: "cancelled" })

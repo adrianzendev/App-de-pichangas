@@ -278,7 +278,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
             <CalendarDays className="size-icon-lg shrink-0 text-night-muted" aria-hidden />
             <div>
               <p className="text-body font-bold text-night-text"><MatchWhen match={match} /></p>
-              <p className="text-label text-night-muted">{match.durationMinutes} minutos de juego</p>
+              <p className="text-label text-night-muted">{match.durationMinutes} minutos</p>
             </div>
           </div>
           <div className="flex items-start gap-3">

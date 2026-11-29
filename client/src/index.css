@@ -839,6 +839,23 @@ html, body {
   background-color: var(--gray-500);
 }
 
+/* Listas desplegables (Select de Radix): Radix oculta la barra de su viewport con una hoja inyectada. Aqui se vuelve a mostrar,
+   un poco mas marcada que la global, para que se note que la lista se puede deslizar. */
+[data-radix-select-viewport] {
+  scrollbar-width: thin !important;
+  scrollbar-color: var(--gray-500) transparent !important;
+}
+
+[data-radix-select-viewport]::-webkit-scrollbar {
+  display: block !important;
+  width: 8px;
+}
+
+[data-radix-select-viewport]::-webkit-scrollbar-thumb {
+  background-color: var(--gray-500);
+  border-radius: 9999px;
+}
+
 /* Barra visible solo mientras se desplaza: el contenedor recibe `.is-scrolling` en cada evento scroll y la pierde a los
    800ms (ver ChatCanvas). Ocupa su espacio todo el tiempo, asi el contenido no salta al aparecer. */
 .scrollbar-on-scroll {

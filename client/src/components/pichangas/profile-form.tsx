@@ -2,11 +2,12 @@ import { useEffect, useId, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { NightInput } from "@/components/pichangas/night-controls";
 import { PitchButton } from "@/components/pichangas/night-ui";
+import { AdminTextarea } from "@/components/pichangas/admin-ui";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCountries } from "@/hooks/use-countries";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
-import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, birthDateRange, usePlayerProfile, type PlayerPosition } from "@/lib/pichangas";
+import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, birthDateRange, useHostProfile, usePlayerProfile, type PlayerPosition } from "@/lib/pichangas";
 
 function splitPhone(full: string, countries: { code: string; phoneCode?: string | null }[]) {
   const digits = full.replace(/[^\d+]/g, "");
@@ -15,13 +16,21 @@ function splitPhone(full: string, countries: { code: string; phoneCode?: string 
 }
 
 // Editar cuenta del jugador: nombre (tabla de usuarios), edad y posicion (tabla player_profiles). El correo no se cambia aqui.
-export function ProfileForm({ user }: { user: { id: string; name: string; email: string; whatsapp?: string | null } }) {
+/**
+ * Perfil de jugador (nombre, correo, telefono, fecha de nacimiento, posicion) o de anfitrion (nombre, correo, telefono y presentacion).
+ * Son perfiles distintos: el de anfitrion no pide fecha de nacimiento ni posicion.
+ */
+export function ProfileForm({ user, profile: kind = "player" }: { user: { id: string; name: string; email: string; whatsapp?: string | null }; profile?: "player" | "host" }) {
+  const isHostProfile = kind === "host";
   const nameId = useId();
   const emailId = useId();
   const passwordId = useId();
   const phoneId = useId();
   const ageId = useId();
   const { data: profile, isLoading } = usePlayerProfile();
+  const { data: hostProfile } = useHostProfile(isHostProfile);
+  const bioId = useId();
+  const [bio, setBio] = useState("");
   const [name, setName] = useState(user.name);
   const countries = useCountries().filter((c) => c.phoneCode);
   // El telefono se guarda junto (+51987654321): se separa en pais (prefijo mas largo que coincida) y numero.
@@ -35,6 +44,7 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
   const [submitted, setSubmitted] = useState(false);
 
   // Cuando llega el perfil guardado, se rellena el formulario.
+  useEffect(() => { if (hostProfile) setBio(hostProfile.bio ?? ""); }, [hostProfile]);
   useEffect(() => {
     if (!profile) return;
     setBirthDate(profile.birthDate ?? "");
@@ -57,8 +67,7 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
     name.trim() !== user.name ||
     emailChanged ||
     phone !== (user.whatsapp ?? "") ||
-    dateValue !== (profile?.birthDate ?? null) ||
-    position !== (profile?.position ?? null);
+    (isHostProfile ? bio.trim() !== (hostProfile?.bio ?? "") : dateValue !== (profile?.birthDate ?? null) || position !== (profile?.position ?? null));
   const nameError = name.trim() === "" ? "Escribe tu nombre." : null;
   const ageError = dateValue !== null && (dateValue < dates.min || dateValue > dates.max)
     ? `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años.`
@@ -71,11 +80,14 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
       if (name.trim() !== user.name) userUpdates.name = name.trim();
       if (phone !== (user.whatsapp ?? "")) userUpdates.whatsapp = phone;
       if (Object.keys(userUpdates).length > 0) await apiRequest("PUT", "/api/user/current", userUpdates);
-      await apiRequest("PUT", "/api/player/profile", { birthDate: dateValue, position });
+      if (isHostProfile) await apiRequest("PUT", "/api/host/profile", { bio: bio.trim() || null });
+      else await apiRequest("PUT", "/api/player/profile", { birthDate: dateValue, position });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/player/profile"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/host/profile"] });
+      void queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
       setCurrentPassword("");
       toast({ title: "Perfil actualizado", variant: "success" });
     },
@@ -85,13 +97,13 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    if (nameError || ageError || phoneError || emailError || passwordError) return;
+    if (nameError || (!isHostProfile && ageError) || phoneError || emailError || passwordError) return;
     save.mutate();
   };
 
   return (
     <form onSubmit={onSubmit} className="space-y-field-gap" aria-label="Editar cuenta" aria-busy={isLoading}>
-      <h2 className="text-subheading font-bold text-night-text">Editar cuenta</h2>
+      <h2 className="text-subheading font-bold text-night-text">{isHostProfile ? "Editar perfil de anfitrión" : "Editar cuenta"}</h2>
 
       <div className="space-y-2">
         <label htmlFor={nameId} className="text-label font-bold text-night-muted">Nombre</label>
@@ -127,6 +139,18 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
         {submitted && phoneError && <p className="text-caption font-bold text-crimson">{phoneError}</p>}
       </div>
 
+      {isHostProfile ? (
+        <>
+      <div className="space-y-2">
+        <label htmlFor={bioId} className="text-label font-bold text-night-muted">Presentación (opcional)</label>
+        <AdminTextarea id={bioId} rows={5} maxLength={500} value={bio} placeholder="Cuéntales a los jugadores quién eres, cómo organizas tus partidos y qué pueden esperar." onChange={(e) => setBio(e.target.value)} />
+        <p className="text-caption text-night-muted">Se muestra en el detalle de tus partidos. {bio.length}/500</p>
+        {hostProfile?.hostSince && <p className="text-caption text-night-muted">Anfitrión desde {new Date(hostProfile.hostSince).toLocaleDateString("es-PE", { month: "long", year: "numeric" })}.</p>}
+      </div>
+
+        </>
+      ) : (
+        <>
       <div className="space-y-2">
         <label htmlFor={ageId} className="text-label font-bold text-night-muted">Fecha de nacimiento</label>
         <NightInput id={ageId} type="date" min={dates.min} max={dates.max} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} aria-invalid={submitted && !!ageError} />
@@ -143,6 +167,9 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
           </SelectContent>
         </Select>
       </div>
+
+        </>
+      )}
 
       <PitchButton type="submit" className="w-full" disabled={save.isPending || isLoading || !dirty}>
         {save.isPending ? "Guardando…" : "Guardar cambios"}
