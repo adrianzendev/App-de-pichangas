@@ -53,6 +53,21 @@ function PickHoldNote({ minutes, onExpire }: { minutes: number; onExpire: () => 
   return <>Paga en <HoldCountdown iso={deadline} /> o perderás tu entrada.</>;
 }
 
+/**
+ * Vigila el plazo de pago de MIS entradas reservadas: al llegar a 00:00 se sueltan (el servidor las libera para los demas)
+ * y se refresca el partido hasta que la plantilla ya no las muestre. Se desmonta solo cuando desaparece el plazo.
+ */
+function HoldExpiryWatcher({ iso, onExpire }: { iso: string; onExpire: () => void }) {
+  const left = useSecondsLeft(iso);
+  useEffect(() => {
+    if (left > 0) return;
+    onExpire();
+    const id = window.setInterval(onExpire, 3000); // reintenta por si el reloj del servidor va unos segundos atras
+    return () => window.clearInterval(id);
+  }, [left > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps) {
   const [, setLocation] = useLocation();
   const { data: match, isLoading, isError, refetch } = useMatch(matchId);
@@ -253,8 +268,10 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
 
   // Aviso del plazo de pago: va abajo de la barra, separado por una linea (no compite con el total ni con el boton).
   let holdNote: ReactNode = null;
+  let holdIso: string | null = null;
   if (!cancelled && !isOrganizer) {
     if (me && me.status !== "waitlist" && (!me.paid || pending > 0) && me.holdExpiresAt) {
+      holdIso = me.holdExpiresAt;
       holdNote = <>Paga en <HoldCountdown iso={me.holdExpiresAt} /> (antes de las {time12Label(me.holdExpiresAt)}) o perderás tu entrada.</>;
     } else if (!me && left > 0 && picks.length > 0) {
       holdNote = <PickHoldNote minutes={HOLD_MINUTES} onExpire={() => setPicked([])} />;
@@ -363,6 +380,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           </div>
           {cta}
         </div>
+        {holdIso && <HoldExpiryWatcher iso={holdIso} onExpire={() => { void refetch(); setPicked([]); setExtraCount(1); }} />}
         {holdNote && <p className="mt-4 border-t border-night-high pt-3 text-center text-caption font-bold text-crimson">{holdNote}</p>}
       </div>
 
