@@ -161,6 +161,7 @@ async function ensurePlayerProfilesTable() {
       updated_at timestamp DEFAULT now()
     )`);
     await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS is_host boolean NOT NULL DEFAULT false`);
+    await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS birth_date date`);
   } catch (error) {
     console.error("[Pichangas] no se pudo crear player_profiles:", error);
   }
@@ -294,8 +295,8 @@ export function registerPichangas(app: Express) {
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
-      const [row] = await db.select({ age: playerProfiles.age, position: playerProfiles.position, isHost: playerProfiles.isHost }).from(playerProfiles).where(eq(playerProfiles.userId, userId));
-      res.json({ age: row?.age ?? null, position: row?.position ?? null, isHost: row?.isHost ?? false });
+      const [row] = await db.select({ birthDate: playerProfiles.birthDate, position: playerProfiles.position, isHost: playerProfiles.isHost }).from(playerProfiles).where(eq(playerProfiles.userId, userId));
+      res.json({ birthDate: row?.birthDate ?? null, position: row?.position ?? null, isHost: row?.isHost ?? false });
     } catch (error) {
       console.error("[GET /api/player/profile] error:", error);
       res.status(500).json({ message: "No se pudo cargar tu perfil" });
@@ -307,14 +308,20 @@ export function registerPichangas(app: Express) {
     if (!userId) return;
     try {
       const parsed = z.object({
-        age: z.number().int().min(PLAYER_AGE_MIN, `La edad mínima es ${PLAYER_AGE_MIN}`).max(PLAYER_AGE_MAX, `La edad máxima es ${PLAYER_AGE_MAX}`).nullable(),
+        birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha de nacimiento no válida").refine((v) => {
+          const d = new Date(`${v}T00:00:00Z`);
+          const now = new Date();
+          const min = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MAX, now.getUTCMonth(), now.getUTCDate() - 1)); // +-1 dia: la zona horaria del navegador puede diferir de UTC
+          const max = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MIN, now.getUTCMonth(), now.getUTCDate() + 1));
+          return !Number.isNaN(d.getTime()) && d >= min && d <= max;
+        }, `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años`).nullable().optional(),
         position: z.enum(PLAYER_POSITIONS).nullable(),
       }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? "Datos inválidos" });
       // isHost NO se acepta aqui: solo el administrador asigna el rol de host (un jugador no puede promoverse).
-      const values = { age: parsed.data.age, position: parsed.data.position, updatedAt: new Date() };
+      const values = { ...(parsed.data.birthDate !== undefined && { birthDate: parsed.data.birthDate }), position: parsed.data.position, updatedAt: new Date() };
       const [saved] = await db.insert(playerProfiles).values({ userId, ...values }).onConflictDoUpdate({ target: playerProfiles.userId, set: values }).returning({ isHost: playerProfiles.isHost });
-      res.json({ age: values.age, position: values.position, isHost: saved?.isHost ?? false });
+      res.json({ birthDate: values.birthDate ?? null, position: values.position, isHost: saved?.isHost ?? false });
     } catch (error) {
       console.error("[PUT /api/player/profile] error:", error);
       res.status(500).json({ message: "No se pudo guardar tu perfil" });

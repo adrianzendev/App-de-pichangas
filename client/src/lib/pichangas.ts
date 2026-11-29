@@ -33,14 +33,22 @@ export type PlayerPosition = (typeof POSITION_OPTIONS)[number]["value"];
 export const PLAYER_AGE_MIN = 10;
 export const PLAYER_AGE_MAX = 80;
 
+/** Fechas de nacimiento aceptadas ("YYYY-MM-DD"): jugadores de PLAYER_AGE_MIN a PLAYER_AGE_MAX anos. */
+export const birthDateRange = () => {
+  const now = new Date();
+  const at = (years: number) => `${now.getFullYear() - years}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  return { min: at(PLAYER_AGE_MAX), max: at(PLAYER_AGE_MIN) };
+};
+
 export interface PlayerProfile {
-  age: number | null;
+  /** Fecha de nacimiento "YYYY-MM-DD" (la edad se calcula; guardar la fecha evita que quede desactualizada). */
+  birthDate: string | null;
   position: PlayerPosition | null;
   /** Perfil de host: puede crear y organizar partidos. */
   isHost: boolean;
 }
 
-/** Edad y posicion del jugador (guardadas en la base, tabla player_profiles). */
+/** Fecha de nacimiento y posicion del jugador (guardadas en la base, tabla player_profiles). */
 export function usePlayerProfile() {
   return useQuery<PlayerProfile>({ queryKey: ["/api/player/profile"] });
 }
@@ -169,6 +177,9 @@ export function dayLabel(iso: string, now = new Date()): string {
   const day = d.toLocaleDateString("es-PE", { timeZone: TZ, day: "numeric" });
   return `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${day}`;
 }
+
+/** El partido ya termino (paso su hora de fin). */
+export const hasEnded = (m: { startsAt: string; durationMinutes: number }): boolean => Date.parse(m.startsAt) + m.durationMinutes * 60_000 <= Date.now();
 
 /** El partido ya empezo (en juego o terminado): no admite inscripciones. */
 export const hasStarted = (m: { startsAt: string }): boolean => Date.parse(m.startsAt) <= Date.now();

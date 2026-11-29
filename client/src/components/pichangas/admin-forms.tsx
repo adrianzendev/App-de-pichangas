@@ -4,7 +4,7 @@ import { Camera } from "lucide-react";
 import { NightInput } from "@/components/pichangas/night-controls";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { toast } from "@/hooks/use-toast";
-import { SURFACE_LABEL } from "@/lib/pichangas";
+import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SURFACE_LABEL, birthDateRange } from "@/lib/pichangas";
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
 import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas/admin-ui";
 
@@ -97,6 +97,8 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
 
 interface PlayerFormProps {
   open: boolean;
+  /** Perfil que se edita: "player" = datos de juego (ano de nacimiento, posicion); "host" = perfil de anfitrion. Son perfiles distintos: no se mezclan. */
+  profile?: "player" | "host";
   /** null = jugador nuevo. */
   player: AdminPlayer | null;
   saving: boolean;
@@ -104,8 +106,9 @@ interface PlayerFormProps {
   onSubmit: (d: AdminPlayerInput) => void;
 }
 
-export function AdminPlayerForm({ open, player, saving, onClose, onSubmit }: PlayerFormProps) {
-  const [f, setF] = useState({ name: "", email: "", whatsapp: "" });
+export function AdminPlayerForm({ open, profile = "player", player, saving, onClose, onSubmit }: PlayerFormProps) {
+  const isHostProfile = profile === "host";
+  const [f, setF] = useState({ name: "", email: "", whatsapp: "", birthDate: "", position: "none", isHost: "player" });
   const [tried, setTried] = useState(false);
   const qc = useQueryClient();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -115,7 +118,9 @@ export function AdminPlayerForm({ open, player, saving, onClose, onSubmit }: Pla
     if (!open) return;
     setTried(false);
     setPhoto(player?.avatar ?? null);
-    setF(player ? { name: player.name, email: player.email, whatsapp: player.whatsapp ?? "" } : { name: "", email: "", whatsapp: "" });
+    setF(player
+      ? { name: player.name, email: player.email, whatsapp: (player.whatsapp ?? "").replace(/[^\d+]/g, ""), birthDate: player.birthDate ?? "", position: player.position ?? "none", isHost: player.isHost ? "host" : "player" }
+      : { name: "", email: "", whatsapp: "", birthDate: "", position: "none", isHost: "player" });
   }, [open, player?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changePhoto = async (file?: File) => {
@@ -135,21 +140,28 @@ export function AdminPlayerForm({ open, player, saving, onClose, onSubmit }: Pla
 
   const badName = f.name.trim().length < 2;
   const badEmail = !/^\S+@\S+\.\S+$/.test(f.email.trim());
+  const dates = birthDateRange();
+  const badAge = f.birthDate !== "" && (f.birthDate < dates.min || f.birthDate > dates.max);
+  // WhatsApp: solo numeros (un "+" inicial opcional), 6 a 15 digitos.
+  const badPhone = f.whatsapp !== "" && !/^\+?\d{6,15}$/.test(f.whatsapp);
   const submit = () => {
     setTried(true);
-    if (badName || badEmail) return;
-    onSubmit({ name: f.name.trim(), email: f.email.trim(), whatsapp: f.whatsapp.trim() || null });
+    if (badName || badEmail || (!isHostProfile && badAge) || badPhone) return;
+    onSubmit({
+      name: f.name.trim(), email: f.email.trim(), whatsapp: f.whatsapp.trim() || null,
+      ...(isHostProfile ? { isHost: f.isHost === "host" } : { birthDate: f.birthDate === "" ? null : f.birthDate, position: f.position === "none" ? null : f.position }),
+    });
   };
 
   return (
     <AdminFormDialog
       open={open}
       onOpenChange={(o) => !o && onClose()}
-      title={player ? "Editar jugador" : "Nuevo jugador"}
+      title={isHostProfile ? (player ? "Editar anfitrión" : "Nuevo anfitrión") : (player ? "Editar jugador" : "Nuevo jugador")}
       testId="admin-player-form"
       onCancel={onClose}
       onSubmit={submit}
-      submitLabel={saving ? "Guardando…" : player ? "Guardar cambios" : "Crear jugador"}
+      submitLabel={saving ? "Guardando…" : player ? "Guardar cambios" : isHostProfile ? "Crear anfitrión" : "Crear jugador"}
       submitDisabled={saving}
     >
       <div className="flex items-center gap-4" data-testid="admin-player-photo">
@@ -170,9 +182,25 @@ export function AdminPlayerForm({ open, player, saving, onClose, onSubmit }: Pla
       <AdminField label="Correo" htmlFor="ap-email" error={tried && badEmail && "Escribe un correo válido."}>
         <AdminInput id="ap-email" type="email" value={f.email} maxLength={120} aria-invalid={tried && badEmail} onChange={(e) => setF({ ...f, email: e.target.value })} />
       </AdminField>
-      <AdminField label="WhatsApp (opcional)" htmlFor="ap-wa" hint={player ? undefined : "La cuenta se crea sin contraseña: el jugador la define al activarla."}>
-        <AdminInput id="ap-wa" type="tel" inputMode="tel" value={f.whatsapp} maxLength={20} onChange={(e) => setF({ ...f, whatsapp: e.target.value })} />
+      <AdminField label="WhatsApp (opcional)" htmlFor="ap-wa" error={tried && badPhone && "Solo números (6 a 15 dígitos), por ejemplo 51987654321."} hint={player ? undefined : "La cuenta se crea sin contraseña: el jugador la define al activarla."}>
+        <AdminInput id="ap-wa" type="tel" inputMode="tel" value={f.whatsapp} maxLength={16} aria-invalid={tried && badPhone} onChange={(e) => setF({ ...f, whatsapp: e.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "") })} />
       </AdminField>
+      {isHostProfile ? (
+        <>
+        <AdminField label="Perfil de anfitrión" htmlFor="ap-type" hint="Un anfitrión puede crear y organizar partidos. Es un perfil distinto al de jugador.">
+          <AdminSelect id="ap-type" value={f.isHost} onChange={(e) => setF({ ...f, isHost: e.target.value })} options={[{ value: "host", label: "Activo" }, { value: "player", label: "Desactivado" }]} />
+        </AdminField>
+        </>
+      ) : (
+        <>
+        <AdminField label="Fecha de nacimiento (opcional)" htmlFor="ap-age" error={tried && badAge && `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años.`}>
+            <AdminInput id="ap-age" type="date" min={dates.min} max={dates.max} value={f.birthDate} aria-invalid={tried && badAge} onChange={(e) => setF({ ...f, birthDate: e.target.value })} />
+        </AdminField>
+        <AdminField label="Posición" htmlFor="ap-pos">
+          <AdminSelect id="ap-pos" value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} options={[{ value: "none", label: "Sin posición" }, ...POSITION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
+        </AdminField>
+        </>
+      )}
     </AdminFormDialog>
   );
 }

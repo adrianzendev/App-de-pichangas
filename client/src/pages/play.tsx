@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowUpDown, CalendarCheck, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowUpDown, Search, SlidersHorizontal, Ticket, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -310,10 +310,10 @@ function MineView() {
       {isLoading ? (
         <CardsSkeleton />
       ) : isError ? (
-        <NightEmpty icon={<CalendarCheck className="size-icon-empty" />} title="No pudimos cargar tus partidos" action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>} />
+        <NightEmpty icon={<Ticket className="size-icon-empty" />} title="No pudimos cargar tus partidos" action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>} />
       ) : list.length === 0 ? (
         <NightEmpty
-          icon={tab === "upcoming" ? <NoMatchesIcon /> : <CalendarCheck className="size-icon-empty" />}
+          icon={tab === "upcoming" ? <NoMatchesIcon /> : <Ticket className="size-icon-empty" />}
           fill
           title={tab === "upcoming" ? "No tienes partidos próximos" : "Aún no jugaste ninguna pichanga"}
           description={tab === "upcoming" ? "Busca una pichanga e inscríbete." : undefined}
@@ -325,6 +325,7 @@ function MineView() {
             <li key={m.id}>
               <MatchCard
                 row
+                showTicket
                 match={m}
                 paid={m.playerPaid}
                 onDetail={() => setLocation(PLAY_ROUTES.match(m))}

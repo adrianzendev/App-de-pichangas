@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarCheck, CalendarPlus, ChevronDown, LogOut, MessageSquare, Search, User, type LucideIcon } from "lucide-react";
+import { CalendarPlus, ChevronDown, LogOut, MessageSquare, Search, Ticket, User, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { logout } from "@/lib/logout";
@@ -56,7 +56,7 @@ export const HOST_NAV: ShellItem = { id: "host", label: "Organizar", icon: Calen
 
 export const PLAYER_NAV: ShellItem[] = [
   { id: "feed", label: "Explorar", icon: Search, path: PLAY_ROUTES.feed },
-  { id: "mine", label: "Mis entradas", icon: CalendarCheck, path: PLAY_ROUTES.mine },
+  { id: "mine", label: "Mis entradas", icon: Ticket, path: PLAY_ROUTES.mine },
   { id: "chats", label: "Chats", icon: MessageSquare, path: PLAY_ROUTES.chats },
 ];
 

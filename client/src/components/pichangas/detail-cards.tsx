@@ -49,7 +49,7 @@ export function OrganizerCard({ name, avatar, isMe, compact, className }: { name
       <HostAvatar name={name} avatar={avatar} size="sm" />
       <div className="min-w-0">
         {!compact && <InfoTitle>Anfitrión</InfoTitle>}
-        <InfoValue className={cn("truncate", compact && "font-bold text-night-text")}>{name}{isMe ? " (tú)" : ""}</InfoValue>
+        <InfoValue className="truncate">{name}{isMe ? " (tú)" : ""}</InfoValue>
       </div>
     </div>
   );

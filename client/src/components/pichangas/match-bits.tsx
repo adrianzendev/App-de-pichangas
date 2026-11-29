@@ -23,12 +23,12 @@ export function MatchPrice({ match, className }: { match: Pick<MatchSummary, "pr
   return <p className={cn("shrink-0 text-subheading font-extrabold text-night-text", className)}>{priceLabel(match.pricePerPlayer)}</p>;
 }
 
-/** Entradas ocupadas / total en una linea: "Entradas 3/14". */
+/** Entradas ocupadas / total ("3/14"). Sin la palabra visible; el lector de pantalla la lee como "Entradas 3 de 14". */
 export function SeatCount({ match, className }: { match: Pick<MatchSummary, "confirmedCount" | "maxPlayers">; className?: string }) {
   return (
-    <p className={cn("text-label", className)}>
-      <span className="text-night-muted">Entradas </span>
-      <span className="font-bold text-night-text">{match.confirmedCount}/{match.maxPlayers}</span>
+    <p className={cn("text-label font-bold text-night-text", className)}>
+      <span className="sr-only">Entradas </span>
+      {match.confirmedCount}/{match.maxPlayers}
     </p>
   );
 }

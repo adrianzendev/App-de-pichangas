@@ -41,8 +41,10 @@ export interface AdminPlayer {
   organized: number;
   /** Tiene activado su perfil de anfitrion (puede crear partidos). */
   isHost: boolean;
-  /** Posicion de juego del perfil: "portero" = arquero. */
+  /** Posicion de juego del perfil: "portero" = guardameta. */
   position: string | null;
+  /** Fecha de nacimiento "YYYY-MM-DD". */
+  birthDate: string | null;
 }
 
 export interface AdminAdmin {
@@ -150,7 +152,11 @@ export const createVenueRequest = (data: AdminVenueInput) => apiRequest("POST", 
 export const updateVenueRequest = ({ id, data }: { id: string; data: AdminVenueInput }) => apiRequest("PATCH", `/api/admin/pichangas/venues/${id}`, data);
 export const deleteVenueRequest = (id: string) => apiRequest("DELETE", `/api/admin/pichangas/venues/${id}`);
 
-export interface AdminPlayerInput { name: string; email: string; whatsapp: string | null }
+export interface AdminPlayerInput {
+  name: string; email: string; whatsapp: string | null;
+  /** Perfil de jugador (los mismos campos que el jugador edita en su perfil). */
+  birthDate?: string | null; position?: string | null; isHost?: boolean;
+}
 export const createPlayerRequest = (data: AdminPlayerInput) => apiRequest("POST", "/api/admin/pichangas/players", data);
 export const updatePlayerRequest = ({ id, data }: { id: string; data: AdminPlayerInput }) => apiRequest("PATCH", `/api/admin/pichangas/players/${id}`, data);
 export const deletePlayerRequest = (id: string) => apiRequest("DELETE", `/api/admin/pichangas/players/${id}`);

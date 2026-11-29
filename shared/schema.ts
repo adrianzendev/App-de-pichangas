@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, numeric, integer, boolean, jsonb, uniqueIndex, index, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, date, numeric, integer, boolean, jsonb, uniqueIndex, index, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -822,7 +822,8 @@ export const PLAYER_AGE_MAX = 80;
 // Perfil de jugador de pichangas (edad y posicion). Tabla propia: la de usuarios la comparten otras apps.
 export const playerProfiles = pgTable("player_profiles", {
   userId: varchar("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
-  age: integer("age"),
+  age: integer("age"), // en desuso: se reemplazo por birth_date (la edad cambia cada ano)
+  birthDate: date("birth_date"), // "YYYY-MM-DD"
   position: text("position"), // PLAYER_POSITIONS
   // Perfil de host: puede crear y organizar partidos.
   isHost: boolean("is_host").notNull().default(false),
@@ -958,7 +959,7 @@ export const insertMatchSchema = z.object({
   maxPlayers: z.coerce.number().int().min(4).max(30),
   pricePerPlayer: z.coerce.number().min(0).max(500),
   // Portadas subidas desde el panel (rutas /uploads/... o /objects/...); maximo 6.
-  photos: z.array(z.string().trim().max(300).regex(/^(\/uploads\/|\/objects\/|https:\/\/)/, "Foto no válida")).max(6).optional(),
+  photos: z.array(z.string().trim().max(300).regex(/^(\/uploads\/|\/objects\/|\/venues\/|https:\/\/)/, "Foto no válida")).max(6).optional(),
 });
 
 export type Venue = typeof venues.$inferSelect;

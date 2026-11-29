@@ -11,7 +11,6 @@ import { PlayerRow } from "@/components/pichangas/player-row";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
 import { CollapsibleCard, InfoTitle, InfoValue, OrganizerCard, SectionCard } from "@/components/pichangas/detail-cards";
 import { DirectionsButton } from "@/components/pichangas/directions-button";
-import { TicketButton } from "@/components/pichangas/ticket-button";
 import { squadOf } from "@/lib/squad";
 import { Button } from "@/components/ui/button";
 import { SeatStepper } from "@/components/pichangas/seat-stepper";
@@ -22,7 +21,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import {
-  FORMAT_LABEL, HOLD_MINUTES, SURFACE_LABEL, coverPhotos, dayLabel, hasStarted, priceLabel, spotsLeft, time12Label,
+  FORMAT_LABEL, HOLD_MINUTES, SURFACE_LABEL, coverPhotos, dayLabel, hasEnded, hasStarted, priceLabel, spotsLeft, time12Label,
   timeRange12, useJoinLeave, useMatch,
 } from "@/lib/pichangas";
 
@@ -51,7 +50,7 @@ function PickHoldNote({ minutes, onExpire }: { minutes: number; onExpire: () => 
   const [deadline] = useState(() => new Date(Date.now() + minutes * 60_000).toISOString());
   const left = useSecondsLeft(deadline);
   useEffect(() => { if (left === 0) onExpire(); }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <>Paga en <HoldCountdown iso={deadline} /> o pierdes tu entrada.</>;
+  return <>Paga en <HoldCountdown iso={deadline} /> o perderás tu entrada.</>;
 }
 
 export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps) {
@@ -179,8 +178,8 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   const stepper = canPick && maxSeats > minSeats ? (
     <SeatStepper className="lg:ml-auto lg:shrink-0" label="Entradas" value={seatCount} min={minSeats} max={maxSeats} onAdd={addSeat} onRemove={removeSeat} />
   ) : null;
-  const joinLabel = left > 0 ? "Inscribirme" : "Inscribirme de suplente";
-  const payLabel = "Reservar";
+  const joinLabel = left > 0 ? (seatCount > 1 ? "Comprar entradas" : "Comprar entrada") : "Inscribirme de suplente";
+  const payLabel = "Pagar";
   // Anotado sin pagar: va al pago con todos los cupos (los que ya tenia + los marcados).
   const payNow = () => {
     const go = () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?cupos=${seatCount}` : ""}`);
@@ -206,7 +205,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
         <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled={busy} onClick={() => setConfirmLeave(true)}>Salir de suplentes</Button>
       );
     } else if (me.paid && pending > 0 && me.receiptStatus === "pending") {
-      cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Pago de entradas extra en verificación</Button>;
+      cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Pago en verificación</Button>;
     } else if (me.paid && pending > 0) {
       // Entradas extra reservados: se pagan aparte, sin tocar lo que ya pagaste.
       cta = (
@@ -236,7 +235,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
               onError: (e) => toast({ variant: "destructive", title: "No pudimos reservar las entradas", description: e instanceof Error ? e.message : undefined }),
             })}
           >
-            {join.isPending ? "Reservando tu entrada…" : "Comprar entradas"}
+            {join.isPending ? "Reservando tu entrada…" : n > 1 ? "Comprar entradas" : "Comprar entrada"}
           </PitchButton>
         </div>
       );
@@ -256,7 +255,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   let holdNote: ReactNode = null;
   if (!cancelled && !isOrganizer) {
     if (me && me.status !== "waitlist" && (!me.paid || pending > 0) && me.holdExpiresAt) {
-      holdNote = <>Paga en <HoldCountdown iso={me.holdExpiresAt} /> (antes de las {time12Label(me.holdExpiresAt)}) o perderás tu lugar.</>;
+      holdNote = <>Paga en <HoldCountdown iso={me.holdExpiresAt} /> (antes de las {time12Label(me.holdExpiresAt)}) o perderás tu entrada.</>;
     } else if (!me && left > 0 && picks.length > 0) {
       holdNote = <PickHoldNote minutes={HOLD_MINUTES} onExpire={() => setPicked([])} />;
     }
@@ -269,9 +268,9 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
         <div className="space-y-2 lg:col-span-2 lg:row-start-1">
           <h1 className="text-heading font-extrabold uppercase text-night-text">{match.title}</h1>
           <div className="flex flex-wrap gap-2">
-            {started && !cancelled && <NightBadge tone="crimson">En juego</NightBadge>}
+            {started && !hasEnded(match) && !cancelled && <NightBadge tone="crimson">En juego</NightBadge>}
+            {(hasEnded(match) || match.status === "finished") && match.status !== "cancelled" && <NightBadge tone="muted">Finalizado</NightBadge>}
             {left === 1 && !cancelled && !started && <NightBadge tone="crimson">Última entrada</NightBadge>}
-            {me?.status === "confirmed" && me.paid && <NightBadge tone="brand">Inscrito</NightBadge>}
             {me?.status === "waitlist" && <NightBadge tone="pitch">Suplente</NightBadge>}
           </div>
         </div>
@@ -362,11 +361,6 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
             <span className="text-caption font-bold uppercase text-night-muted">Total</span>
             <span className="text-subheading font-extrabold text-pitch">{priceLabel(Number(match.pricePerPlayer) * (me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount)))}</span>
           </div>
-          {me?.status === "confirmed" && me.paid && !cancelled && (
-            <TicketButton className={cn("mb-2 h-14 w-full justify-center", cta && "lg:mb-0 lg:w-auto")} onClick={() => setLocation(PLAY_ROUTES.pass(match))}>
-              Ver mi entrada
-            </TicketButton>
-          )}
           {cta}
         </div>
         {holdNote && <p className="mt-4 border-t border-night-high pt-3 text-center text-caption font-bold text-crimson">{holdNote}</p>}

@@ -125,7 +125,7 @@ test.describe("Compra adicional (como el cine)", () => {
     expect((await api.post(`/api/matches/${m.id}/join`, { data: { paid: true, guests: 0 } })).status()).toBe(200);
     try {
       await page.goto(`/play/${slugOf(m)}`, { waitUntil: "networkidle" });
-      await expect(page.getByRole("button", { name: /Ver mi entrada/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Ver mi entrada/ })).toHaveCount(0); // la barra del detalle ya no lo lleva
       await page.getByRole("button", { name: "Agregar una entrada" }).click();
       await page.getByRole("button", { name: "Comprar entradas" }).click();
       await expect(page).toHaveURL(/\/pay/);
@@ -217,6 +217,46 @@ test.describe("Pago manual con comprobante", () => {
 });
 
 test.describe("Panel de administracion", () => {
+  test("Partidos: el admin guarda un partido con portadas de /venues/ (cambiar entradas no falla por las fotos)", async ({ context }) => {
+    await loginApi(context.request, ADMIN);
+    const all: { id: string; title: string; description: string | null; startsAt: string; durationMinutes: number; format: string; level: string; gender: string; maxPlayers: number; pricePerPlayer: string; venue: { id: string } }[] =
+      await (await context.request.get("/api/admin/pichangas/matches")).json();
+    const m = all.find((x) => x.maxPlayers >= 10)!;
+    const body = { venueId: m.venue.id, title: m.title, description: m.description, startsAt: m.startsAt, durationMinutes: m.durationMinutes, format: m.format, level: m.level, gender: m.gender, maxPlayers: m.maxPlayers, pricePerPlayer: Number(m.pricePerPlayer), photos: ["/venues/estadio-municipal.jpg"] };
+    const r = await context.request.patch(`/api/admin/pichangas/matches/${m.id}`, { data: body });
+    expect(r.status(), await r.text()).toBe(200);
+  });
+
+  test("Usuarios: perfil de jugador y de anfitrión son distintos; el WhatsApp solo admite números", async ({ page, context }) => {
+    await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
+    await loginApi(context.request, ADMIN);
+    const email = `perfiles-${Date.now()}@pichangas.test`;
+    const created = await context.request.post("/api/admin/pichangas/players", { data: { name: "Prueba Perfiles", email, whatsapp: null, birthDate: "1995-06-15", position: "portero", isHost: true } });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+    try {
+      // Jugador: año de nacimiento y posición; sin el perfil de anfitrión
+      await page.goto(`/panel/players/${id.slice(0, 8)}`, { waitUntil: "networkidle" });
+      await expect(page.getByRole("heading", { name: "Editar jugador" })).toBeVisible();
+      await expect(page.getByLabel("Fecha de nacimiento (opcional)")).toHaveValue("1995-06-15");
+      await expect(page.getByLabel("Edad (opcional)")).toHaveCount(0);
+      await expect(page.getByText("Perfil de anfitrión")).toHaveCount(0);
+      // WhatsApp: las letras no entran
+      const wa = page.getByLabel("WhatsApp (opcional)");
+      await wa.fill("+51ADSDASD987");
+      await expect(wa).toHaveValue("+51987");
+      // Anfitrión: su propio perfil, sin año de nacimiento ni posición
+      await page.goto(`/panel/hosts/${id.slice(0, 8)}`, { waitUntil: "networkidle" });
+      await expect(page.getByRole("heading", { name: "Editar anfitrión" })).toBeVisible();
+      await expect(page.getByText("Perfil de anfitrión").first()).toBeVisible();
+      await expect(page.getByLabel("Fecha de nacimiento (opcional)")).toHaveCount(0);
+      await expect(page.getByText("Posición")).toHaveCount(0);
+      // El servidor también rechaza letras
+      const bad = await context.request.patch(`/api/admin/pichangas/players/${id}`, { data: { name: "Prueba Perfiles", email, whatsapp: "51abc" } });
+      expect(bad.status()).toBe(400);
+    } finally { await context.request.delete(`/api/admin/pichangas/players/${id}`); }
+  });
+
   test("Usuarios: el admin cambia la foto de perfil desde la edición del jugador", async ({ page, context }) => {
     await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
     await loginApi(context.request, ADMIN);
@@ -239,7 +279,7 @@ test.describe("Panel de administracion", () => {
     // Un jugador de prueba marca su posicion como guardameta
     const gk = await browser.newContext({ baseURL: "http://localhost:5000" });
     await loginApi(gk.request, "frank@pichangas.test");
-    expect((await gk.request.put("/api/player/profile", { data: { age: 30, position: "portero" } })).status()).toBe(200);
+    expect((await gk.request.put("/api/player/profile", { data: { birthDate: "1995-06-15", position: "portero" } })).status()).toBe(200);
     try {
       await loginApi(context.request, ADMIN);
       await page.goto("/panel/goalkeepers", { waitUntil: "networkidle" });
@@ -251,7 +291,7 @@ test.describe("Panel de administracion", () => {
       await page.goto("/panel/players", { waitUntil: "networkidle" });
       await expect(page.getByRole("row", { name: /Frank/ }).getByRole("img", { name: "Guardameta" })).toBeVisible();
     } finally {
-      await gk.request.put("/api/player/profile", { data: { age: 30, position: null } });
+      await gk.request.put("/api/player/profile", { data: { birthDate: "1995-06-15", position: null } });
       await gk.close();
     }
   });

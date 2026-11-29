@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useCountries } from "@/hooks/use-countries";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
-import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, usePlayerProfile, type PlayerPosition } from "@/lib/pichangas";
+import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, birthDateRange, usePlayerProfile, type PlayerPosition } from "@/lib/pichangas";
 
 function splitPhone(full: string, countries: { code: string; phoneCode?: string | null }[]) {
   const digits = full.replace(/[^\d+]/g, "");
@@ -30,14 +30,14 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
   const [currentPassword, setCurrentPassword] = useState("");
   const [country, setCountry] = useState(initial.country);
   const [number, setNumber] = useState(initial.number);
-  const [age, setAge] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [position, setPosition] = useState<PlayerPosition | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
   // Cuando llega el perfil guardado, se rellena el formulario.
   useEffect(() => {
     if (!profile) return;
-    setAge(profile.age == null ? "" : String(profile.age));
+    setBirthDate(profile.birthDate ?? "");
     setPosition(profile.position);
   }, [profile]);
 
@@ -48,7 +48,8 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
   const phoneError = number.trim() !== "" && (!/^[\d\s-]+$/.test(number.trim()) || phoneDigits.length < 7 || phoneDigits.length > 15)
     ? "Escribe un teléfono válido (7 a 15 dígitos)."
     : null;
-  const ageNumber = age.trim() === "" ? null : Number(age);
+  const dates = birthDateRange();
+  const dateValue = birthDate === "" ? null : birthDate;
   const emailChanged = email.trim().toLowerCase() !== user.email.toLowerCase();
   const emailError = emailChanged && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? "Escribe un correo válido." : null;
   const passwordError = emailChanged && !currentPassword ? "Escribe tu contraseña actual para cambiar el correo." : null;
@@ -56,11 +57,11 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
     name.trim() !== user.name ||
     emailChanged ||
     phone !== (user.whatsapp ?? "") ||
-    ageNumber !== (profile?.age ?? null) ||
+    dateValue !== (profile?.birthDate ?? null) ||
     position !== (profile?.position ?? null);
   const nameError = name.trim() === "" ? "Escribe tu nombre." : null;
-  const ageError = ageNumber !== null && (!Number.isInteger(ageNumber) || ageNumber < PLAYER_AGE_MIN || ageNumber > PLAYER_AGE_MAX)
-    ? `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX}.`
+  const ageError = dateValue !== null && (dateValue < dates.min || dateValue > dates.max)
+    ? `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años.`
     : null;
 
   const save = useMutation({
@@ -70,7 +71,7 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
       if (name.trim() !== user.name) userUpdates.name = name.trim();
       if (phone !== (user.whatsapp ?? "")) userUpdates.whatsapp = phone;
       if (Object.keys(userUpdates).length > 0) await apiRequest("PUT", "/api/user/current", userUpdates);
-      await apiRequest("PUT", "/api/player/profile", { age: ageNumber, position });
+      await apiRequest("PUT", "/api/player/profile", { birthDate: dateValue, position });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
@@ -127,8 +128,8 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
       </div>
 
       <div className="space-y-2">
-        <label htmlFor={ageId} className="text-label font-bold text-night-muted">Edad</label>
-        <NightInput id={ageId} type="number" inputMode="numeric" min={PLAYER_AGE_MIN} max={PLAYER_AGE_MAX} value={age} onChange={(e) => setAge(e.target.value)} aria-invalid={submitted && !!ageError} />
+        <label htmlFor={ageId} className="text-label font-bold text-night-muted">Fecha de nacimiento</label>
+        <NightInput id={ageId} type="date" min={dates.min} max={dates.max} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} aria-invalid={submitted && !!ageError} />
         {submitted && ageError && <p className="text-caption font-bold text-crimson">{ageError}</p>}
       </div>
 

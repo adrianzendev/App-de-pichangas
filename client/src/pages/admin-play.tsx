@@ -407,7 +407,7 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" | "goa
 
   if (form !== undefined) {
     return (
-      <AdminPlayerForm open={form !== undefined} player={form ?? null} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
+      <AdminPlayerForm open={form !== undefined} profile={scope === "hosts" ? "host" : "player"} player={form ?? null} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
     );
   }
 

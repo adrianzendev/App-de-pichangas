@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "./db";
-import { venues, matches, matchPlayers, users, playerProfiles, insertMatchSchema, insertVenueSchema } from "@shared/schema";
+import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, PLAYER_POSITIONS, venues, matches, matchPlayers, users, playerProfiles, insertMatchSchema, insertVenueSchema } from "@shared/schema";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -467,7 +467,8 @@ export function registerAdminPichangas(app: Express) {
           organized: sql<number>`(select count(*)::int from ${matches} m where m.organizer_id = ${users.id})`,
           // Anfitrion: tiene activado su perfil de host (puede crear partidos).
           isHost: sql<boolean>`coalesce((select ph.is_host from player_profiles ph where ph.user_id = ${users.id}), false)`,
-          // Posicion de juego del perfil ("portero" = arquero).
+          birthDate: sql<string | null>`(select ph.birth_date::text from player_profiles ph where ph.user_id = ${users.id})`,
+          // Posicion de juego del perfil ("portero" = guardameta).
           position: sql<string | null>`(select ph.position from player_profiles ph where ph.user_id = ${users.id})`,
         })
         .from(users)
@@ -538,16 +539,37 @@ export function registerAdminPichangas(app: Express) {
   const playerSchema = z.object({
     name: z.string().trim().min(2).max(80),
     email: z.string().trim().toLowerCase().email().max(120),
-    whatsapp: z.string().trim().max(20).optional().nullable().transform((v) => v || null),
+    // Solo numeros (un "+" inicial opcional): sin letras ni simbolos.
+    whatsapp: z.string().trim().transform((v) => v.replace(/[\s().-]/g, "")).refine((v) => /^(\+?\d{6,15})?$/.test(v), "El WhatsApp solo admite números (6 a 15 dígitos)").optional().nullable().transform((v) => v || null),
   });
+  // Perfil de jugador (mismos campos que el jugador edita en su perfil): edad, posicion y tipo de perfil (anfitrion).
+  const profileSchema = z.object({
+    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha de nacimiento no válida").refine((v) => {
+      const d = new Date(`${v}T00:00:00Z`);
+      const now = new Date();
+      const min = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MAX, now.getUTCMonth(), now.getUTCDate() - 1)); // +-1 dia: la zona horaria del navegador puede diferir de UTC
+      const max = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MIN, now.getUTCMonth(), now.getUTCDate() + 1));
+      return !Number.isNaN(d.getTime()) && d >= min && d <= max;
+    }, `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años`).nullable().optional(),
+    position: z.enum(PLAYER_POSITIONS).nullable().optional(),
+    isHost: z.boolean().optional(),
+  });
+  const saveProfile = async (userId: string, p: z.infer<typeof profileSchema>) => {
+    if (p.birthDate === undefined && p.position === undefined && p.isHost === undefined) return;
+    const row = { userId, ...(p.birthDate !== undefined && { birthDate: p.birthDate }), ...(p.position !== undefined && { position: p.position }), ...(p.isHost !== undefined && { isHost: p.isHost }), updatedAt: new Date() };
+    await db.insert(playerProfiles).values(row).onConflictDoUpdate({ target: playerProfiles.userId, set: row });
+  };
   const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "23505";
 
   app.post("/api/admin/pichangas/players", async (req, res) => {
     if (!requireAdmin(req, res)) return;
     const parsed = playerSchema.safeParse(req.body);
+    const profile = profileSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
+    if (!profile.success) return res.status(400).json({ message: profile.error.issues[0]?.message ?? "Datos inválidos", issues: profile.error.issues });
     try {
       const [created] = await db.insert(users).values({ ...parsed.data, status: "active" }).returning({ id: users.id });
+      await saveProfile(created.id, profile.data);
       res.status(201).json(created);
     } catch (error) {
       if (isUniqueViolation(error)) return res.status(409).json({ message: "Ya existe una cuenta con ese correo" });
@@ -559,10 +581,13 @@ export function registerAdminPichangas(app: Express) {
   app.patch("/api/admin/pichangas/players/:id", async (req, res) => {
     if (!requireAdmin(req, res)) return;
     const parsed = playerSchema.safeParse(req.body);
+    const profile = profileSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
+    if (!profile.success) return res.status(400).json({ message: profile.error.issues[0]?.message ?? "Datos inválidos", issues: profile.error.issues });
     try {
       const [updated] = await db.update(users).set(parsed.data).where(eq(users.id, req.params.id)).returning({ id: users.id });
       if (!updated) return res.status(404).json({ message: "Jugador no encontrado" });
+      await saveProfile(updated.id, profile.data);
       res.json(updated);
     } catch (error) {
       if (isUniqueViolation(error)) return res.status(409).json({ message: "Ya existe una cuenta con ese correo" });

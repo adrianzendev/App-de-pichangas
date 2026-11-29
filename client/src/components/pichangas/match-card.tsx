@@ -6,7 +6,7 @@ import { TicketButton } from "@/components/pichangas/ticket-button";
 import { NightBadge } from "@/components/pichangas/night-ui";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
 import { isRecent, useSeenMatches } from "@/lib/seen-matches";
-import { hasStarted } from "@/lib/pichangas";
+import { hasEnded, hasStarted } from "@/lib/pichangas";
 import { MatchPrice, MatchWhen, SeatCount } from "@/components/pichangas/match-bits";
 import { Skeleton } from "@/components/ui/skeleton";
 import { coverPhotos, spotsLeft, type MatchSummary } from "@/lib/pichangas";
@@ -21,15 +21,20 @@ interface MatchCardProps {
   onDetail?: (id: string) => void;
   /** Modo lista (escritorio, desde lg): foto a la izquierda y los datos a la derecha, una tarjeta por fila. En movil sigue apilada. */
   row?: boolean;
+  /** Muestra "Ver mi entrada" (solo en Mis entradas; en el feed la tarjeta solo abre el detalle). */
+  showTicket?: boolean;
 }
 
 // Tarjeta del feed, version Bento minimalista: foto de portada como celda, titulo y cancha, tres celdas de datos
 // (cuando, cupos, cuota) y abajo quien organiza con la accion. Los datos que la app aun no guarda no se inventan.
-export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: MatchCardProps) {
+export function MatchCard({ match, paid, selected, onOpen, onDetail, row, showTicket }: MatchCardProps) {
   const left = spotsLeft(match);
   const seen = useSeenMatches();
   // En juego: ya empezo, no se puede uno inscribir (solo ver el pase quien ya esta dentro).
-  const started = hasStarted(match);
+  // "En juego" solo entre la hora de inicio y la de fin; despues del fin el partido esta "Finalizado".
+  const ended = hasEnded(match);
+  const cancelled = match.status === "cancelled";
+  const live = hasStarted(match) && !ended && !cancelled;
   // "Nuevo": creado hace poco y que esta persona todavia no abrio (ni esta anotada).
   const isNew = !seen.has(match.id) && isRecent(match.createdAt) && !match.playerStatus;
   // Solo dos botones: "Inscrito" si ya pague, "Unirme" en cualquier otro caso (no anotado o anotado sin pagar).
@@ -62,7 +67,8 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
         <MatchWhen strong match={match} className="mb-2" />
         {/* Estado: etiqueta aparte del boton. */}
         {paid && <NightBadge tone="brand" size="sm" className="mb-2 ml-2 hidden align-top lg:inline-block">Inscrito</NightBadge>}
-        {started && <NightBadge tone="crimson" size="sm" className="mb-2 ml-2 inline-block align-top">En juego</NightBadge>}
+        {live && <NightBadge tone="crimson" size="sm" className="mb-2 ml-2 inline-block align-top">En juego</NightBadge>}
+        {ended && !cancelled && <NightBadge tone="muted" size="sm" className="mb-2 ml-2 inline-block align-top">Finalizado</NightBadge>}
         <h3 className="truncate text-subheading font-bold text-night-text">{match.title}</h3>
         <p className="flex items-center gap-1 text-label text-night-muted">
           <MapPin className="size-icon-md shrink-0 fill-current text-night-muted [&_circle]:fill-night-lowest" aria-hidden />
@@ -78,11 +84,10 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
         <SeatCount match={match} />
       </div>
 
-      <footer className={cn("mt-2 flex items-center gap-3", row && "lg:mt-auto", row && !paid && "lg:hidden")}>
+      <footer className={cn("mt-2 flex items-center gap-3", row && "lg:mt-auto", row && !(paid && showTicket) && "lg:hidden")}>
         {/* Sin boton "Unirme": toda la tarjeta abre el detalle. Con inscripcion pagada, "Ver mi entrada" lleva a la entrada. */}
-        {row && paid && (
+        {row && paid && showTicket && (
           <TicketButton
-            className="hidden lg:inline-flex"
             aria-label={`Ver mi entrada de ${match.title}`}
             onClick={(e) => { e.stopPropagation(); onOpen(match.id); }}
           >
