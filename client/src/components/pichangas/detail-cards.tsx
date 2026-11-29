@@ -33,12 +33,12 @@ export function CollapsibleCard({ title, className, lazy, children }: { title: s
 
 /** Titulo de una fila de datos: Fecha, Hora, Duracion, Formato, Superficie, Direccion y Organizador comparten el mismo rotulo. */
 export function InfoTitle({ children }: { children: ReactNode }) {
-  return <p className="text-caption font-normal text-night-muted">{children}</p>;
+  return <p className="text-caption font-bold text-night-text">{children}</p>;
 }
 
 /** Contenido de una fila de datos (debajo del titulo): mismo tamano, peso y color en toda la tarjeta, tambien en el organizador. */
 export function InfoValue({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("text-label font-semibold text-night-muted", className)}>{children}</div>;
+  return <div className={cn("text-label font-normal text-night-muted", className)}>{children}</div>;
 }
 
 /** Fila del organizador: va dentro de la tarjeta de datos del partido (no ocupa cupo de la plantilla). */

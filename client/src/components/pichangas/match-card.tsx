@@ -1,6 +1,7 @@
+import { MapPin } from "lucide-react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
-import { HostAvatar } from "@/components/pichangas/host-avatar";
+import { OrganizerCard } from "@/components/pichangas/detail-cards";
 import { TicketButton } from "@/components/pichangas/ticket-button";
 import { NightBadge } from "@/components/pichangas/night-ui";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
@@ -47,6 +48,8 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
       {/* Foto de portada a sangre completa: llega a los bordes de la tarjeta (sin margen). */}
       <div className={cn("relative h-32 bg-night-high", row && "lg:h-auto lg:min-h-44 lg:w-56 lg:shrink-0")}>
         <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className={cn("h-full w-full", row && "lg:absolute lg:inset-0")} />
+        {/* Movil: "Inscrito" va sobre la foto, arriba a la derecha; en escritorio queda junto a la fecha. */}
+        {paid && <NightBadge tone="brand" size="sm" className="pointer-events-none absolute right-3 top-3 lg:hidden">Inscrito</NightBadge>}
         {isNew && (
           <NightBadge tone="brand" size="sm" className="pointer-events-none absolute bottom-3 left-3 font-extrabold uppercase" data-testid="badge-new">Nuevo</NightBadge>
         )}
@@ -58,21 +61,21 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
         {/* Cuando se juega (dia y hora) va aqui y no sobre la foto: asi la cancha se ve completa. */}
         <MatchWhen strong match={match} className="mb-2" />
         {/* Estado: etiqueta aparte del boton. */}
-        {paid && <NightBadge tone="brand" size="sm" className="mb-2 ml-2 inline-block align-top">Inscrito</NightBadge>}
+        {paid && <NightBadge tone="brand" size="sm" className="mb-2 ml-2 hidden align-top lg:inline-block">Inscrito</NightBadge>}
         {started && <NightBadge tone="crimson" size="sm" className="mb-2 ml-2 inline-block align-top">En juego</NightBadge>}
         <h3 className="truncate text-subheading font-bold text-night-text">{match.title}</h3>
-        <p className="truncate text-label text-night-muted">{match.venue.name} · {match.venue.district}</p>
+        <p className="flex items-center gap-1 text-label text-night-muted">
+          <MapPin className="size-icon-md shrink-0 fill-current text-night-text [&_circle]:fill-night-lowest" aria-hidden />
+          <span className="truncate">{match.venue.name} · {match.venue.district}</span>
+        </p>
       </header>
       {row && <MatchPrice match={match} className="hidden lg:block" />}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        {/* Anfitrion: su foto con el pito de arbitro (HostAvatar) en lugar de la palabra "Organiza". */}
-        <p className="flex min-w-0 items-center gap-2 px-1 text-label font-bold text-night-text" title="Organizador">
-          <HostAvatar name={match.organizerName} avatar={match.organizerAvatar} />
-          <span className="truncate">{match.organizerName}</span>
-        </p>
-        {row && <SeatCount match={match} className="hidden lg:block" />}
+        {/* Anfitrion: el mismo componente que el detalle del partido. */}
+        <OrganizerCard name={match.organizerName} avatar={match.organizerAvatar} className="min-w-0 px-1" />
+        <SeatCount match={match} />
       </div>
 
       <footer className={cn("mt-2 flex items-center gap-3", row && "lg:mt-auto", row && !paid && "lg:hidden")}>
@@ -86,7 +89,6 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
             Ver mi entrada
           </TicketButton>
         )}
-        <SeatCount match={match} className={cn(row && "lg:hidden")} />
         <MatchPrice match={match} className={cn("ml-auto", row && "lg:hidden")} />
       </footer>
       </div>

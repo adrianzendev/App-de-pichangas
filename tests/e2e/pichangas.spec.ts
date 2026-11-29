@@ -62,7 +62,7 @@ test.describe("Feed y tarjetas", () => {
     await page.goto("/play/mine", { waitUntil: "networkidle" });
     const card = page.locator('[data-testid^="match-card-"]').first();
     await expect(card).toBeVisible();
-    await expect(card.getByText("Inscrito", { exact: true })).toBeVisible();
+    await expect(card.getByText("Inscrito", { exact: true }).locator("visible=true")).toHaveCount(1); // uno por tamaño de pantalla
     await expect(card.getByRole("button", { name: /^Unirme a/ })).toBeHidden();
     await expect(card.getByRole("button", { name: /^Ver mi entrada/ })).toBeVisible();
   });
