@@ -46,11 +46,11 @@ export function HostView({ userId }: { userId: string }) {
   if (!profile?.isHost) {
     return (
       <div className="space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
-        <h1 className="text-heading font-bold text-night-text">Organizar</h1>
+        <h1 className="text-heading font-bold text-night-text">Anfitrión</h1>
         <NightEmpty
           icon={<UserCog className="size-icon-empty" />}
           title="Activa tu perfil de host"
-          description="Con el perfil de host puedes crear partidos y organizarlos. Lo cambias en tu perfil, en Tipo de perfil."
+          description="Con el perfil de anfitrión puedes crear y organizar partidos. Lo cambias en tu perfil, en Tipo de perfil."
           action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.profile)}>Ir a mi perfil</PitchButton>}
         />
       </div>
@@ -84,7 +84,7 @@ export function HostView({ userId }: { userId: string }) {
   return (
     <div className="space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-heading font-bold text-night-text">Organizar</h1>
+        <h1 className="text-heading font-bold text-night-text">Anfitrión</h1>
         <PitchButton onClick={() => setLocation(PLAY_ROUTES.hostNew)}>
           <CalendarPlus className="size-icon-lg" aria-hidden />
           Crear partido
@@ -96,7 +96,7 @@ export function HostView({ userId }: { userId: string }) {
       ) : isError ? (
         <NightEmpty icon={<CalendarPlus className="size-icon-empty" />} title="No pudimos cargar tus partidos" action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>} />
       ) : hosted.length === 0 ? (
-        <NightEmpty icon={<CalendarPlus className="size-icon-empty" />} title="Todavía no organizas partidos" description="Crea tu primer partido: elige la cancha, el día, los cupos y la cuota." />
+        <NightEmpty icon={<CalendarPlus className="size-icon-empty" />} title="Todavía no tienes partidos como anfitrión" description="Crea tu primer partido: elige la cancha, el día, las entradas y la cuota." />
       ) : (
         <div className="grid grid-cols-1 gap-grid-gap lg:grid-cols-2">
           {hosted.map((m) => (

@@ -111,9 +111,9 @@ export function MatchQuestions({ matchId, organizerId }: { matchId: string; orga
       organizerId={organizerId}
       ariaLabel="Preguntas al anfitrión"
       emptyTitle="Aún no hay preguntas"
-      emptyHint="Pregunta lo que quieras saber antes de reservar: nivel, cancha, arcos."
+      emptyHint="Pregunta lo que quieras saber antes de comprar tu entrada: nivel, cancha, arcos."
       placeholder="Pregunta al anfitrión…"
-      header={<h2 className="truncate text-label font-bold text-night-text">Preguntas antes de reservar</h2>}
+      header={<h2 className="truncate text-label font-bold text-night-text">Preguntas antes de comprar</h2>}
     />
   );
 }

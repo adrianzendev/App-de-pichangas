@@ -52,7 +52,7 @@ function NavGroup({ item, active, go }: { item: ShellItem; active: string; go: (
 }
 
 /** Solo se muestra a quien activo el perfil de host. */
-export const HOST_NAV: ShellItem = { id: "host", label: "Organizar", icon: CalendarPlus, path: PLAY_ROUTES.host };
+export const HOST_NAV: ShellItem = { id: "host", label: "Anfitrión", icon: CalendarPlus, path: PLAY_ROUTES.host };
 
 export const PLAYER_NAV: ShellItem[] = [
   { id: "feed", label: "Explorar", icon: Search, path: PLAY_ROUTES.feed },

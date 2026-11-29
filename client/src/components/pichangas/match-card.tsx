@@ -2,7 +2,6 @@ import { MapPin } from "lucide-react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
 import { OrganizerCard } from "@/components/pichangas/detail-cards";
-import { TicketButton } from "@/components/pichangas/ticket-button";
 import { NightBadge } from "@/components/pichangas/night-ui";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
 import { isRecent, useSeenMatches } from "@/lib/seen-matches";
@@ -21,13 +20,11 @@ interface MatchCardProps {
   onDetail?: (id: string) => void;
   /** Modo lista (escritorio, desde lg): foto a la izquierda y los datos a la derecha, una tarjeta por fila. En movil sigue apilada. */
   row?: boolean;
-  /** Muestra "Ver mi entrada" (solo en Mis entradas; en el feed la tarjeta solo abre el detalle). */
-  showTicket?: boolean;
 }
 
 // Tarjeta del feed, version Bento minimalista: foto de portada como celda, titulo y cancha, tres celdas de datos
 // (cuando, cupos, cuota) y abajo quien organiza con la accion. Los datos que la app aun no guarda no se inventan.
-export function MatchCard({ match, paid, selected, onOpen, onDetail, row, showTicket }: MatchCardProps) {
+export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: MatchCardProps) {
   const left = spotsLeft(match);
   const seen = useSeenMatches();
   // En juego: ya empezo, no se puede uno inscribir (solo ver el pase quien ya esta dentro).
@@ -84,16 +81,7 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row, showTi
         <SeatCount match={match} />
       </div>
 
-      <footer className={cn("mt-2 flex items-center gap-3", row && "lg:mt-auto", row && !(paid && showTicket) && "lg:hidden")}>
-        {/* Sin boton "Unirme": toda la tarjeta abre el detalle. Con inscripcion pagada, "Ver mi entrada" lleva a la entrada. */}
-        {row && paid && showTicket && (
-          <TicketButton
-            aria-label={`Ver mi entrada de ${match.title}`}
-            onClick={(e) => { e.stopPropagation(); onOpen(match.id); }}
-          >
-            Ver mi entrada
-          </TicketButton>
-        )}
+      <footer className={cn("mt-2 flex items-center gap-3", row && "lg:hidden")}>
         <MatchPrice match={match} className={cn("ml-auto", row && "lg:hidden")} />
       </footer>
       </div>

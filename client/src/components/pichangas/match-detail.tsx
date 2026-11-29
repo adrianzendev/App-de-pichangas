@@ -180,7 +180,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     // Al ir a pagar los cupos se reservan por 10 minutos: si no se paga a tiempo se liberan para los demas.
     join.mutate({ paid: false, guests: seatCount - 1 }, {
       onSuccess: () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?cupos=${seatCount}` : ""}`),
-      onError: (e) => toast({ variant: "destructive", title: "No pudimos reservar tus entradas", description: e instanceof Error ? e.message : undefined }),
+      onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar tus entradas", description: e instanceof Error ? e.message : undefined }),
     });
   };
   const onLeave = () => {
@@ -202,7 +202,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     if (seatCount > baseSeats) {
       join.mutate({ paid: false, guests: seatCount - 1 }, {
         onSuccess: go,
-        onError: (e) => toast({ variant: "destructive", title: "No pudimos reservar tus entradas", description: e instanceof Error ? e.message : undefined }),
+        onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar tus entradas", description: e instanceof Error ? e.message : undefined }),
       });
     } else go();
   };
@@ -247,7 +247,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
             className="w-full uppercase lg:basis-full" disabled={busy}
             onClick={() => join.mutate({ extra: n }, {
               onSuccess: () => setLocation(PLAY_ROUTES.pay(match)),
-              onError: (e) => toast({ variant: "destructive", title: "No pudimos reservar las entradas", description: e instanceof Error ? e.message : undefined }),
+              onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar las entradas", description: e instanceof Error ? e.message : undefined }),
             })}
           >
             {join.isPending ? "Reservando tu entrada…" : n > 1 ? "Comprar entradas" : "Comprar entrada"}

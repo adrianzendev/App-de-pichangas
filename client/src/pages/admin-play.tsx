@@ -481,7 +481,7 @@ const SECTIONS = {
   accounts: { title: "Cuentas de pago", subtitle: "Números de cuenta o celular donde los jugadores transfieren el pago manual.", View: () => <AdminAccountsView /> },
   venues: { title: "Canchas", subtitle: "Crea, edita y aprueba las canchas donde se juegan los partidos.", View: VenuesView },
   players: { title: "Jugadores", subtitle: "Crea, edita y administra las cuentas de los jugadores.", View: () => <PlayersView /> },
-  goalkeepers: { title: "Guardametas", subtitle: "Jugadores que juegan de guardameta (arquero): llevan guantes junto a su nombre en las plantillas.", View: () => <PlayersView scope="goalkeepers" /> },
+  goalkeepers: { title: "Guardametas", subtitle: "Jugadores que juegan de guardameta: llevan guantes junto a su nombre en las plantillas.", View: () => <PlayersView scope="goalkeepers" /> },
   hosts: { title: "Anfitriones", subtitle: "Jugadores con perfil de anfitrión: pueden crear y organizar partidos.", View: () => <PlayersView scope="hosts" /> },
   admins: { title: "Administradores", subtitle: "Cuentas con acceso al panel de administración.", View: () => <AdminAdminsView /> },
   rules: { title: "Reglas", subtitle: "Las reglas del encuentro que ven los jugadores en cada partido y en su entrada.", View: () => <AdminRulesView /> },

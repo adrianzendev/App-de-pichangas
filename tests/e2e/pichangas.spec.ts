@@ -56,7 +56,7 @@ test.describe("Privacidad", () => {
 });
 
 test.describe("Feed y tarjetas", () => {
-  test("con inscripción pagada la tarjeta muestra «Inscrito» y «Ver mi entrada», sin «Unirme» (que sigue en el detalle)", async ({ page, context }) => {
+  test("con inscripción pagada la tarjeta muestra «Inscrito» y no lleva botones (toda la tarjeta abre el detalle)", async ({ page, context }) => {
     const api = await prepare(page, context);
     await loginApi(api, "valeria@pichangas.test");
     await page.goto("/play/mine", { waitUntil: "networkidle" });
@@ -64,7 +64,7 @@ test.describe("Feed y tarjetas", () => {
     await expect(card).toBeVisible();
     await expect(card.getByText("Inscrito", { exact: true }).locator("visible=true")).toHaveCount(1); // uno por tamaño de pantalla
     await expect(card.getByRole("button", { name: /^Unirme a/ })).toBeHidden();
-    await expect(card.getByRole("button", { name: /^Ver mi entrada/ })).toBeVisible();
+    await expect(card.getByRole("button")).toHaveCount(0);
   });
 
   test("la entrada muestra la franja de cuenta regresiva y la entrada con QR", async ({ page, context }) => {

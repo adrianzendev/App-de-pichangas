@@ -73,7 +73,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   );
 
   const chat = notAvailable
-    ? <NightEmpty icon={<MessageSquare className="size-icon-empty" />} title="Ese chat no está disponible" description="Solo ves los chats de las pichangas que reservaste y pagaste." />
+    ? <NightEmpty icon={<MessageSquare className="size-icon-empty" />} title="Ese chat no está disponible" description="Solo ves los chats de las pichangas en las que estás inscrito." />
     : showGeneral
       ? <GeneralChat me={me} fill />
       : selected && <MatchChat key={selected.id} matchId={selected.id} me={me} fill />;

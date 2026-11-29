@@ -325,7 +325,6 @@ function MineView() {
             <li key={m.id}>
               <MatchCard
                 row
-                showTicket
                 match={m}
                 paid={m.playerPaid}
                 onDetail={() => setLocation(PLAY_ROUTES.match(m))}

@@ -28,7 +28,7 @@ export function HostMatchPage() {
   if (!isLoading && !profile?.isHost) {
     return (
       <div className="space-y-3 px-page-h py-4 lg:px-0 lg:py-6">
-        <NightBackLink label="Volver a organizar" onClick={back} />
+        <NightBackLink label="Volver a Anfitrión" onClick={back} />
         <p className="text-body text-night-muted">Activa tu perfil de host en tu perfil (Tipo de perfil) para crear partidos.</p>
       </div>
     );
@@ -37,7 +37,7 @@ export function HostMatchPage() {
   return (
     <div className="space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
       <div className="space-y-2">
-        <NightBackLink label="Volver a organizar" onClick={back} />
+        <NightBackLink label="Volver a Anfitrión" onClick={back} />
         <h1 className="text-heading font-bold text-night-text">Nuevo partido</h1>
       </div>
       <MatchFormPage

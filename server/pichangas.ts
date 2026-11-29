@@ -731,7 +731,7 @@ export function registerPichangas(app: Express) {
       const result = await db.transaction(async (tx) => {
         const [match] = await tx.select().from(matches).where(eq(matches.id, req.params.id)).for("update");
         if (!match) return { error: 404 as const, message: "Partido no encontrado" };
-        if (match.organizerId === userId) return { error: 409 as const, message: "El organizador debe cancelar el partido, no bajarse" };
+        if (match.organizerId === userId) return { error: 409 as const, message: "El anfitrión debe cancelar el partido, no bajarse" };
 
         const deleted = await tx
           .delete(matchPlayers)
