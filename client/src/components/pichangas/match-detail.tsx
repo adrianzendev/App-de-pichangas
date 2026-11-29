@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { markMatchSeen } from "@/lib/seen-matches";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { useLocation } from "wouter";
-import { CalendarDays, Clock, Layers, MapPin, Search, Timer, Users } from "lucide-react";
+import { CalendarDays, Clock, FileText, Layers, MapPin, Search, Timer, Users } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -305,6 +305,11 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
               <br />
               {match.venue.address ? `${match.venue.address}, ` : ""}{match.venue.district}
             </InfoRow>
+            {match.description && (
+              <InfoRow icon={FileText} title="Descripción" className="col-span-2">
+                <span className="whitespace-pre-line">{match.description}</span>
+              </InfoRow>
+            )}
           </div>
 
           {/* El organizador vive dentro de la tarjeta de datos del partido, debajo de la direccion. */}
@@ -344,9 +349,6 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           </SectionCard>
         )}
 
-        {match.description && (
-          <SectionCard title="Descripción"><p className="text-body text-night-muted">{match.description}</p></SectionCard>
-        )}
         </div>
       </div>
 
