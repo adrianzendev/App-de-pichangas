@@ -51,7 +51,7 @@ export function PrivacyPage() {
   return (
     <LegalPage title="Política de Privacidad">
       <Section title="1. Quiénes somos">
-        <p>Mil Tareas conecta a alumnos con tutores para recibir ayuda académica. Esta política explica qué datos tratamos y por qué.</p>
+        <p>Pelota Amarilla conecta a alumnos con tutores para recibir ayuda académica. Esta política explica qué datos tratamos y por qué.</p>
       </Section>
       <Section title="2. Datos que recopilamos">
         <p>Datos de la cuenta: nombre, correo, país, WhatsApp, universidad y foto de perfil (opcional). Si usas Google, recibimos tu nombre, correo y foto.</p>
@@ -86,7 +86,7 @@ export function TermsPage() {
   return (
     <LegalPage title="Términos de Servicio">
       <Section title="1. El servicio">
-        <p>Mil Tareas es una plataforma que pone en contacto a alumnos que publican pedidos con tutores que ofrecen ayuda académica. Mil Tareas no es parte del acuerdo entre alumno y tutor.</p>
+        <p>Pelota Amarilla es una plataforma que pone en contacto a alumnos que publican pedidos con tutores que ofrecen ayuda académica. Pelota Amarilla no es parte del acuerdo entre alumno y tutor.</p>
       </Section>
       <Section title="2. Tu cuenta">
         <p>Debes dar datos verdaderos y mantener segura tu contraseña. Eres responsable de la actividad de tu cuenta. Los tutores son evaluados y activados por nuestro equipo.</p>

@@ -597,7 +597,7 @@ export default function PublishSection() {
                                     <span className="text-error-fg ml-1">{file.errorMessage || 'Error'}</span>
                                     {!file.rejected && (
                                     <button type="button" onClick={() => { const f = fileObjectsRef.current.get(file.id); if (f) retryUpload(file.id, f); }}
-                                      className="ml-1 text-primary-600 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">Reintentar</button>
+                                      className="ml-1 text-primary-600 underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">Reintentar</button>
                                     )}
                                   </>
                                 )}

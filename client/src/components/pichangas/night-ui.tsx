@@ -1,8 +1,6 @@
 import { type ButtonHTMLAttributes, type ReactNode } from "react";
-import { surfaceClass } from "@/components/pichangas/surface";
 import { ChevronDown, MapPin } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { motion } from "framer-motion";
 import { NightLinkButton } from "@/components/pichangas/night-controls";
 import { cn } from "@/lib/utils";
 import { coverOf } from "@/lib/pichangas";
@@ -10,13 +8,14 @@ import { VenueGallery } from "@/components/pichangas/venue-gallery";
 
 // Piezas del tema "Pichanga Black" (jugador). Los colores salen de los tokens night/pitch de index.css.
 
-type BadgeTone = "plain" | "pitch" | "crimson" | "muted" | "accent";
+type BadgeTone = "plain" | "pitch" | "crimson" | "muted" | "accent" | "brand";
 const BADGE_TONE: Record<BadgeTone, string> = {
   plain: "bg-night-high text-night-text",
   pitch: "bg-pitch/15 text-pitch",
   crimson: "bg-crimson text-crimson-on",
   muted: "bg-night-container text-night-muted",
   accent: "bg-night-highest text-pitch",
+  brand: "bg-brand text-brand-on",
 };
 
 /** Pastilla de estado/dato ("Anotado", "Ultimo cupo", "+2"): una sola fuente. `md` para titulos, `sm` dentro de filas y cabeceras. */
@@ -41,13 +40,13 @@ export function NightChip({ active, pin = true, className, children, ...props }:
       type="button"
       aria-pressed={active}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border bg-transparent px-4 text-label font-bold transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch",
-        active ? "border-pitch text-pitch" : "border-night-highest text-night-text hover:bg-pitch/5",
+        "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-label font-bold transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch",
+        active ? "border-transparent bg-pitch text-pitch-on" : "border-transparent bg-night-high text-night-text hover:bg-night-highest",
         className,
       )}
       {...props}
     >
-      {active && pin && <MapPin className="size-icon-md" aria-hidden />}
+      {active && pin && <MapPin className="size-icon-md text-brand" aria-hidden />}
       {children}
     </button>
   );
@@ -60,13 +59,13 @@ export function QuickPill({ active, pin = true, className, children, ...props }:
       type="button"
       aria-pressed={active}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-caption font-bold uppercase transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch",
-        active ? "border-pitch bg-transparent text-pitch" : "border-night-highest bg-transparent text-night-muted hover:text-night-text",
+        "relative inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0 font-bold uppercase transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch",
+        active ? "border-transparent bg-pitch text-pitch-on" : "border-transparent bg-night-high text-night-text hover:bg-night-highest",
         className,
       )}
       {...props}
     >
-      {active && pin && <span className="size-2 rounded-full bg-pitch" aria-hidden />}
+      {active && pin && <span className="size-2 rounded-full bg-brand" aria-hidden />}
       {children}
     </button>
   );
@@ -75,42 +74,6 @@ export function QuickPill({ active, pin = true, className, children, ...props }:
 /** Portada de una pichanga: UNA foto de la cancha (la primera) o, si no hay o no carga, la portada por defecto. Es `VenueGallery` con una sola foto: un solo origen para fallback y encuadre. */
 export function CoverImage({ venue, alt = "", className }: { venue: { photos?: string[] | null }; alt?: string; className?: string }) {
   return <VenueGallery venue={{ photos: [coverOf(venue)] }} alt={alt} className={className} />;
-}
-
-/**
- * Cuadro de bienvenida del feed. Mismo layout que el contenedor de estado del pase: icono circular a la izquierda,
- * titulo + subtitulo apilados. La ciudad ya se ve en el titulo y en el selector: no se repite aqui.
- */
-export function WelcomeBanner({ headingLevel = "h2" }: { headingLevel?: "h1" | "h2" }) {
-  const Heading = headingLevel;
-  return (
-    // Al pasar el mouse por el banner (o tocarlo) el balon rebota: sube, cae, se aplasta un poco y rebota mas bajo.
-    // Es un efecto corto que inicia la persona, igual que el hover de PlayerRow: se mantiene aun con "reducir movimiento".
-    <motion.section aria-label="Bienvenida" whileHover="bounce" whileTap="bounce" className={cn(surfaceClass(), "relative flex items-center justify-between gap-3 overflow-hidden p-4")}>
-      <div className="flex min-w-0 items-center gap-3">
-        <motion.img
-          src="/brand/balon.webp" alt="" width={48} height={48} className="size-12 shrink-0"
-          style={{ transformOrigin: "50% 100%" }}
-          // Tres botes que pierden altura (18 -> 8 -> 3 px). Los tiempos siguen la caida libre: un bote de altura h tarda
-          // proporcional a raiz(h), asi que cada uno es mas corto que el anterior. Sube frenando (easeOut) y cae acelerando
-          // (easeIn); al tocar el suelo se aplasta (mas en el primer bote) y gira un poco, como una pelota de verdad.
-          variants={{
-            bounce: {
-              y: [0, -18, 0, -8, 0, -3, 0],
-              scaleY: [1, 1.03, 0.86, 1.02, 0.95, 1.01, 1],
-              scaleX: [1, 0.98, 1.12, 0.99, 1.05, 1, 1],
-              rotate: [0, 10, 14, 6, 4, 1, 0],
-              transition: { duration: 1.2, times: [0, 0.241, 0.482, 0.643, 0.804, 0.902, 1], ease: ["easeOut", "easeIn", "easeOut", "easeIn", "easeOut", "easeIn"] },
-            },
-          }}
-        />
-        <div className="min-w-0">
-          <Heading className="line-clamp-2 text-body font-bold text-night-text">¡Encuentra tu pichanga de hoy!</Heading>
-          <p className="line-clamp-2 text-caption text-night-muted">Encuentra pichangas en tu localidad y separa tu cupo.</p>
-        </div>
-      </div>
-    </motion.section>
-  );
 }
 
 /** Menu desplegable del tema: UN solo estilo para "Ordenar", la ciudad y cualquier lista corta. La opcion elegida va en negrita. */
@@ -172,7 +135,7 @@ export function PitchButton({ className, ...props }: ButtonHTMLAttributes<HTMLBu
     <button
       type="button"
       className={cn(
-        "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-pitch px-5 text-body font-bold text-pitch-on shadow-glow transition-colors duration-fast hover:bg-pitch-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch focus-visible:ring-offset-2 focus-visible:ring-offset-night disabled:opacity-50",
+        "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-5 text-body font-bold text-brand-on transition-colors duration-fast hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch focus-visible:ring-offset-2 focus-visible:ring-offset-night disabled:opacity-50",
         className,
       )}
       {...props}

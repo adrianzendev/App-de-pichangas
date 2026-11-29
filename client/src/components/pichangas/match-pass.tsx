@@ -3,7 +3,7 @@ import { surfaceClass } from "@/components/pichangas/surface";
 import { useLocation } from "wouter";
 import QRCode from "qrcode";
 import {
-  CalendarPlus, CheckCircle2, Clock, MapPin, MessageSquare, Navigation, Search, Send, Share2,
+  CalendarDays, CalendarPlus, CheckCircle2, Clock, MapPin, MessageSquare, Navigation, Search, Send, Share2,
   ShieldCheck, Ticket, Users, XCircle,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import {
   dayLabel, googleCalendarUrl, inviteMessage, mapsUrl,
-  passNumber, seatNumber, spotsLeft, time12Label, timeRange12, useMatch, useMatchMessages, useSendMatchMessage,
+  passNumber, spotsLeft, time12Label, timeRange12, useMatch, useMatchMessages, useSendMatchMessage,
   type MatchMessage,
 } from "@/lib/pichangas";
 
@@ -59,56 +59,6 @@ function useCountdown(iso: string) {
   };
 }
 
-// Marco de balon de futbol para el QR (vista frontal del balon clasico): cinco parches pentagonales en el borde, costuras
-// que bajan hacia el centro y se unen entre parches, y un sombreado suave. El QR cuadrado va al centro con su margen blanco,
-// asi que sigue siendo legible. Coordenadas en un lienzo de 100 x 100.
-const BALL_CENTER = 50;
-const BALL_PATCH_DIST = 45; // distancia del centro del balon al centro de cada parche
-const BALL_PATCH_R = 8.5;
-const polar = (r: number, deg: number, cx = BALL_CENTER, cy = BALL_CENTER) =>
-  [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)] as const;
-// Cada parche apunta con un vertice al centro del balon.
-const BALL_PATCHES = [0, 1, 2, 3, 4].map((k) => {
-  const angle = -90 + k * 72;
-  const [cx, cy] = polar(BALL_PATCH_DIST, angle);
-  const verts = [0, 1, 2, 3, 4].map((j) => polar(BALL_PATCH_R, angle + 180 + j * 72, cx, cy));
-  return { cx, cy, verts };
-});
-const dist2 = (p: readonly number[], q: readonly number[]) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
-// Costuras radiales (del vertice interior de cada parche hacia el centro) y entre parches vecinos (par de vertices mas cercano).
-const BALL_SEAMS: [readonly number[], readonly number[]][] = BALL_PATCHES.flatMap((patch, k) => {
-  const next = BALL_PATCHES[(k + 1) % BALL_PATCHES.length];
-  let best: [readonly number[], readonly number[]] = [patch.verts[0], next.verts[0]];
-  for (const v of patch.verts) for (const w of next.verts) if (dist2(v, w) < dist2(...best)) best = [v, w];
-  return [[patch.verts[0], [BALL_CENTER, BALL_CENTER]], best] as [readonly number[], readonly number[]][];
-});
-
-function BallFrame() {
-  const id = useId();
-  return (
-    <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full drop-shadow-lg" aria-hidden>
-      <defs>
-        <radialGradient id={`${id}-shade`} cx="38%" cy="32%" r="75%">
-          <stop offset="0%" stopColor="var(--gray-50)" />
-          <stop offset="70%" stopColor="var(--gray-100)" />
-          <stop offset="100%" stopColor="var(--gray-300)" />
-        </radialGradient>
-        <clipPath id={`${id}-clip`}><circle cx="50" cy="50" r="49" /></clipPath>
-      </defs>
-      <circle cx="50" cy="50" r="49" fill={`url(#${id}-shade)`} />
-      <g clipPath={`url(#${id}-clip)`} className="text-night-lowest">
-        {BALL_SEAMS.map(([p, q], i) => (
-          <line key={i} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-        ))}
-        {BALL_PATCHES.map(({ cx, cy, verts }) => (
-          <polygon key={`${cx}-${cy}`} points={verts.map((v) => v.join(",")).join(" ")} fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
-        ))}
-      </g>
-      <circle cx="50" cy="50" r="49" fill="none" stroke="currentColor" strokeWidth="1.2" className="text-night-highest" />
-    </svg>
-  );
-}
-
 /** QR real (scannable) generado en el navegador a partir del contenido del pase, dentro de un marco de balon. */
 function PassQr({ value }: { value: string }) {
   const [src, setSrc] = useState<string | null>(null);
@@ -122,11 +72,10 @@ function PassQr({ value }: { value: string }) {
   }, [value]);
 
   return (
-    <div className="relative flex size-72 items-center justify-center">
-      <BallFrame />
+    <div className="flex size-56 items-center justify-center rounded-lg border border-night-border bg-white p-3">
       {src
-        ? <img src={src} alt="Código QR de tu pase" width={148} height={148} className="relative max-w-full rounded-sm" />
-        : <Ticket className="relative size-icon-xl text-night-lowest" aria-hidden />}
+        ? <img src={src} alt="Código QR de tu entrada" width={200} height={200} className="h-full w-full" />
+        : <Ticket className="size-icon-xl text-night-muted" aria-hidden />}
     </div>
   );
 }
@@ -184,6 +133,20 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     );
   }
 
+  // Comprobante enviado: el pase se abre cuando el administrador lo aprueba.
+  if (minePlayer?.status === "confirmed" && !minePlayer.paid && minePlayer.receiptStatus === "pending" && match.organizerId !== me.id) {
+    return (
+      <div className="mx-auto w-full max-w-content p-4">
+        <NightEmpty
+          icon={<Clock className="size-icon-empty" />}
+          title="Estamos verificando tu pago"
+          description="Tu cupo está reservado. Apenas se confirme el comprobante, aquí aparece tu entrada."
+          action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.match(match))}>Volver al partido</PitchButton>}
+        />
+      </div>
+    );
+  }
+
   // Primero se paga, luego esta el ticket: confirmado pero sin pago no ve el pase (el organizador no paga su propio partido).
   if (minePlayer?.status === "confirmed" && !minePlayer.paid && match.organizerId !== me.id) {
     return (
@@ -204,7 +167,6 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   const cancelled = match.status === "cancelled";
   const finished = match.status === "finished";
   const left = spotsLeft(match);
-  const seat = seatNumber(match, me.id);
   const number = passNumber(match.id, me.id);
   const confirmedPlayers = match.players.filter((p) => p.status === "confirmed");
   const waitlistCount = match.players.filter((p) => p.status === "waitlist").length;
@@ -240,109 +202,105 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
       ? "bg-orchid/15 text-orchid"
       : "bg-night-high text-night-muted";
 
+  const people = 1 + (minePlayer?.guests ?? 0);
+  const guestsPending = !!minePlayer && minePlayer.guests > 0 && !guestNamesComplete(minePlayer.guestNames, minePlayer.guests);
+  const stateChip = cancelled
+    ? <NightBadge tone="muted">Cancelado</NightBadge>
+    : finished
+      ? <NightBadge tone="muted">Finalizado</NightBadge>
+      : waitlist
+        ? <NightBadge tone="accent">Suplente</NightBadge>
+        : isOrganizer
+          ? <NightBadge tone="pitch" className="whitespace-nowrap">Organizas este partido</NightBadge>
+          : <NightBadge tone="pitch" className="whitespace-nowrap">Cupo confirmado</NightBadge>;
+
+  // Nombres de los acompañantes: si faltan, van ARRIBA de todo (es lo unico que la persona tiene que hacer); si no, al final.
+  const guestsBlock = !!minePlayer && minePlayer.guests > 0 && (
+    <section className="space-y-2" aria-label="Acompañantes">
+      {guestsPending && <p className="text-label font-bold text-crimson">Falta escribir el nombre de tus acompañantes.</p>}
+      <GuestNamesEditor count={minePlayer.guests} saved={minePlayer.guestNames} saving={saveNames.isPending} onSave={(names) => saveNames.mutate(names)} />
+    </section>
+  );
+
   return (
     <div className="mx-auto w-full max-w-content space-y-section-gap p-4 lg:p-0">
       <div className="space-y-section-gap">
-        {/* Estado del cupo + cuenta regresiva */}
-        <section className={cn(surfaceClass(), "flex items-center justify-between gap-3 p-4")} aria-label="Estado de mi cupo">
-          <div className="min-w-0">
-            {/* Un cupo normal (anotado y pagado) no necesita etiqueta: solo se avisa cuando el estado es distinto. */}
-            {(waitlist || cancelled || finished || isOrganizer) && (
-              <span className={cn("mb-1 inline-flex items-center rounded-full px-2 py-0.5 text-caption font-bold uppercase", toneClass)}>{status.title}</span>
-            )}
-            <h1 className="truncate text-body font-bold text-night-text">{dayLabel(match.startsAt)} · {timeRange12(match.startsAt, match.durationMinutes)}</h1>
-          </div>
-          <div className="shrink-0 pl-2 text-right">
-            <span className="block text-caption font-bold uppercase text-night-muted">
-              {cancelled || finished ? "Estado" : countdown.started ? "El partido" : "Empieza en"}
-            </span>
-            {cancelled || finished
-              ? <span className="text-label font-bold text-night-muted">{finished ? "Finalizado" : "Cancelado"}</span>
-              : <span className={cn("font-mono text-body font-bold tabular-nums", countdown.started ? "text-orchid" : "text-pitch")}>
-                  {countdown.started ? "Ya empezó" : countdown.label}
-                </span>}
+        {/* 1. Que partido es y cuanto falta */}
+        <section className={cn(surfaceClass(), "overflow-hidden")} aria-label="Tu partido">
+          {/* Franja fija arriba de la tarjeta: lo que falta para el partido (siempre en una linea, siempre en el mismo lugar). */}
+          {!cancelled && !finished && (
+            <div className="flex flex-col items-center justify-center bg-brand px-4 py-3 text-brand-on" role="timer" aria-label={countdown.started ? "El partido ya empezó" : `Empieza en ${countdown.label}`}>
+              {countdown.started
+                ? <span className="text-heading font-extrabold">Ya empezó</span>
+                : <>
+                    <span className="text-label font-bold uppercase">Empieza en</span>
+                    <span className="whitespace-nowrap text-3xl font-extrabold tabular-nums">{countdown.label}</span>
+                  </>}
+            </div>
+          )}
+          <div className="space-y-3 p-4">
+            <div>{stateChip}</div>
+            <h1 className="text-heading font-extrabold uppercase text-night-text">{match.title}</h1>
           </div>
         </section>
 
-        {/* Pase digital */}
-        <section className={cn(surfaceClass(), "relative flex flex-col overflow-hidden")} aria-label="Pase digital del partido">
-          <div className="h-2 w-full bg-gradient-to-r from-pitch via-aqua to-pitch" aria-hidden />
-          <div className="flex flex-col items-center p-5 text-center">
-            <div className="mb-4 flex w-full items-center justify-between gap-2">
-              <span className="rounded-xs bg-night-high px-3 py-1 text-caption font-bold uppercase text-pitch">
-                {waitlist ? "Pase en espera" : `Pase #${number}`}
-              </span>
+        {guestsPending && guestsBlock}
+
+        {/* 2. La entrada: lo unico que hay que mostrar el dia del partido */}
+        <section className={cn(surfaceClass(), "flex flex-col items-center gap-3 p-5 text-center")} aria-label="Tu entrada">
+          {cancelled || finished || waitlist ? (
+            <div className={cn(surfaceClass("inset"), "flex w-full flex-col items-center justify-center gap-2 px-4 py-8")}>
+              <span className={cn("flex size-14 items-center justify-center rounded-full", toneClass)} aria-hidden>{status.icon}</span>
+              <p className="text-body font-bold text-night-text">{status.title}</p>
+              <p className="max-w-xs text-label text-night-muted">{status.copy}</p>
+              {waitlist && <p className="text-label font-bold text-night-text">Puesto {Math.max(1, confirmedPlayers.length)} en la fila</p>}
             </div>
+          ) : (
+            <>
+              <h2 className="text-subheading font-bold text-night-text">Tu entrada</h2>
+              <PassQr value={passValue} />
+              <p className="text-body font-bold text-night-text">{me.name}</p>
+              <p className="text-label text-night-muted">
+                {people === 1 ? "Entra 1 persona" : `Entran ${people} personas (tú + ${people - 1})`} · Entrada #{number}
+              </p>
+              <p className="max-w-xs text-label text-night-muted">Muestra este código en la entrada de {match.venue.name} para recibir tu chaleco.</p>
+            </>
+          )}
+        </section>
 
-            {cancelled || finished || waitlist ? (
-              <div className={cn(surfaceClass("inset"), "my-2 flex w-full flex-col items-center justify-center gap-2 px-4 py-8")}>
-                <span className={cn("flex size-14 items-center justify-center rounded-full", toneClass)} aria-hidden>{status.icon}</span>
-                <p className="text-body font-bold text-night-text">{status.title}</p>
-                <p className="max-w-xs text-caption text-night-muted">{status.copy}</p>
-                {waitlist && <p className="text-label font-bold text-orchid">Puesto {Math.max(1, confirmedPlayers.length)} en la fila</p>}
-              </div>
-            ) : (
-              <>
-                <PassQr value={passValue} />
-                <p className="mt-2 text-caption font-bold uppercase text-night-muted">Muestra al portero al ingresar</p>
-                <p className="mt-1 max-w-xs text-caption text-night-muted">
-                  Presenta este QR en recepción o con el canchero de {match.venue.name} para reclamar tu chaleco.
-                </p>
-              </>
-            )}
-          </div>
-
-          <div className="relative flex items-center justify-between px-2 py-1" aria-hidden>
-            <div className="-ml-5 size-6 rounded-full bg-night" />
-            <div className="mx-2 flex-1 border-b-2 border-dashed border-night-highest" />
-            <div className="-mr-5 size-6 rounded-full bg-night" />
-          </div>
-
-          <div className="space-y-3 p-5">
+        {/* 3. Cuando y donde */}
+        <section className={cn(surfaceClass(), "space-y-4 p-4")} aria-label="Cuándo y dónde">
+          <div className="flex items-start gap-3">
+            <CalendarDays className="size-icon-lg shrink-0 text-night-muted" aria-hidden />
             <div>
-              <TicketBox label={isOrganizer ? "Organizador" : "Jugador"}>
-                <div className="mt-1 flex items-center gap-2">
-                  <span className="truncate text-body font-bold text-night-text">{me.name}</span>
-                  {seat > 0 && <span className="shrink-0 rounded-xs bg-pitch px-2 py-0.5 text-caption font-bold text-pitch-on">#{seat}</span>}
-                </div>
-                {/* Un jugador anotado no necesita etiqueta: solo se avisa cuando el estado es distinto. */}
-                {(isOrganizer || !confirmed) && <span className="block text-caption text-pitch">{isOrganizer ? "Organiza la pichanga" : "Suplente"}</span>}
-              </TicketBox>
+              <p className="text-body font-bold text-night-text">{dayLabel(match.startsAt)} · {timeRange12(match.startsAt, match.durationMinutes)}</p>
+              <p className="text-label text-night-muted">{match.durationMinutes} minutos de juego</p>
             </div>
-
-            {!!minePlayer && minePlayer.guests > 0 && (
-              <GuestNamesEditor count={minePlayer.guests} saved={minePlayer.guestNames} saving={saveNames.isPending} onSave={(names) => saveNames.mutate(names)} />
-            )}
-
-            <TicketBox className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-start gap-3">
-                <span className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-full bg-night-container text-aqua" aria-hidden>
-                  <MapPin className="size-icon-lg" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-label font-bold text-night-text">{match.venue.name}</p>
-                  <p className="truncate text-caption text-night-muted">
-                    {match.venue.address ?? match.venue.district}{match.venue.address ? ` (${match.venue.district})` : ""}
-                  </p>
-                </div>
-              </div>
-              <a
-                href={mapsUrl(match.venue)}
-                target="_blank"
-                rel="noreferrer"
-                className="flex shrink-0 items-center gap-1 rounded-sm bg-white px-3 py-2 text-caption font-bold text-aqua transition-transform duration-fast active:scale-95 hover:bg-night-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch"
-              >
-                <Navigation className="size-icon-sm" aria-hidden />
-                GPS
-              </a>
-            </TicketBox>
+          </div>
+          <div className="flex items-start gap-3">
+            <MapPin className="size-icon-lg shrink-0 text-night-muted" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="text-body font-bold text-night-text">{match.venue.name}</p>
+              <p className="text-label text-night-muted">{match.venue.address ?? match.venue.district}{match.venue.address ? ` (${match.venue.district})` : ""}</p>
+            </div>
+            <a
+              href={mapsUrl(match.venue)}
+              target="_blank"
+              rel="noreferrer"
+              className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-pitch px-4 text-label font-bold text-pitch-on transition-colors duration-fast hover:bg-pitch-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch"
+            >
+              <Navigation className="size-icon-sm" aria-hidden />
+              Cómo llegar
+            </a>
           </div>
         </section>
 
-        {/* Acciones rapidas */}
+        {!guestsPending && guestsBlock}
+
+        {/* 4. Acciones */}
         <section className="grid grid-cols-3 gap-2" aria-label="Acciones del partido">
           <NightTile icon={<CalendarPlus className="size-icon-lg" />} label="Calendario" href={googleCalendarUrl(match)} />
-          <NightTile icon={<Share2 className="size-icon-lg" />} label="Invitar pata" onClick={share} />
+          <NightTile icon={<Share2 className="size-icon-lg" />} label="Invitar" onClick={share} />
           <NightTile icon={<ShieldCheck className="size-icon-lg" />} label="Reglamento" onClick={() => setRulesOpen(true)} />
         </section>
       </div>

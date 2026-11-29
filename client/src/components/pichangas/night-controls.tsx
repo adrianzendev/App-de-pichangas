@@ -23,7 +23,7 @@ export const NightInput = forwardRef<HTMLInputElement, NightInputProps>(function
       ref={ref}
       aria-invalid={invalid || props["aria-invalid"] || undefined}
       className={cn(
-        "h-field w-full border border-night-highest bg-night-lowest px-4 text-base text-night-text placeholder:text-night-muted",
+        "h-field w-full border-0 bg-night-high px-4 text-base text-night-text placeholder:text-night-muted",
         RING,
         shape === "pill" ? "rounded-full" : "rounded-control",
         invalid && "ring-2 ring-crimson",
@@ -47,11 +47,12 @@ const ICON_TONE = {
   /** Un escalon mas fuerte (selector de cupos). */
   soft: "bg-night-highest text-night-text hover:bg-night-high disabled:hover:bg-night-highest",
   /** Accion principal (enviar). */
-  pitch: "bg-pitch text-pitch-on hover:bg-pitch-strong",
+  pitch: "bg-brand text-brand-on hover:bg-brand-strong",
   /** Sin fondo (avatar de la cabecera). */
   ghost: "hover:bg-night-container",
 } as const;
-const ICON_SIZE = { sm: "size-8", md: "size-10" } as const;
+// `sm` se ve de 32px pero su zona tactil mide 48px (before:-inset-2): sin cambiar el diseno.
+const ICON_SIZE = { sm: "size-8 before:absolute before:-inset-2", md: "size-10" } as const;
 
 export interface NightIconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tone?: keyof typeof ICON_TONE;
@@ -66,7 +67,7 @@ export const NightIconButton = forwardRef<HTMLButtonElement, NightIconButtonProp
     <button
       ref={ref}
       type={type}
-      className={cn("inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-fast disabled:opacity-40", RING, ICON_TONE[tone], ICON_SIZE[size], className)}
+      className={cn("relative inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-fast disabled:opacity-40", RING, ICON_TONE[tone], ICON_SIZE[size], className)}
       {...props}
     />
   );
@@ -101,7 +102,7 @@ export interface NightTab<T extends string> { id: T; label: string; count?: numb
 /** Pestanas en segmentos ("Proximas" / "Pasadas"): la activa lleva el relleno de acento. */
 export function NightTabs<T extends string>({ tabs, value, onChange, ariaLabel }: { tabs: readonly NightTab<T>[]; value: T; onChange: (id: T) => void; ariaLabel: string }) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="grid grid-cols-2 rounded-md bg-night-container p-1">
+    <div role="tablist" aria-label={ariaLabel} className="grid grid-cols-2 rounded-full bg-night-high p-1">
       {tabs.map((t) => {
         const on = value === t.id;
         return (
@@ -112,7 +113,7 @@ export function NightTabs<T extends string>({ tabs, value, onChange, ariaLabel }
             aria-selected={on}
             onClick={() => onChange(t.id)}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-sm px-3 py-2 text-label font-bold transition-colors duration-fast",
+              "flex items-center justify-center gap-2 rounded-full px-3 py-2 text-label font-bold transition-colors duration-fast",
               RING,
               on ? "bg-pitch-strong text-pitch-on shadow-night-card" : "text-night-muted hover:text-night-text",
             )}
@@ -146,11 +147,11 @@ export function NightNavButton({ variant, active, icon: Icon, label, children, c
           "flex h-12 items-center gap-3 rounded-full px-3 text-body font-medium text-night-text transition-colors duration-fast hover:bg-night-container",
           RING,
           variant === "side" ? "whitespace-nowrap" : "w-full text-left",
-          active && (variant === "profile" ? "bg-night-container font-bold" : "font-bold"),
+          active && "bg-night-high font-bold",
         );
   return (
     <button type="button" aria-current={active ? "page" : undefined} className={cn(base, className)} {...props}>
-      {Icon && <Icon className={cn("size-6", variant === "side" && active && "text-pitch")} aria-hidden />}
+      {Icon && <Icon className={"size-6"} aria-hidden />}
       {label && (variant === "bottom" ? <span>{label}</span> : label)}
       {children}
     </button>
@@ -190,7 +191,7 @@ export function NightListRow({ active, icon, title, subtitle, meta, metaBottom, 
 
 export function NightTile({ icon, label, onClick, href }: { icon: ReactNode; label: string; onClick?: () => void; href?: string }) {
   const className =
-    "group flex flex-col items-center justify-center gap-2 rounded-md bg-night-container p-3 text-label font-bold text-night-text transition-transform duration-fast active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch";
+    "group flex flex-col items-center justify-center gap-2 rounded-lg bg-night-container p-3 text-label font-bold text-night-text transition-transform duration-fast active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch";
   const content = (
     <>
       <span className="flex size-10 items-center justify-center rounded-full bg-night-high text-pitch transition-colors duration-fast group-hover:bg-night-highest" aria-hidden>{icon}</span>

@@ -1,30 +1,8 @@
-import { Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { NightBadge } from "@/components/pichangas/night-ui";
 import { HoldCountdown } from "@/components/pichangas/hold-countdown";
 import { PlayerRow } from "@/components/pichangas/player-row";
 import { cn } from "@/lib/utils";
 import type { MatchPlayer } from "@/lib/pichangas";
-
-/**
- * El boton de un cupo que se esta separando ("Separar ahora" / "✓ Separado"). UNO solo para los cupos libres y para los mios
- * ya reservados: asi los cupos que voy a pagar se ven identicos. `readOnly` = ya esta separado y no se cambia aqui.
- */
-function SeatButton({ picked, readOnly, disabled, onClick }: { picked: boolean; readOnly?: boolean; disabled?: boolean; onClick?: () => void }) {
-  return (
-    <Button
-      variant="pitch-outline"
-      size="compact"
-      aria-pressed={picked}
-      className={cn("shrink-0", readOnly && "pointer-events-none")}
-      tabIndex={readOnly ? -1 : undefined}
-      disabled={disabled}
-      onClick={(e) => { e.stopPropagation(); onClick?.(); }}
-    >
-      {picked ? <><Check className="size-icon-md" aria-hidden /> Separado</> : "Separar ahora"}
-    </Button>
-  );
-}
 
 export interface SquadListProps {
   /** Jugadores confirmados, sin el organizador (tiene su propia ficha). */
@@ -40,7 +18,7 @@ export interface SquadListProps {
   currentUserId?: string;
   /** Partido cancelado o terminado: no se muestran cupos libres. */
   cancelled?: boolean;
-  /** Puede tomar cupos (no anotado, o anotado sin pagar): cada cupo libre se puede marcar con "Separar ahora". */
+  /** Puede tomar cupos (no anotado, o anotado sin pagar): cada cupo libre se marca tocando la fila. */
   canJoin?: boolean;
   /** Indices (0 = primer cupo libre) de los cupos libres marcados; se pueden marcar varios. */
   selected?: number[];
@@ -73,7 +51,8 @@ export function SquadList({
           const mine = !!mineHeld && p.userId === currentUserId;
           // Estado de pago de la fila (y de sus acompañantes: pagan juntos): Pagado, o Reservado con la cuenta regresiva del plazo.
           const payBadge = p.paid
-            ? <NightBadge tone="pitch" size="sm">Pagado</NightBadge>
+            ? <NightBadge tone="brand" size="sm">Pagado</NightBadge>
+            : p.receiptStatus === "pending" ? <NightBadge tone="muted" size="sm">En verificación</NightBadge>
             : p.holdExpiresAt ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
           return [
             <PlayerRow
@@ -85,15 +64,13 @@ export function SquadList({
               index={rowIndex(i)}
               highlight={mine}
               selected={mine}
-              action={mine
-                ? <SeatButton picked readOnly />
-                : payBadge}
+              action={mine ? undefined : payBadge}
             />,
             // Cada acompañante ocupa un cupo propio: sin su fila la numeracion saltaria (3 -> 9) y parecerian jugadores perdidos.
             ...Array.from({ length: p.guests }, (_, g) => (
               <PlayerRow
                 key={`${p.userId}-guest-${g}`}
-                name={p.guestNames?.[g]?.trim() || `Acompañante de ${p.name.split(" ")[0]}`}
+                name={p.guestNames?.[g]?.trim() || "Invitado"}
                 placeholder
                 guest
                 muted
@@ -101,12 +78,12 @@ export function SquadList({
                 selected={mine}
                 number={seatOf[i] + g + 1}
                 index={rowIndex(i) + g + 1}
-                action={mine ? <SeatButton picked readOnly /> : payBadge}
+                action={mine ? undefined : payBadge}
               />
             )),
           ];
         })}
-        {/* Todos los cupos libres son iguales: si puedes tomar cupos, cada uno se marca con "Separar ahora" (varios a la vez). */}
+        {/* Todos los cupos libres son iguales: si puedes tomar cupos, cada uno se marca tocando la fila (varios a la vez). */}
         {Array.from({ length: freeCount }, (_, i) => {
           const showJoin = !!canJoin;
           const picked = selected.includes(i);
@@ -116,14 +93,14 @@ export function SquadList({
               key={`free-${i}`}
               number={nextSeat + i}
               index={nextSeat - 1 + i}
-              name="Lugar libre"
+              name={picked ? "Reservar" : "Cupo libre"}
               placeholder
               highlight={showJoin}
               onSelect={showJoin && !busy && !blocked ? () => onToggle?.(i) : undefined}
               className={blocked ? "opacity-60" : undefined}
               title={blocked ? "Máximo de cupos por persona" : undefined}
               selected={picked}
-              action={showJoin ? <SeatButton picked={picked} disabled={busy || blocked} onClick={() => onToggle?.(i)} /> : undefined}
+              // Sin boton ni etiqueta: la fila entera es el control (role=button, aria-pressed, Enter/Espacio). Al marcarla, su texto pasa a "Reservar".
             />
           );
         })}

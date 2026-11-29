@@ -30,6 +30,18 @@ export interface PlayerRowProps {
   title?: string;
 }
 
+/** Avatar de un invitado sin foto: silueta gris sobre fondo claro, como el de "sin foto de perfil" de las redes sociales. */
+function GuestAvatar() {
+  return (
+    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-night-highest" aria-hidden>
+      <svg viewBox="0 0 32 32" className="h-full w-full text-night-outline" fill="currentColor">
+        <circle cx="16" cy="12.5" r="5.5" />
+        <path d="M5 32c0-6.6 4.9-11 11-11s11 4.4 11 11z" />
+      </svg>
+    </span>
+  );
+}
+
 // Fila de jugador de la plantilla. La usan el detalle (confirmados, suplentes y el cupo libre) para que todas
 // las filas midan y se lean igual.
 export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, muted, guest, action, index = 0, onSelect, selected, className, title }: PlayerRowProps) {
@@ -53,7 +65,7 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
     >
       {/* El cupo libre no lleva numero, pero reserva el ancho para alinear con las demas filas. */}
       <span className="w-4 shrink-0 text-right text-caption font-bold text-night-muted tabular-nums">{number ?? ""}</span>
-      {guest && <img src="/brand/invitado.webp" alt="" width={32} height={32} className="size-8 shrink-0 object-contain" loading="lazy" decoding="async" />}
+      {guest && <GuestAvatar />}
       {!placeholder && !guest && <UserAvatar name={name} avatar={avatar} size="sm" />}
       <span className={cn("min-w-0 flex-1 truncate text-body", highlight ? "font-bold text-pitch" : muted ? "text-night-muted" : "text-night-text")}>
         {isMe ? `${name} (tú)` : name}

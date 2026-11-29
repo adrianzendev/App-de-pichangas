@@ -395,8 +395,8 @@ export default function TutorWorkSection() {
                 <Skeleton className="h-5 w-3/4 mb-2" />
                 <Skeleton className="h-4 w-full mb-4" />
                 <div className="flex gap-2">
-                  <Skeleton className="h-9 flex-1 rounded-xl" />
-                  <Skeleton className="h-9 flex-1 rounded-xl" />
+                  <Skeleton className="h-9 flex-1 rounded-lg" />
+                  <Skeleton className="h-9 flex-1 rounded-lg" />
                 </div>
               </Card>
               <Card className="p-card-pad">
@@ -404,8 +404,8 @@ export default function TutorWorkSection() {
                 <Skeleton className="h-5 w-2/3 mb-2" />
                 <Skeleton className="h-4 w-full mb-4" />
                 <div className="flex gap-2">
-                  <Skeleton className="h-9 flex-1 rounded-xl" />
-                  <Skeleton className="h-9 flex-1 rounded-xl" />
+                  <Skeleton className="h-9 flex-1 rounded-lg" />
+                  <Skeleton className="h-9 flex-1 rounded-lg" />
                 </div>
               </Card>
             </div>

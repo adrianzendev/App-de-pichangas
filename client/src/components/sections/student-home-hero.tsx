@@ -26,7 +26,7 @@ export function StudentHomeHero({ firstName, onPublish, onService }: StudentHome
     <div data-testid="home-greeting" className="mb-6 flex flex-col gap-card-gap">
       <div>
         <h1 className="text-heading font-bold text-gray-900">{`Hola${firstName ? `, ${firstName}` : ""}`}</h1>
-        <p className="text-body text-gray-700">Bienvenido a Mil Tareas</p>
+        <p className="text-body text-gray-700">Bienvenido a Pelota Amarilla</p>
       </div>
       <div className="flex flex-col gap-3">
         <button

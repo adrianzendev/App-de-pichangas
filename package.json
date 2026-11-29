@@ -12,7 +12,7 @@
     "start": "cross-env NODE_ENV=production node --env-file-if-exists=.env dist/index.js",
     "check": "tsc",
     "assets:prepare": "node scripts/prepare-assets.mjs",
-    "check:tokens": "node scripts/check-tokens.mjs && node scripts/check-css-literals.mjs && node scripts/check-button-sizes.mjs && node scripts/check-field-rules.mjs && node scripts/check-catch-logging.mjs",
+    "check:tokens": "node scripts/check-tokens.mjs && node scripts/check-css-literals.mjs && node scripts/check-button-sizes.mjs && node scripts/check-field-rules.mjs && node scripts/check-catch-logging.mjs && node scripts/check-radius.mjs",
     "prepare": "node scripts/setup-hooks.mjs",
     "db:push": "drizzle-kit push",
     "test:unit": "tsx --test tests/contact-filter.test.ts",
@@ -127,6 +127,7 @@
     "zod-validation-error": "^3.4.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@capacitor/assets": "^3.0.5",
     "@playwright/test": "^1.63.0",
     "@replit/vite-plugin-cartographer": "^0.4.4",

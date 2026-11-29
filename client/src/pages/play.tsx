@@ -12,7 +12,7 @@ import { MatchDetailView } from "@/components/pichangas/match-detail";
 import { MatchCheckoutView } from "@/components/pichangas/match-checkout";
 import { ChatsView } from "@/components/pichangas/chats-view";
 import { MatchPassView } from "@/components/pichangas/match-pass";
-import { CitySelect, NightEmpty, NightMenu, PitchButton, QuickPill, WelcomeBanner } from "@/components/pichangas/night-ui";
+import { CitySelect, NightEmpty, NightMenu, PitchButton, QuickPill } from "@/components/pichangas/night-ui";
 import { NightBackLink, NightIconButton, NightInput, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
 import { PlayerShell } from "@/components/pichangas/player-shell";
 import { HostMatchPage } from "@/components/pichangas/host-match-page";
@@ -23,6 +23,8 @@ import { ProfileForm } from "@/components/pichangas/profile-form";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { MQ } from "@/lib/breakpoints";
 import { logout } from "@/lib/logout";
+import { markMatchSeen } from "@/lib/seen-matches";
+import { backTarget, rememberListRoute } from "@/lib/nav-origin";
 import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES, PLAY_PATTERNS, PLAY_RESERVED, PLAY_ROUTES, ROUTES, matchIdFromParam } from "@/lib/routes";
 import {
@@ -57,7 +59,7 @@ function FilterGroup({ label, children }: { label: string; children: ReactNode }
 function CardsSkeleton() {
   return (
     <div className="space-y-3" aria-busy="true">
-      {[0, 1].map((i) => <Skeleton key={i} className="h-72 w-full rounded-md bg-night-container" />)}
+      {[0, 1].map((i) => <Skeleton key={i} className="h-72 w-full rounded-lg bg-night-container" />)}
     </div>
   );
 }
@@ -66,15 +68,43 @@ function CardsSkeleton() {
 
 type DayFilter = "today" | "tomorrow";
 
+// Los filtros viajan en la URL (?distrito=Miraflores&dia=hoy&q=...): una busqueda se puede compartir y sobrevive a recargar.
+const URL_KEYS = { district: "distrito", format: "formato", level: "nivel", gender: "genero" } as const;
+const DAY_PARAM: Record<DayFilter, string> = { today: "hoy", tomorrow: "manana" };
+
+function readUrl() {
+  const q = new URLSearchParams(typeof location === "undefined" ? "" : location.search);
+  const filters: Partial<MatchFilters> = {};
+  for (const [key, param] of Object.entries(URL_KEYS)) { const v = q.get(param); if (v) (filters as Record<string, string>)[key] = v; }
+  const city = q.get("ciudad");
+  if (city) filters.city = city;
+  const dayParam = q.get("dia");
+  const day = (Object.keys(DAY_PARAM) as DayFilter[]).find((d) => DAY_PARAM[d] === dayParam);
+  return { filters, query: q.get("q") ?? "", day };
+}
+
 function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; userId: string; isDesktop: boolean }) {
   const [, setLocation] = useLocation();
-  const [filters, setFilters] = useState<MatchFilters>(savedFilters);
-  const [query, setQuery] = useState("");
+  const [fromUrl] = useState(readUrl);
+  const [filters, setFilters] = useState<MatchFilters>({ ...savedFilters, ...fromUrl.filters });
+  const [query, setQuery] = useState(fromUrl.query);
   const [sort, setSort] = useState<MatchSort>("time");
-  const [day, setDay] = useState<DayFilter | undefined>();
+  const [day, setDay] = useState<DayFilter | undefined>(fromUrl.day);
   const [advanced, setAdvanced] = useState(false);
   const update = (f: MatchFilters) => { savedFilters = f; setFilters(f); };
   const toggle = (key: keyof MatchFilters, value: string) => update({ ...filters, [key]: filters[key] === value ? undefined : value });
+
+  // Refleja los filtros en la URL sin crear entradas de historial (replaceState) y conserva la ruta actual.
+  useEffect(() => {
+    const q = new URLSearchParams();
+    if (filters.city && filters.city !== "Lima") q.set("ciudad", filters.city);
+    for (const [key, param] of Object.entries(URL_KEYS)) { const v = (filters as Record<string, string | undefined>)[key]; if (v) q.set(param, v); }
+    if (day) q.set("dia", DAY_PARAM[day]);
+    if (query.trim()) q.set("q", query.trim());
+    const qs = q.toString();
+    const next = location.pathname + (qs ? `?${qs}` : "") + location.hash;
+    if (next !== location.pathname + location.search + location.hash) history.replaceState(history.state, "", next);
+  }, [filters, day, query]);
 
   const { data: venues = [] } = useVenues();
   const off = useDisabledFilters();
@@ -105,8 +135,14 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
   const changeCity = (next: string) => { saveCity(next); setQuery(""); setDay(undefined); update({ city: next }); };
   // Primero se paga, luego esta el ticket: "Ver mi cupo" abre el pase solo si ya pagaste; si no, el detalle (ahi se paga o se sale de suplentes).
   const open = (id: string) => {
+    markMatchSeen(id);
     const m = (matches ?? []).find((x) => x.id === id) ?? id;
     setLocation(mineById.get(id) === "confirmed" && paidById.get(id) ? PLAY_ROUTES.pass(m) : PLAY_ROUTES.match(m));
+  };
+
+  const openDetail = (id: string) => {
+    markMatchSeen(id);
+    setLocation(PLAY_ROUTES.match((matches ?? []).find((x) => x.id === id) ?? id));
   };
 
   const dayText = day === "today" ? "Hoy" : day === "tomorrow" ? "Mañana" : undefined;
@@ -181,13 +217,15 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
         )}
       </div>
 
-      <WelcomeBanner headingLevel={isDesktop ? "h2" : "h1"} />
+      {/* En movil el titulo de la pagina (antes dentro del banner de bienvenida) queda solo para lectores de pantalla. */}
+      {!isDesktop && <h1 className="sr-only">Pichangas</h1>}
 
       <section aria-label="Pichangas disponibles" className="flex flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <h2 className="text-body font-extrabold uppercase text-night-text">Pichangas disponibles</h2>
-            <span className="shrink-0 whitespace-nowrap rounded-sm bg-pitch/10 px-2 py-0.5 text-caption font-bold text-pitch">{visible.length} {visible.length === 1 ? "activa" : "activas"}</span>
+            {/* role=status: un lector de pantalla anuncia el nuevo conteo al cambiar un filtro, sin mover el foco. */}
+            <span role="status" className="shrink-0 whitespace-nowrap rounded-sm bg-pitch/10 px-2 py-0.5 text-caption font-bold text-pitch">{visible.length} {visible.length === 1 ? "activa" : "activas"}<span className="sr-only"> {visible.length === 1 ? "pichanga encontrada" : "pichangas encontradas"}</span></span>
           </div>
           <NightMenu value={sort} options={SORT_OPTIONS} onSelect={setSort} ariaLabel="Ordenar partidos" trigger={<>Ordenar<ArrowUpDown className="size-icon-md" aria-hidden /></>} />
         </div>
@@ -211,10 +249,10 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
             action={hasFilters ? <PitchButton onClick={clearAll}>Quitar filtros</PitchButton> : undefined}
           />
         ) : (
-          <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2" aria-label="Partidos disponibles">
+          <ul className="grid grid-cols-1 gap-3" aria-label="Partidos disponibles">
             {visible.map((m) => (
               <li key={m.id}>
-                <MatchCard match={m} paid={paidById.get(m.id)} selected={!!selectedId && m.id.startsWith(selectedId)} onOpen={open} />
+                <MatchCard row match={m} paid={paidById.get(m.id)} selected={!!selectedId && m.id.startsWith(selectedId)} onOpen={open} onDetail={openDetail} />
               </li>
             ))}
           </ul>
@@ -282,12 +320,14 @@ function MineView() {
           action={tab === "upcoming" ? <PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton> : undefined}
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3">
           {list.map((m) => (
             <li key={m.id}>
               <MatchCard
+                row
                 match={m}
                 paid={m.playerPaid}
+                onDetail={() => setLocation(PLAY_ROUTES.match(m))}
                 onOpen={() => setLocation(m.playerStatus === "confirmed" && m.playerPaid ? PLAY_ROUTES.pass(m) : PLAY_ROUTES.match(m))}
               />
             </li>
@@ -326,7 +366,7 @@ function MatchPage({ matchId, userId }: { matchId: string; userId: string }) {
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
       <header className="sticky top-0 z-sticky flex h-16 items-center gap-2 bg-night/90 px-page-h shadow-night-bar">
-        <NightIconButton aria-label="Volver" onClick={() => (window.history.length > 1 ? window.history.back() : setLocation(PLAY_ROUTES.feed))}>
+        <NightIconButton aria-label="Volver" onClick={() => setLocation(backTarget())}>
           <ArrowLeft className="size-icon-lg" aria-hidden />
         </NightIconButton>
         <p className="text-body font-bold uppercase text-night-text">Detalle del partido</p>
@@ -380,6 +420,9 @@ export default function PlayPage() {
   const [, payParams] = useRoute<{ id: string }>(PLAY_PATTERNS.pay);
   const [, chatParams] = useRoute<{ id: string }>(PLAY_PATTERNS.chat);
   const { data: user, isLoading } = useQuery<CurrentUser | null>({ queryKey: ["/api/user/current"] });
+
+  // Recuerda la ultima pantalla de lista para que "Volver" del detalle regrese ahi.
+  useEffect(() => { rememberListRoute(location); }, [location]);
 
   useEffect(() => {
     if (isLoading) return;

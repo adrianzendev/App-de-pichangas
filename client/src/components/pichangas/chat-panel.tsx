@@ -83,7 +83,7 @@ export function ChatPanel({
                     <span className="text-caption font-bold text-pitch">Tú</span>
                   </div>
                   <p className={cn(
-                    "whitespace-pre-wrap break-words rounded-md rounded-tr-xs bg-pitch px-3 py-2 text-body text-pitch-on",
+                    "whitespace-pre-wrap break-words rounded-lg rounded-tr-xs bg-pitch px-3 py-2 text-body text-pitch-on",
                     message.pending && "opacity-70",
                   )}>
                     {message.body}
@@ -101,7 +101,7 @@ export function ChatPanel({
                     )}
                     <span className="text-caption text-night-muted">{time12Label(message.createdAt)}</span>
                   </div>
-                  <p className="whitespace-pre-wrap break-words rounded-md rounded-tl-xs bg-night-high px-3 py-2 text-body text-night-text">
+                  <p className="whitespace-pre-wrap break-words rounded-lg rounded-tl-xs bg-night-high px-3 py-2 text-body text-night-text">
                     {message.body}
                   </p>
                 </div>

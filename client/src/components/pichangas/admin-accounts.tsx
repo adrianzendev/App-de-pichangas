@@ -1,0 +1,144 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { BankAccount } from "@shared/schema";
+import {
+  AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminSub,
+  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr,
+} from "@/components/pichangas/admin-ui";
+import { toast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { BANK_ACCOUNT_TYPES } from "@/lib/options";
+
+// Cuentas donde los jugadores transfieren el pago manual (se muestran en "Transfiere" al pagar). Usa los mismos endpoints
+// /api/bank-accounts que ya existian (solo administrador). Aqui solo se manejan cuentas de Perú.
+
+const TYPE_OPTIONS = BANK_ACCOUNT_TYPES.map((o) => ({ value: o.value, label: o.label }));
+const TYPE_LABEL = Object.fromEntries(TYPE_OPTIONS.map((o) => [o.value, o.label]));
+const errorText = (e: unknown) => (e instanceof Error ? e.message : undefined);
+
+interface AccountState { bankName: string; accountHolder: string; accountNumber: string; accountType: string }
+const EMPTY: AccountState = { bankName: "", accountHolder: "", accountNumber: "", accountType: "billetera" };
+
+function AccountForm({ open, account, saving, onClose, onSubmit }: {
+  open: boolean; account: BankAccount | null; saving: boolean; onClose: () => void; onSubmit: (d: AccountState) => void;
+}) {
+  const [f, setF] = useState<AccountState>(EMPTY);
+  const [tried, setTried] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setTried(false);
+    setF(account ? { bankName: account.bankName, accountHolder: account.accountHolder, accountNumber: account.accountNumber, accountType: account.accountType } : EMPTY);
+  }, [open, account]);
+  const set = <K extends keyof AccountState>(k: K, v: string) => setF((s) => ({ ...s, [k]: v }));
+  const bad = { bankName: f.bankName.trim().length < 2, accountHolder: f.accountHolder.trim().length < 3, accountNumber: f.accountNumber.trim().length < 6 };
+  const submit = () => {
+    setTried(true);
+    if (Object.values(bad).some(Boolean)) return;
+    onSubmit({ bankName: f.bankName.trim(), accountHolder: f.accountHolder.trim(), accountNumber: f.accountNumber.trim(), accountType: f.accountType });
+  };
+  return (
+    <AdminFormDialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      title={account ? "Editar cuenta" : "Nueva cuenta de pago"}
+      testId="admin-account-form"
+      onCancel={onClose}
+      onSubmit={submit}
+      submitLabel={saving ? "Guardando…" : account ? "Guardar cambios" : "Crear cuenta"}
+      submitDisabled={saving}
+    >
+      <AdminField label="Banco o billetera" htmlFor="acc-bank" error={tried && bad.bankName && "Escribe el nombre (por ejemplo Yape, Plin, BCP)."}>
+        <AdminInput id="acc-bank" value={f.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder="Yape" />
+      </AdminField>
+      <AdminField label="Titular" htmlFor="acc-holder" error={tried && bad.accountHolder && "Escribe el nombre del titular."}>
+        <AdminInput id="acc-holder" value={f.accountHolder} onChange={(e) => set("accountHolder", e.target.value)} />
+      </AdminField>
+      <AdminField label="Número de cuenta o celular" htmlFor="acc-number" error={tried && bad.accountNumber && "Escribe el número completo."}>
+        <AdminInput id="acc-number" inputMode="numeric" value={f.accountNumber} onChange={(e) => set("accountNumber", e.target.value)} />
+      </AdminField>
+      <AdminField label="Tipo" htmlFor="acc-type">
+        <AdminSelect id="acc-type" options={TYPE_OPTIONS} value={f.accountType} onChange={(e) => set("accountType", e.target.value)} />
+      </AdminField>
+    </AdminFormDialog>
+  );
+}
+
+/** Cuentas de pago de Perú: crear, editar, activar/desactivar y eliminar. */
+export function AdminAccountsView() {
+  const qc = useQueryClient();
+  const { data = [], isLoading, isError, refetch } = useQuery<BankAccount[]>({ queryKey: ["/api/bank-accounts"] });
+  const accounts = data.filter((a) => a.countryCode === "PE");
+  const [form, setForm] = useState<BankAccount | null | undefined>(undefined); // undefined = cerrado, null = nueva
+  const [toDelete, setToDelete] = useState<BankAccount | null>(null);
+
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["/api/bank-accounts"] });
+    qc.invalidateQueries({ queryKey: ["/api/pichangas/payment-accounts"] });
+  };
+  const save = useMutation({
+    mutationFn: async (v: { id?: string; data: AccountState }) => (
+      v.id
+        ? apiRequest("PATCH", `/api/bank-accounts/${v.id}`, v.data)
+        : apiRequest("POST", "/api/bank-accounts", { ...v.data, countryCode: "PE", currency: "PEN" })
+    ).then((r) => r.json()),
+    onSuccess: refresh,
+  });
+  const toggle = useMutation({
+    mutationFn: async (a: BankAccount) => (await apiRequest("PATCH", `/api/bank-accounts/${a.id}`, { isActive: !a.isActive })).json(),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: async (id: string) => (await apiRequest("DELETE", `/api/bank-accounts/${id}`)).json(),
+    onSuccess: refresh,
+  });
+
+  const onSubmit = (d: AccountState) =>
+    save.mutate({ id: form?.id, data: d }, {
+      onSuccess: () => { toast({ title: form ? "Cuenta actualizada" : "Cuenta creada", description: d.bankName, variant: "success" }); setForm(undefined); },
+      onError: (e) => toast({ variant: "destructive", title: "No pudimos guardar la cuenta", description: errorText(e) }),
+    });
+
+  return (
+    <div className="flex flex-1 flex-col space-y-section-gap">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-label text-night-muted">Las cuentas activas aparecen en «Transfiere» cuando un jugador paga con la forma Manual.</p>
+        <AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-account-new">Nueva cuenta</AdminButton>
+      </div>
+      <AdminTableState isLoading={isLoading} isError={isError} empty={accounts.length === 0} columns={5} onRetry={() => refetch()}>
+        <AdminTable minWidth={880}>
+          <AdminThead>
+            <tr><AdminTh>Banco o billetera</AdminTh><AdminTh>Titular</AdminTh><AdminTh>Número</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
+          </AdminThead>
+          <AdminTbody>
+            {accounts.map((a) => (
+              <AdminTr key={a.id} data-testid={`admin-account-${a.id}`}>
+                <AdminTd tone="primary">{a.bankName}<AdminSub>{TYPE_LABEL[a.accountType] ?? a.accountType} · {a.currency}</AdminSub></AdminTd>
+                <AdminTd>{a.accountHolder}</AdminTd>
+                <AdminTd tone="primary">{a.accountNumber}</AdminTd>
+                <AdminTd>{a.isActive ? <AdminBadge tone="success">Activa</AdminBadge> : <AdminBadge tone="neutral">Oculta</AdminBadge>}</AdminTd>
+                <AdminActionsTd>
+                  <AdminButton compact onClick={() => setForm(a)}>Editar</AdminButton>
+                  <AdminButton compact disabled={toggle.isPending} onClick={() => toggle.mutate(a, { onError: (e) => toast({ variant: "destructive", title: "No pudimos cambiar el estado", description: errorText(e) }) })}>{a.isActive ? "Ocultar" : "Mostrar"}</AdminButton>
+                  <AdminButton compact tone="danger" onClick={() => setToDelete(a)}>Eliminar</AdminButton>
+                </AdminActionsTd>
+              </AdminTr>
+            ))}
+          </AdminTbody>
+        </AdminTable>
+      </AdminTableState>
+      <AccountForm open={form !== undefined} account={form ?? null} saving={save.isPending} onClose={() => setForm(undefined)} onSubmit={onSubmit} />
+      <AdminConfirm
+        open={!!toDelete}
+        onOpenChange={(o) => !o && setToDelete(null)}
+        title="¿Eliminar esta cuenta?"
+        description={toDelete ? `${toDelete.bankName} · ${toDelete.accountNumber}. Los jugadores dejarán de verla al pagar.` : undefined}
+        confirmLabel="Eliminar cuenta"
+        destructive
+        onConfirm={() => toDelete && remove.mutate(toDelete.id, {
+          onSuccess: () => toast({ title: "Cuenta eliminada", description: toDelete.bankName }),
+          onError: (e) => toast({ variant: "destructive", title: "No pudimos eliminar la cuenta", description: errorText(e) }),
+        })}
+      />
+    </div>
+  );
+}

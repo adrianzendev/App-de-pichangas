@@ -290,7 +290,7 @@ export default function Home() {
         if (currentUser?.userType === "admin") {
           return (
             <div className="flex justify-center items-center min-h-view bg-white">
-              <div className="bg-white p-8 rounded-xl max-w-md w-full mx-4 text-center">
+              <div className="bg-white p-8 rounded-lg max-w-md w-full mx-4 text-center">
                 <h2 className="text-heading font-bold mb-4">Panel de Administración</h2>
                 <p className="text-gray-700 mb-6">Accede al dashboard completo de administración</p>
                 <Button onClick={() => setLocation('/dashboard')} className="w-full">

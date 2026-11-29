@@ -1,7 +1,7 @@
-// Service Worker - MilTareas: push + cache del app shell.
+// Service Worker - Pelota Amarilla: push + cache del app shell.
 // Subir CACHE_NAME al cambiar la estrategia: activate borra las caches anteriores.
 
-const CACHE_NAME = 'miltareas-v4';
+const CACHE_NAME = 'pelotaamarilla-v5';
 const OFFLINE_URL = '/offline.html'; // fallback si no hay shell cacheado
 const SHELL_KEY = '/'; // index.html guardado tras cada navegacion exitosa (fallback offline)
 
@@ -81,7 +81,7 @@ self.addEventListener('push', (event) => {
   console.log('[SW] Push notification received');
   
   let data = {
-    title: 'MilTareas',
+    title: 'Pelota Amarilla',
     body: 'Tienes una nueva notificación',
     icon: '/icon-192.png',
     badge: '/icon-192.png',
@@ -101,7 +101,7 @@ self.addEventListener('push', (event) => {
     body: data.body,
     icon: data.icon || '/icon-192.png',
     badge: data.badge || '/icon-192.png',
-    tag: data.tag || 'miltareas-notification',
+    tag: data.tag || 'pelotaamarilla-notification',
     vibrate: [200, 100, 200],
     renotify: true,
     requireInteraction: data.requireInteraction || false,

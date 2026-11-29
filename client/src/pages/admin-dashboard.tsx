@@ -3120,7 +3120,7 @@ export default function AdminDashboard() {
             <div className="space-y-section-gap flex-1 overflow-y-auto pb-6" data-testid="section-alerts">
               {/* Tab bar */}
               <Tabs value={alertsTab} onValueChange={(v) => setAlertsTab(v as AlertTab)}>
-                <TabsList className="h-auto w-full justify-start gap-1 rounded-xl bg-white p-1">
+                <TabsList className="h-auto w-full justify-start gap-1 rounded-lg bg-white p-1">
                   {ALERT_TABS.map(tab => (
                     <TabsTrigger
                       key={tab.value}
@@ -3367,7 +3367,7 @@ export default function AdminDashboard() {
                     <img 
                       src={getFileUrl(selectedPayment.receiptUrl)}
                       alt="Comprobante"
-                      className="max-w-full max-h-64 mx-auto rounded cursor-pointer"
+                      className="max-w-full max-h-64 mx-auto rounded-lg cursor-pointer"
                       data-testid="img-receipt"
                       onClick={() => window.open(getFileUrl(selectedPayment.receiptUrl), '_blank')}
                       onError={(e) => {
@@ -4510,7 +4510,7 @@ function TaskChatContent({ taskId, studentId }: { taskId: string; studentId: str
     <div className="space-y-2 px-1">
       {Array.from({ length: 5 }).map((_, i) => (
         <div key={i} className={`flex ${i % 2 === 0 ? 'justify-start' : 'justify-end'}`}>
-          <Skeleton className={`h-8 rounded-xl ${i % 2 === 0 ? 'w-1/2' : 'w-2/5'}`} />
+          <Skeleton className={`h-8 rounded-lg ${i % 2 === 0 ? 'w-1/2' : 'w-2/5'}`} />
         </div>
       ))}
     </div>

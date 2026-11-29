@@ -237,7 +237,7 @@ export function TutorProfileMain({ tutorKey, onChatStarted, showChatAction = tru
         {tutor.isVerified && (
           <Badge variant="outline" className="w-fit gap-1.5 border-primary-600 text-primary-600">
             <Check className="size-icon-md" />
-            Tutor verificado por Mil Tareas
+            Tutor verificado por Pelota Amarilla
           </Badge>
         )}
 

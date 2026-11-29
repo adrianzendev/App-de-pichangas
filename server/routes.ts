@@ -1180,7 +1180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Mismos atributos que la cookie de sesion (server/index.ts) para que el navegador la reconozca.
     req.session.destroy((err) => {
       if (err) console.error('Session destroy error:', err);
-      res.clearCookie('miltareas.session', {
+      res.clearCookie('pelotaamarilla.session', {
         httpOnly: true,
         secure: req.secure,
         sameSite: req.secure ? 'none' : 'lax',
@@ -2856,10 +2856,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Sin pedido, el hilo del mensaje reportado es el unico lugar donde entregar el aviso
       const thread = !task && original?.threadId ? await storage.getThreadById(original.threadId) : undefined;
       if (!task && !thread) return res.status(400).json({ message: "No hay un pedido ni un hilo de chat donde enviar la advertencia" });
-      const warningText = "Aviso de MilTareas: compartir datos de contacto externos (teléfono, enlaces o redes) incumple las normas de la plataforma y pone en riesgo la garantía de tus trabajos. Si se repite, tu cuenta podrá ser suspendida.";
+      const warningText = "Aviso de Pelota Amarilla: compartir datos de contacto externos (teléfono, enlaces o redes) incumple las normas de la plataforma y pone en riesgo la garantía de tus trabajos. Si se repite, tu cuenta podrá ser suspendida.";
       const saved = await storage.sendMessage({ taskId, senderId: 'admin-001', receiverId: offenderId, message: warningText }, task, thread);
       sendToUser(offenderId, { type: 'new_message', taskId: taskId ?? null, senderId: 'admin-001', receiverId: offenderId, message: saved });
-      sendNewMessageNotification(offenderId, 'MilTareas', warningText, taskId ?? '', 'admin-001')
+      sendNewMessageNotification(offenderId, 'Pelota Amarilla', warningText, taskId ?? '', 'admin-001')
         .catch((err: any) => console.log('[Push] Error sending warning notification:', err.message));
       const updated = await storage.updateAdminAlertStatus(alert.id, 'reviewed', user.id, 'warned');
       res.json(updated);
@@ -6157,7 +6157,7 @@ Adjunto el comprobante para la verificación de la transferencia.`;
       }
 
       req.session.destroy(() => {
-        res.clearCookie('miltareas.session');
+        res.clearCookie('pelotaamarilla.session');
         res.json({ success: true });
       });
     } catch (error) {
@@ -6221,7 +6221,7 @@ Adjunto el comprobante para la verificación de la transferencia.`;
 
       const result = await sendPushNotification(userId, {
         title: title || 'Prueba de notificación',
-        body: body || 'Esta es una notificación de prueba de MilTareas',
+        body: body || 'Esta es una notificación de prueba de Pelota Amarilla',
         tag: 'test',
       });
 

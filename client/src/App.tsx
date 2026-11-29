@@ -19,7 +19,10 @@ import { ImpersonationBanner } from "@/components/ui/impersonation-banner";
 import { triggerPwaBanner } from "@/hooks/use-pwa-trigger";
 import { toast } from "@/hooks/use-toast";
 import paymentApprovedSound from "@/assets/sounds/payment-approved.mp3";
-import OnboardingModal from "@/components/onboarding-modal";import { trackEvent } from "@/lib/pixel";
+import OnboardingModal from "@/components/onboarding-modal";
+import { trackEvent, getConsent, onConsentChange } from "@/lib/pixel";
+import { ConsentBanner } from "@/components/ui/consent-banner";
+import { MotionConfig } from "framer-motion";
 import type { UserWithType } from "@shared/schema";
 import { IconCircle } from "@/components/ui/icon-circle";
 import { syncClarity } from "@/lib/clarity";
@@ -132,7 +135,7 @@ function OnboardingGuard() {
     queryKey: ["/api/user/current"],
   });
 
-  // El registro de WhatsApp es de Mil Tareas (alumnos): no aplica al jugador de pichangas (/, /play) ni al panel admin.
+  // El registro de WhatsApp es de Pelota Amarilla (alumnos): no aplica al jugador de pichangas (/, /play) ni al panel admin.
   const isPichangas = location === ROUTES.root || location.startsWith("/play") || location.startsWith("/panel");
   const isAuthPage = isPichangas || AUTH_PATHS.some(p => location.startsWith(p));
   if (isAuthPage || !currentUser) return null;
@@ -152,9 +155,12 @@ function ClarityGate() {
     queryKey: ["/api/user/current"],
   });
   const email = currentUser?.email;
+  const [consent, setConsentState] = useState(getConsent());
+  useEffect(() => onConsentChange(setConsentState), []);
   useEffect(() => {
-    if (!isLoading) syncClarity(email, location);
-  }, [isLoading, email, location]);
+    // Clarity graba la sesion: solo con consentimiento.
+    if (!isLoading && consent === "granted") syncClarity(email, location);
+  }, [isLoading, email, location, consent]);
   return null;
 }
 
@@ -168,7 +174,7 @@ function PixelRouteTracker() {
   userTypeRef.current = currentUser?.userType;
 
   useEffect(() => {
-    // index.html ya disparo el PageView inicial — este efecto solo cubre
+    // loadPixel() (tras aceptar) ya disparo el PageView inicial — este efecto solo cubre
     // cambios de ruta posteriores. Depende solo de `location`: si dependiera
     // de currentUser, cada refetch dispararia otro PageView sin cambio de ruta.
     if (isFirstRender.current) {
@@ -348,6 +354,7 @@ function App() {
         },
       }}
     >
+      <MotionConfig reducedMotion="user">
       <WouterRouter aroundNav={aroundNav}>
       <TooltipProvider>
         {/* Edge-to-edge (Android): tapa la barra de estado para que el contenido no se vea bajo hora/bateria. 0px en navegador. */}
@@ -363,6 +370,7 @@ function App() {
         <PwaTriggerGuard />
         <PixelRouteTracker />
         <ClarityGate />
+        <ConsentBanner />
         
         {/* Payment Confirmation Modal for Tutors */}
         <Dialog open={paymentModalOpen} onOpenChange={setPaymentModalOpen}>
@@ -396,6 +404,7 @@ function App() {
       <OfflineBanner />
       <ImpersonationBanner />
       </WouterRouter>
+      </MotionConfig>
     </PersistQueryClientProvider>
   );
 }

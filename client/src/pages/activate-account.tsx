@@ -59,7 +59,7 @@ export default function ActivateAccount() {
 
   return (
     <AuthShell>
-      <AuthHeader title="Restablece tu contraseña" subtitle="Elige la contraseña con la que entrarás a MilTareas" />
+      <AuthHeader title="Restablece tu contraseña" subtitle="Elige la contraseña con la que entrarás a Pelota Amarilla" />
 
       {done ? (
         <AuthNotice

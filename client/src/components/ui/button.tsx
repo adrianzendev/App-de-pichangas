@@ -19,19 +19,21 @@ const buttonVariants = cva(
         outline: "border border-field bg-white hover:bg-gray-50 text-gray-900",
         link: "text-primary-600 underline-offset-4 hover:text-primary-700 hover:underline",
         // Tema Pichanga Black (jugador, /play): verde electrico sobre fondo oscuro. Radio md (12px), igual que PitchButton, las tarjetas y las filas.
-        pitch: "rounded-full bg-pitch font-bold text-pitch-on hover:bg-pitch-strong focus-visible:ring-pitch focus-visible:ring-offset-night-container",
+        pitch: "rounded-full bg-brand font-bold text-brand-on hover:bg-brand-strong focus-visible:ring-pitch focus-visible:ring-offset-night-container",
         // Tema Pichanga Black, accion secundaria: solo borde y texto en el acento (sin relleno). Sin relleno tampoco al estar activo: con aria-pressed el borde se engrosa (1px extra por dentro, sin mover el diseño) y lleva check.
         // Tema Pichanga Black, accion de salida o peligro (Cerrar sesion): solo borde y texto en el rojo del tema (crimson).
         // Tema Pichanga Black, accion secundaria con relleno suave (Partido cancelado, Salir de suplentes).
         "night-secondary": "rounded-full bg-night-highest font-bold text-night-text hover:bg-night-high focus-visible:ring-pitch focus-visible:ring-offset-night",
         "crimson-outline": "rounded-full border border-crimson bg-transparent font-bold text-crimson hover:bg-crimson/10 focus-visible:ring-crimson focus-visible:ring-offset-night",
+        // Estilo plano: accion secundaria con relleno negro (Unirme).
+        "pitch-solid": "rounded-full bg-pitch font-bold text-pitch-on hover:bg-pitch-strong focus-visible:ring-pitch focus-visible:ring-offset-night-low",
         "pitch-outline": "rounded-full border border-pitch bg-transparent font-bold text-pitch hover:bg-pitch/5 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-pitch focus-visible:ring-pitch focus-visible:ring-offset-night-container",
       },
       size: {
         default: "h-11 px-5 py-3",
         xs: "h-10 px-3",
         // Accion dentro de una fila de lista (p. ej. "Separar ahora" en la plantilla): 32px, texto de 12px.
-        compact: "h-8 px-3 text-caption",
+        compact: "relative h-8 px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0",
         sm: "h-10 px-4 py-2",
         touch: "h-10 px-3",
         lg: "h-12 px-6 py-3",

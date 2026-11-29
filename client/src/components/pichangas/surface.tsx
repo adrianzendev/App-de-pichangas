@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 export type SurfaceLevel = "card" | "inset";
 
 const LEVEL: Record<SurfaceLevel, string> = {
-  card: "rounded-md border border-night-high bg-night-container shadow-night-card",
-  inset: "rounded-md bg-night-low",
+  card: "rounded-lg bg-night-low",
+  inset: "rounded-row bg-night-lowest",
 };
 
 /** Clases de una superficie, para elementos que no son un div (li animado, article, details) o que ya llevan su propio cn(). */

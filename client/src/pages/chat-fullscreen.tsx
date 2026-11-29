@@ -1667,7 +1667,7 @@ export default function ChatFullscreenWorking({ overrideParams, embedded = false
     >
       {isDraggingFile && (
         <div className="absolute inset-0 z-overlay bg-primary-50 border-4 border-dashed border-primary-600 flex items-center justify-center pointer-events-none">
-          <div className="bg-white rounded-xl px-6 py-4 flex items-center gap-3">
+          <div className="bg-white rounded-lg px-6 py-4 flex items-center gap-3">
             <Upload className="size-icon-lg text-primary-600" />
             <span className="text-body font-medium text-gray-900">Suelta el archivo para adjuntarlo</span>
           </div>
@@ -1861,7 +1861,7 @@ export default function ChatFullscreenWorking({ overrideParams, embedded = false
           "Contratar" y para esa futura tarjeta, solo dejan de usarse para
           tapar el area de escritura. */}
       {(
-        /* Normal Input Area - MilTareas Design System */
+        /* Normal Input Area - Pelota Amarilla Design System */
         <div className="bg-white shadow-sm">
           {replyingToMessage && (
             <div className="px-3 pt-3">
@@ -1970,7 +1970,7 @@ export default function ChatFullscreenWorking({ overrideParams, embedded = false
           )}
           <div className={`py-3 ${embedded ? "pr-6" : "px-4 pb-safe-min"}`}>
           {otherUserInactive ? (
-            <div className="rounded-xl bg-gray-100 px-4 py-3 text-center text-body text-gray-700" data-testid="chat-user-inactive">
+            <div className="rounded-lg bg-gray-100 px-4 py-3 text-center text-body text-gray-700" data-testid="chat-user-inactive">
               {isStudentUser ? "Tutor inactivo" : "Usuario inactivo"}. Tu chat se conserva, pero no puedes escribirle por ahora.
             </div>
           ) : (

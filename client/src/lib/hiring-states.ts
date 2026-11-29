@@ -1,4 +1,4 @@
-// Sistema de Estados de Contratación - MilTareas
+// Sistema de Estados de Contratación - Pelota Amarilla
 // Cheat Sheet: Máquina de Estados (Backend vs Frontend)
 // Regla de Oro: La interfaz es minimalista. El usuario solo ve cambios visuales cuando importa.
 // Los detalles finos se notifican vía Mensajes de Sistema en el Chat.

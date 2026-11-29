@@ -102,6 +102,8 @@ export const PLAY_PATTERNS = {
 export const ADMIN_ROUTES = {
   overview: "/panel",
   matches: "/panel/matches",
+  payments: "/panel/payments",
+  accounts: "/panel/accounts",
   venues: "/panel/venues",
   players: "/panel/players",
   rules: "/panel/rules",

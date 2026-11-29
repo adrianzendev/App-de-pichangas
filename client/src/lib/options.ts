@@ -18,6 +18,7 @@ export const BANK_ACCOUNT_TYPES: EnumOption[] = [
   { value: "ahorro", label: "Ahorro" },
   { value: "corriente", label: "Corriente" },
   { value: "cci", label: "CCI" },
+  { value: "billetera", label: "Billetera (Yape, Plin)" },
 ];
 
 export const BANK_CURRENCIES: EnumOption[] = [

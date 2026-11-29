@@ -2,7 +2,7 @@ import { Resend } from 'resend';
 import { sideEffectsEnabled } from './side-effects';
 
 const BASE_URL = 'https://app.miltareas.com';
-const FROM = 'MilTareas <noreply@miltareas.com>';
+const FROM = 'Pelota Amarilla <noreply@miltareas.com>';
 
 // Tokens resueltos del sistema de diseño (client/src/index.css) — email no
 // lee var(--...), hay que hardcodear el valor final.
@@ -37,8 +37,8 @@ function BaseEmailLayout(title: string, body: string, buttonLabel: string, butto
         <!-- Banner: degradado white -> primary-100, logo arriba -->
         <tr>
           <td style="background-color:${PRIMARY_100};background-image:linear-gradient(180deg,#ffffff 0%,${PRIMARY_100} 100%);padding:16px 24px 0;">
-            <a href="${BASE_URL}"><img src="${LOGO_URL}" alt="MilTareas" width="115" style="display:block;border:0;height:auto;margin:0;"></a>
-            <img src="${BANNER_URL}" alt="Tutores de MilTareas" width="300" style="display:block;border:0;width:100%;max-width:300px;height:auto;margin:-37px auto 0;">
+            <a href="${BASE_URL}"><img src="${LOGO_URL}" alt="Pelota Amarilla" width="115" style="display:block;border:0;height:auto;margin:0;"></a>
+            <img src="${BANNER_URL}" alt="Tutores de Pelota Amarilla" width="300" style="display:block;border:0;width:100%;max-width:300px;height:auto;margin:-37px auto 0;">
           </td>
         </tr>
         <!-- Hoja blanca que sube sobre el banner -->
@@ -62,7 +62,7 @@ function BaseEmailLayout(title: string, body: string, buttonLabel: string, butto
               <tr>
                 <td style="padding:20px 24px;border-top:1px solid ${BORDER};">
                   <p style="margin:0;font-size:12px;line-height:1.5;color:${TEXT_MUTED};">
-                    Este correo fue enviado automáticamente por MilTareas. Por favor no respondas a este mensaje.
+                    Este correo fue enviado automáticamente por Pelota Amarilla. Por favor no respondas a este mensaje.
                   </p>
                 </td>
               </tr>
@@ -102,7 +102,7 @@ export async function sendNewTaskEmail(
   const subject = `¡Hay una nueva tarea${studyArea ? ` de ${studyArea}` : ''} disponible!`;
   const html = BaseEmailLayout(
     '¡Nueva tarea disponible!',
-    `Se publicó una nueva tarea: <strong>${taskTitle}</strong>${studyArea ? ` (${studyArea})` : ''}. Entra a MilTareas para ver los detalles y postularte.`,
+    `Se publicó una nueva tarea: <strong>${taskTitle}</strong>${studyArea ? ` (${studyArea})` : ''}. Entra a Pelota Amarilla para ver los detalles y postularte.`,
     'Ver tarea',
     `${BASE_URL}/home/${taskId}`
   );
@@ -118,7 +118,7 @@ export async function sendNewApplicantEmail(
   const subject = '¡Tienes un nuevo postulante en tu tarea!';
   const html = BaseEmailLayout(
     '¡Tienes un nuevo postulante!',
-    `Un tutor envió una propuesta para tu tarea <strong>${taskTitle}</strong>. Entra a MilTareas para ver su perfil y precio.`,
+    `Un tutor envió una propuesta para tu tarea <strong>${taskTitle}</strong>. Entra a Pelota Amarilla para ver su perfil y precio.`,
     'Ver postulante',
     `${BASE_URL}/orders/${taskId}`
   );
@@ -137,7 +137,7 @@ export async function sendNewMessageEmail(
   const chatUrl = receiverType === 'tutor'
     ? `${BASE_URL}/home/${taskId}`
     : `${BASE_URL}/orders/${taskId}`;
-  const subject = 'Tienes un nuevo mensaje en Mil Tareas';
+  const subject = 'Tienes un nuevo mensaje en Pelota Amarilla';
   const html = BaseEmailLayout(
     `Hola ${recipientName}, tienes un mensaje nuevo`,
     `<strong>${senderName}</strong> te escribió en la tarea <strong>${taskTitle}</strong>. Entra para leer y responder.`,
@@ -191,7 +191,7 @@ export async function sendNewReviewEmail(
   const subject = 'El alumno te dejó una reseña';
   const html = BaseEmailLayout(
     `Nueva reseña para ti, ${tutorName}`,
-    `El alumno calificó tu trabajo en la tarea <strong>${taskTitle}</strong>. Entra a MilTareas para ver la puntuación y comentario.`,
+    `El alumno calificó tu trabajo en la tarea <strong>${taskTitle}</strong>. Entra a Pelota Amarilla para ver la puntuación y comentario.`,
     'Ver reseña',
     `${BASE_URL}/home/${taskId}`
   );
@@ -203,9 +203,9 @@ export async function sendWelcomeStudentEmail(
   to: string,
   name: string
 ): Promise<void> {
-  const subject = `¡Bienvenido a MilTareas, ${name}!`;
+  const subject = `¡Bienvenido a Pelota Amarilla, ${name}!`;
   const html = BaseEmailLayout(
-    `¡Hola ${name}, ya eres parte de MilTareas!`,
+    `¡Hola ${name}, ya eres parte de Pelota Amarilla!`,
     `Publica tu primera tarea y recibe propuestas de tutores en minutos.`,
     'Publicar mi primera tarea',
     BASE_URL
@@ -219,11 +219,11 @@ export async function sendWelcomeStudentEmail(
 export async function sendActivationEmail(to: string, name: string, token: string, kind: 'new' | 'reset'): Promise<void> {
   const link = `${ASSET_BASE}/activate-account?token=${token}`;
   const isNew = kind === 'new';
-  const subject = isNew ? 'Activa tu cuenta de MilTareas' : 'Restablece tu contraseña de MilTareas';
+  const subject = isNew ? 'Activa tu cuenta de Pelota Amarilla' : 'Restablece tu contraseña de Pelota Amarilla';
   const html = BaseEmailLayout(
     isNew ? `Hola ${name}, activa tu cuenta` : `Hola ${name}, restablece tu contraseña`,
     (isNew
-      ? 'Se creó una cuenta para ti en MilTareas. Elige tu propia contraseña para entrar.'
+      ? 'Se creó una cuenta para ti en Pelota Amarilla. Elige tu propia contraseña para entrar.'
       : 'Recibimos una solicitud para restablecer la contraseña de tu cuenta.') +
       ' El enlace sirve una sola vez y vence en 24 horas. Si no lo pediste, ignora este correo: tu cuenta sigue igual.',
     isNew ? 'Activar mi cuenta' : 'Restablecer mi contraseña',
@@ -259,7 +259,7 @@ export const EMAIL_PREVIEWS: Record<string, { label: string; html: () => string 
   welcome: {
     label: 'Bienvenida (alumno nuevo)',
     html: () => BaseEmailLayout(
-      '¡Hola Juan, ya eres parte de MilTareas!',
+      '¡Hola Juan, ya eres parte de Pelota Amarilla!',
       'Publica tu primera tarea y recibe propuestas de tutores en minutos.',
       'Publicar mi primera tarea',
       BASE_URL
@@ -269,7 +269,7 @@ export const EMAIL_PREVIEWS: Record<string, { label: string; html: () => string 
     label: 'Nueva tarea disponible (a tutores)',
     html: () => BaseEmailLayout(
       '¡Nueva tarea disponible!',
-      `Se publicó una nueva tarea: <strong>${DEMO_TASK}</strong> (Historia). Entra a MilTareas para ver los detalles y postularte.`,
+      `Se publicó una nueva tarea: <strong>${DEMO_TASK}</strong> (Historia). Entra a Pelota Amarilla para ver los detalles y postularte.`,
       'Ver tarea',
       `${BASE_URL}/home/${DEMO_TASK_ID}`
     ),
@@ -278,7 +278,7 @@ export const EMAIL_PREVIEWS: Record<string, { label: string; html: () => string 
     label: 'Nuevo postulante (a alumno)',
     html: () => BaseEmailLayout(
       '¡Tienes un nuevo postulante!',
-      `Un tutor envió una propuesta para tu tarea <strong>${DEMO_TASK}</strong>. Entra a MilTareas para ver su perfil y precio.`,
+      `Un tutor envió una propuesta para tu tarea <strong>${DEMO_TASK}</strong>. Entra a Pelota Amarilla para ver su perfil y precio.`,
       'Ver postulante',
       `${BASE_URL}/orders/${DEMO_TASK_ID}`
     ),
@@ -323,7 +323,7 @@ export const EMAIL_PREVIEWS: Record<string, { label: string; html: () => string 
     label: 'Nueva reseña (a tutor)',
     html: () => BaseEmailLayout(
       'Nueva reseña para ti, Carlos',
-      `El alumno calificó tu trabajo en la tarea <strong>${DEMO_TASK}</strong>. Entra a MilTareas para ver la puntuación y comentario.`,
+      `El alumno calificó tu trabajo en la tarea <strong>${DEMO_TASK}</strong>. Entra a Pelota Amarilla para ver la puntuación y comentario.`,
       'Ver reseña',
       `${BASE_URL}/home/${DEMO_TASK_ID}`
     ),

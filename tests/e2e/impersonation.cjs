@@ -182,7 +182,7 @@ async function startServer() {
 
     check((await ctx.request.post(startUrl, originHeader)).ok(), "inicia para probar el servidor");
     await a.goto("about:blank");
-    const cookie = (await ctx.cookies()).find((c) => c.name === "miltareas.session");
+    const cookie = (await ctx.cookies()).find((c) => c.name === "pelotaamarilla.session");
     const sid = decodeURIComponent(cookie.value).slice(2).split(".")[0];
     const aged = await pool.query(
       `UPDATE user_sessions SET sess = jsonb_set(sess::jsonb,'{impersonationStartedAt}',to_jsonb($2::bigint))::json WHERE sid=$1 AND sess::jsonb ? 'impersonatorId'`,

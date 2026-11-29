@@ -92,7 +92,7 @@ const sessionMiddleware = session({
     maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
     sameSite: isProduction ? 'none' : 'lax' // Allow cross-site cookies in production
   },
-  name: 'miltareas.session' // Custom session name
+  name: 'pelotaamarilla.session' // Custom session name
 });
 app.use(sessionMiddleware);
 

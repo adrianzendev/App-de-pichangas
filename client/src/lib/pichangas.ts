@@ -58,6 +58,8 @@ export interface MatchSummary {
   pricePerPlayer: string;
   status: string;
   organizerId: string;
+  /** Cuando se creo el partido (ISO); alimenta la etiqueta "Nuevo". */
+  createdAt?: string | null;
   organizerName: string;
   /** Foto de perfil del organizador (URL); null = sin foto, se usan las iniciales. */
   organizerAvatar?: string | null;
@@ -83,8 +85,10 @@ export interface MatchPlayer {
   guests: number;
   /** Nombre de cada acompañante (mismo orden); puede venir vacio o incompleto: la plantilla usa "Acompañante de ...". */
   guestNames?: string[];
-  /** Cupo reservado sin pagar: limite (ISO) para pagar antes de perderlo. null = ya pagado, suplente u organizador. */
+  /** Cupo reservado sin pagar: limite (ISO) para pagar antes de perderlo. null = ya pagado, suplente u organizador (o comprobante en revision). */
   holdExpiresAt?: string | null;
+  /** Pago manual: "pending" = comprobante enviado, espera al administrador; "rejected" = fue rechazado (hay que volver a enviarlo). */
+  receiptStatus?: "pending" | "rejected" | null;
 }
 
 export interface MatchDetail extends MatchSummary {
@@ -226,10 +230,11 @@ export function useMatch(id: string | undefined) {
 }
 export function useMyMatches(enabled = true) {
   // staleTime 0: mi inscripcion/pago define botones y pase; no servir la copia guardada (IndexedDB, 5 min) sin revalidar.
-  return useQuery<MatchSummary[]>({ queryKey: ["/api/matches/mine"], enabled, staleTime: 0 });
+  // select: un 401 (sin sesion) llega como null y el `= []` del llamador no lo cubre.
+  return useQuery<MatchSummary[], Error, MatchSummary[]>({ queryKey: ["/api/matches/mine"], enabled, staleTime: 0, select: (d) => d ?? [] });
 }
 export function useVenues() {
-  return useQuery<Venue[]>({ queryKey: ["/api/venues"], staleTime: 10 * 60 * 1000 });
+  return useQuery<Venue[], Error, Venue[]>({ queryKey: ["/api/venues"], staleTime: 10 * 60 * 1000, select: (d) => d ?? [] });
 }
 
 /** Anotarse / bajarse: tras cada accion se refresca el feed, el detalle y Mis partidos. */
@@ -301,7 +306,7 @@ export function useSendChatMessage(
     },
     onSuccess: (message) => {
       qc.setQueryData<MatchMessage[]>(key, (old = []) => [
-        ...old.filter((m) => !m.id.startsWith("temp-")),
+        ...(old ?? []).filter((m) => !m.id.startsWith("temp-")),
         message,
       ]);
     },
@@ -431,4 +436,30 @@ export function searchAndSort(list: MatchSummary[], query: string, sort: MatchSo
   if (sort === "spots") out.sort((a, b) => spotsLeft(b) - spotsLeft(a));
   if (sort === "time") out.sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
   return out;
+}
+
+// ───────────── Pago manual (comprobante) ─────────────
+
+export interface PaymentAccount {
+  id: string;
+  bankName: string;
+  accountHolder: string;
+  accountNumber: string;
+  accountType: string;
+}
+
+/** Cuentas donde el jugador transfiere (las carga el administrador). */
+export const usePaymentAccounts = () => useQuery<PaymentAccount[]>({ queryKey: ["/api/pichangas/payment-accounts"], staleTime: 5 * 60_000 });
+
+/** Envia la captura de la transferencia: el cupo reservado queda "en verificacion" hasta que el administrador la apruebe. */
+export function useSendReceipt(matchId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData();
+      form.append("receipt", file);
+      return (await apiRequest("POST", `/api/matches/${matchId}/receipt`, form)).json() as Promise<{ receiptStatus: "pending" }>;
+    },
+    onSuccess: () => { qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") }); },
+  });
 }

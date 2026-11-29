@@ -27,7 +27,7 @@ export default {
   content: ["./client/index.html", "./client/src/**/*.{js,jsx,ts,tsx}"],
   theme: {
     /* ============================================================
-       MILTAREAS DESIGN SYSTEM 2025
+       PELOTA AMARILLA DESIGN SYSTEM 2025
        Todo valor sale de index.css (:root). Las claves de abajo estan en `theme`
        (no en `extend`) a proposito: cierran las escalas por defecto de Tailwind
        (red-*, slate-*, z-50, shadow-2xl...) para que solo existan los tokens.
@@ -63,9 +63,10 @@ export default {
       /* Pichanga Black (tema oscuro del jugador) */
       night: {
         DEFAULT: tok("--night"), lowest: tok("--night-lowest"), low: tok("--night-low"), container: tok("--night-container"),
-        high: tok("--night-high"), highest: tok("--night-highest"), text: tok("--night-text"), muted: tok("--night-muted"), outline: tok("--night-outline"),
+        high: tok("--night-high"), highest: tok("--night-highest"), border: tok("--night-border"), text: tok("--night-text"), muted: tok("--night-muted"), outline: tok("--night-outline"),
       },
       pitch: { DEFAULT: tok("--pitch"), strong: tok("--pitch-strong"), on: tok("--on-pitch") },
+      brand: { DEFAULT: tok("--brand"), strong: tok("--brand-strong"), on: tok("--brand-on") },
       poster: tok("--poster"),
       aqua: tok("--aqua"),
       orchid: tok("--orchid"),

@@ -60,10 +60,18 @@ export function VenueGallery({ venue, alt = "", className }: VenueGalleryProps) 
     el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
   };
 
+  // Teclado: la region desplazable recibe foco (solo si hay varias fotos) y las flechas cambian de foto.
+  const multi = slides.length > 1;
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); goTo(Math.max(0, active - 1)); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); goTo(Math.min(slides.length - 1, active + 1)); }
+  };
+
   return (
     <div className={cn("relative overflow-hidden", className)}>
       <div
         ref={ref}
+        {...(multi ? { tabIndex: 0, role: "group", "aria-roledescription": "carrusel", "aria-label": "Fotos de la cancha (usa las flechas)", onKeyDown } : {})}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -73,7 +81,7 @@ export function VenueGallery({ venue, alt = "", className }: VenueGalleryProps) 
           const el = e.currentTarget;
           setActive(Math.round(el.scrollLeft / el.clientWidth));
         }}
-        className="flex h-full snap-x snap-mandatory overflow-x-auto cursor-grab active:cursor-grabbing select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full snap-x snap-mandatory overflow-x-auto cursor-grab active:cursor-grabbing select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pitch [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {slides.map((src, i) => (
           <img
@@ -89,7 +97,7 @@ export function VenueGallery({ venue, alt = "", className }: VenueGalleryProps) 
         ))}
       </div>
       {slides.length > 1 && (
-        <div className="absolute inset-x-0 bottom-3 flex justify-center gap-2" role="tablist" aria-label="Fotos de la cancha">
+        <div className="absolute inset-x-0 bottom-1 flex justify-center" role="tablist" aria-label="Fotos de la cancha">
           {slides.map((src, i) => (
             <button
               key={src}
@@ -98,8 +106,11 @@ export function VenueGallery({ venue, alt = "", className }: VenueGalleryProps) 
               aria-selected={i === active}
               aria-label={`Foto ${i + 1} de ${slides.length}`}
               onClick={(e) => { e.stopPropagation(); goTo(i); }}
-              className={cn("size-2 rounded-full transition-colors duration-fast", i === active ? "bg-white" : "bg-white/50 hover:bg-white/80")}
-            />
+              className="group flex size-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              {/* Punto de 8px dentro de un boton de 24px (WCAG 2.2: tamano minimo del objetivo). */}
+              <span className={cn("size-2 rounded-full transition-colors duration-fast", i === active ? "bg-white" : "bg-white/50 group-hover:bg-white/80")} />
+            </button>
           ))}
         </div>
       )}

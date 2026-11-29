@@ -884,6 +884,10 @@ export const matchPlayers = pgTable("match_players", {
   joinedAt: timestamp("joined_at").defaultNow(),
   // Cuando el cupo paso a confirmado sin pagar: desde ahi corre la reserva de 10 min. NULL = fila anterior a las reservas (no vence).
   confirmedAt: timestamp("confirmed_at"),
+  // Pago manual: comprobante subido por el jugador. receiptStatus: pending (espera al administrador) | rejected. Aprobado = paid true.
+  receiptUrl: text("receipt_url"),
+  receiptStatus: text("receipt_status"),
+  receiptAt: timestamp("receipt_at"),
 }, (table) => ({
   unqMatchUser: uniqueIndex("match_players_match_user_unique").on(table.matchId, table.userId),
 }));

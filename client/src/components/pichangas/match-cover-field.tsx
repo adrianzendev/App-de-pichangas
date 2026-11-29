@@ -37,7 +37,7 @@ export function MatchCoverField({ value, onChange }: { value: string[]; onChange
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {value.map((url, i) => (
             <li key={url} className="space-y-2">
-              <div className="relative aspect-video overflow-hidden rounded-md bg-night-high">
+              <div className="relative aspect-video overflow-hidden rounded-thumb bg-night-high">
                 <img src={url} alt={`Portada ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
                 {i === 0 && <NightBadge tone="pitch" size="sm" className="absolute left-2 top-2 bg-night-container">Principal</NightBadge>}
               </div>

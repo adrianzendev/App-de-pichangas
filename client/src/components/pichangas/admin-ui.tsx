@@ -46,7 +46,7 @@ export function AdminMetric({ title, value, icon: Icon, subtitle, testId }: { ti
 
 type BtnTone = "pitch" | "soft" | "ghost" | "danger";
 const BTN_TONE: Record<BtnTone, string> = {
-  pitch: "bg-pitch text-pitch-on hover:bg-pitch-strong",
+  pitch: "bg-brand text-brand-on hover:bg-brand-strong",
   soft: "bg-night-high text-night-text hover:bg-night-highest",
   /** Sin fondo: filas expandibles de una lista. */
   ghost: "text-night-text hover:bg-pitch/5",
@@ -58,7 +58,7 @@ export function AdminButton({ tone = "soft", compact, className, ...props }: { t
     <button
       type="button"
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md font-bold transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-icon-md",
+        "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-icon-md",
         compact ? "h-8 px-3 text-caption" : "h-11 px-5 text-label",
         BTN_TONE[tone],
         className,
@@ -174,7 +174,7 @@ export function AdminTableState({ isLoading, isError, empty, columns, onRetry, c
 
 // ───────────── Campos de formulario ─────────────
 
-const CONTROL = "w-full rounded-sm bg-night-lowest px-3 text-base text-night-text placeholder:text-night-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-crimson";
+const CONTROL = "w-full rounded-control bg-night-lowest px-3 text-base text-night-text placeholder:text-night-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-crimson";
 
 export function AdminField({ label, htmlFor, error, hint, children }: { label: string; htmlFor: string; error?: string | false; hint?: string; children: ReactNode }) {
   return (
@@ -207,7 +207,7 @@ export function AdminSelect({ options, placeholder, value, onChange, id, disable
 }) {
   return (
     <Select value={value || undefined} onValueChange={(v) => onChange?.({ target: { value: v } })} disabled={disabled}>
-      <SelectTrigger id={id} className={cn("h-field w-full rounded-control border-night-highest bg-night-lowest px-4 text-base text-night-text", className)}>
+      <SelectTrigger id={id} className={cn("h-field w-full rounded-control border-night-border bg-night-lowest px-4 text-base text-night-text", className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -252,7 +252,7 @@ export function AdminConfirm({ open, onOpenChange, title, description, confirmLa
           {description && <AlertDialogDescription className="text-night-muted">{description}</AlertDialogDescription>}
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="rounded-md border-0 bg-night-high font-bold text-night-text hover:bg-night-highest hover:text-night-text">{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel className="rounded-full border-0 bg-night-high font-bold text-night-text hover:bg-night-highest hover:text-night-text">{cancelLabel}</AlertDialogCancel>
           <AdminButton
             tone={destructive ? "danger" : "pitch"}
             className={destructive ? "bg-crimson text-crimson-on hover:bg-crimson/80" : undefined}

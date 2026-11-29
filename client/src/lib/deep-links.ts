@@ -12,14 +12,14 @@ function webHost(): string {
 
 /**
  * Traduce un deep link de autenticacion a la ruta interna (`/auth/callback?code=...`), o `null` si no es uno.
- * Acepta `miltareas://auth/callback?...` (esquema propio) y `https://<dominio de la app>/auth/callback?...`
+ * Acepta `pelotaamarilla://auth/callback?...` (esquema propio) y `https://<dominio de la app>/auth/callback?...`
  * (App Link / Universal Link). Nunca devuelve el hash: un `#access_token` no se acepta (ver lib/auth-session.ts).
  */
 export function toAuthCallbackPath(rawUrl: string): string | null {
   let url: URL;
   try { url = new URL(rawUrl); } catch { return null; }
 
-  const scheme = (import.meta.env.VITE_NATIVE_AUTH_SCHEME || "miltareas://").replace(/:.*$/, ":");
+  const scheme = (import.meta.env.VITE_NATIVE_AUTH_SCHEME || "pelotaamarilla://").replace(/:.*$/, ":");
   let path: string;
   if (url.protocol === scheme) path = `/${url.host}${url.pathname}`.replace(/\/+$/, "");
   else if (url.protocol === "https:" && url.host === webHost()) path = url.pathname.replace(/\/+$/, "");

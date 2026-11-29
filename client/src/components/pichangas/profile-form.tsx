@@ -116,7 +116,7 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
         <label htmlFor={phoneId} className="text-label font-bold text-night-muted">Teléfono</label>
         <div className="flex gap-3">
           <Select value={country} onValueChange={setCountry}>
-            <SelectTrigger aria-label="País del teléfono" className="w-28 shrink-0 px-3"><SelectValue>{dial}</SelectValue></SelectTrigger>
+            <SelectTrigger aria-label="País del teléfono" className="w-28 shrink-0 border-0 bg-night-high px-3 hover:bg-night-highest"><SelectValue>{dial}</SelectValue></SelectTrigger>
             <SelectContent>
               {countries.map((c) => <SelectItem key={c.code} value={c.code}>{c.name} ({c.phoneCode})</SelectItem>)}
             </SelectContent>
@@ -135,7 +135,7 @@ export function ProfileForm({ user }: { user: { id: string; name: string; email:
       <div className="space-y-2">
         <p className="text-label font-bold text-night-muted" id={`${ageId}-pos`}>Posición</p>
         <Select value={position ?? "none"} onValueChange={(v) => setPosition(v === "none" ? null : (v as PlayerPosition))}>
-          <SelectTrigger aria-labelledby={`${ageId}-pos`}><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-labelledby={`${ageId}-pos`} className="border-0 bg-night-high hover:bg-night-highest"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="none">Sin posición</SelectItem>
             {POSITION_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}

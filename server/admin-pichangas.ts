@@ -156,6 +156,56 @@ export function registerAdminPichangas(app: Express) {
     });
   });
 
+  // Pagos manuales: comprobantes que subieron los jugadores. Aprobar marca el cupo como pagado; rechazar reinicia el plazo de
+  // 10 min para que el jugador vuelva a enviarlo (si no lo hace, el cupo se libera solo).
+  app.get("/api/admin/pichangas/receipts", async (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const rows = await db
+        .select({
+          id: matchPlayers.id, receiptUrl: matchPlayers.receiptUrl, receiptStatus: matchPlayers.receiptStatus, receiptAt: matchPlayers.receiptAt,
+          guests: matchPlayers.guests, paid: matchPlayers.paid,
+          playerName: users.name, playerEmail: users.email, playerAvatar: users.avatar,
+          matchId: matches.id, matchTitle: matches.title, startsAt: matches.startsAt, pricePerPlayer: matches.pricePerPlayer,
+        })
+        .from(matchPlayers)
+        .innerJoin(users, eq(matchPlayers.userId, users.id))
+        .innerJoin(matches, eq(matchPlayers.matchId, matches.id))
+        .where(sql`${matchPlayers.receiptUrl} IS NOT NULL`)
+        .orderBy(desc(matchPlayers.receiptAt))
+        .limit(200);
+      res.json(rows.map((r) => ({
+        ...r,
+        status: r.paid ? "approved" : r.receiptStatus === "pending" ? "pending" : "rejected",
+        amount: Number(r.pricePerPlayer ?? 0) * (1 + r.guests),
+      })));
+    } catch (error) {
+      console.error("[GET /api/admin/pichangas/receipts] error:", error);
+      res.status(500).json({ message: "No se pudieron cargar los pagos" });
+    }
+  });
+
+  app.post("/api/admin/pichangas/receipts/:id/:action", async (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const action = req.params.action;
+    if (action !== "approve" && action !== "reject") return res.status(400).json({ message: "Acción inválida" });
+    try {
+      const [row] = await db.select({ id: matchPlayers.id, receiptStatus: matchPlayers.receiptStatus, paid: matchPlayers.paid }).from(matchPlayers).where(eq(matchPlayers.id, req.params.id));
+      if (!row) return res.status(404).json({ message: "El cupo ya no existe (su reserva venció)" });
+      if (row.paid) return res.status(409).json({ message: "Este pago ya estaba aprobado" });
+      if (row.receiptStatus !== "pending") return res.status(409).json({ message: "Este comprobante ya fue revisado" });
+      if (action === "approve") {
+        await db.update(matchPlayers).set({ paid: true, receiptStatus: null }).where(eq(matchPlayers.id, row.id));
+      } else {
+        await db.update(matchPlayers).set({ receiptStatus: "rejected", confirmedAt: new Date() }).where(eq(matchPlayers.id, row.id));
+      }
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[POST /api/admin/pichangas/receipts/:id/:action] error:", error);
+      res.status(500).json({ message: "No se pudo actualizar el pago" });
+    }
+  });
+
   // Resumen: cifras clave y partidos por ciudad.
   app.get("/api/admin/pichangas/overview", async (req, res) => {
     if (!requireAdmin(req, res)) return;

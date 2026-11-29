@@ -379,7 +379,7 @@ export default function ChatSection({ onOpenChat }: ChatSectionProps = {}) {
   if (isLoading) {
     return (
       <ListScreen>
-        <Skeleton className="h-banner-page rounded-xl" />
+        <Skeleton className="h-banner-page rounded-lg" />
         {[...Array(3)].map((_, i) => (
           <Card key={i} className="p-bento-pad">
             <div className="flex gap-4">

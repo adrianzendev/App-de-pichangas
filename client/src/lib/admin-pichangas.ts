@@ -39,6 +39,24 @@ export interface AdminPlayer {
   organized: number;
 }
 
+export interface AdminReceipt {
+  id: string;
+  status: "pending" | "approved" | "rejected";
+  receiptUrl: string;
+  receiptAt: string | null;
+  amount: number;
+  guests: number;
+  playerName: string;
+  playerEmail: string;
+  matchId: string;
+  matchTitle: string;
+  startsAt: string;
+}
+
+export const useAdminReceipts = () => useQuery<AdminReceipt[]>({ queryKey: ["/api/admin/pichangas/receipts"], refetchInterval: 30_000 });
+export const reviewReceiptRequest = ({ id, action }: { id: string; action: "approve" | "reject" }) =>
+  apiRequest("POST", `/api/admin/pichangas/receipts/${id}/${action}`);
+
 export const useAdminOverview = () => useQuery<AdminOverview>({ queryKey: ["/api/admin/pichangas/overview"] });
 export const useAdminMatches = () => useQuery<AdminMatch[]>({ queryKey: ["/api/admin/pichangas/matches"] });
 export const useAdminVenues = () => useQuery<AdminVenue[]>({ queryKey: ["/api/admin/pichangas/venues"] });

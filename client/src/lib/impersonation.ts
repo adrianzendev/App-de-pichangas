@@ -4,7 +4,7 @@ import { ADMIN_ROUTES } from "@/lib/routes";
 
 // La cookie de sesion es la misma en todas las pestanas: si una cambia de cuenta, las demas seguirian mostrando la
 // cuenta anterior mientras actuan con la nueva. Se avisa a las otras para que recarguen (quien envia no recibe su aviso).
-const sessionChannel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("miltareas-session");
+const sessionChannel = typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("pelotaamarilla-session");
 if (sessionChannel) sessionChannel.onmessage = () => window.location.reload();
 
 // Entrar o salir de "ver como": el servidor cambia la sesion, se borra todo el estado local de la cuenta anterior

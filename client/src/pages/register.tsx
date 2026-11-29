@@ -93,7 +93,7 @@ export default function Register() {
           setRegisteredEmail(data.email);
           setEmailSent(true);
         } else {
-          toast({ title: "Registro exitoso", description: "Bienvenido a MilTareas" });
+          toast({ title: "Registro exitoso", description: "Bienvenido a Pelota Amarilla" });
           queuePwaBannerForNextLoad();
           // Client-side nav, not a hard reload: a reload would let
           // PersistQueryClientProvider restore a stale pre-registration

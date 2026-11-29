@@ -14,7 +14,7 @@ export interface SeatStepperProps {
   className?: string;
 }
 
-// Selector de cupos (- N +) de la barra de accion del detalle. Comparte la seleccion con los "Lugar libre" de la plantilla.
+// Selector de cupos (- N +) de la barra de accion del detalle. Comparte la seleccion con los "Cupo libre" de la plantilla.
 export function SeatStepper({ label, value, min, max, onAdd, onRemove, className }: SeatStepperProps) {
   return (
     <div className={cn("flex items-center justify-between gap-3", className)}>

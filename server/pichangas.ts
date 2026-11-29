@@ -1,11 +1,17 @@
 import type { Express, Request, Response } from "express";
 import { and, asc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
+import multer from "multer";
+import sharp from "sharp";
+import fs from "node:fs";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
 import { db } from "./db";
+import { ObjectStorageService } from "./object_storage";
 import { venueDistrictCodes } from "@shared/peru-geo";
 import { IS_VERCEL, RUN_MIGRATIONS } from "./runtime";
 import {
-  venues, matches, matchPlayers, matchMessages, openMessages, users, playerProfiles,
+  venues, matches, matchPlayers, matchMessages, openMessages, users, playerProfiles, bankAccounts,
   PLAYER_POSITIONS, PLAYER_AGE_MIN, PLAYER_AGE_MAX,
   insertVenueSchema, insertMatchSchema,
   MATCH_FORMATS, MATCH_LEVELS, MATCH_GENDERS,
@@ -54,6 +60,16 @@ async function isMatchMember(matchId: string, userId: string): Promise<boolean> 
 }
 
 /** Agrega la columna de acompañantes si falta (mismo criterio que las demas migraciones de arranque). */
+async function ensureReceiptColumns() {
+  try {
+    await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS receipt_url text`);
+    await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS receipt_status text`);
+    await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS receipt_at timestamp`);
+  } catch (error) {
+    console.error("[Pichangas] no se pudieron crear las columnas del comprobante:", error);
+  }
+}
+
 async function ensureGuestsColumn() {
   try {
     await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS guests integer NOT NULL DEFAULT 0`);
@@ -203,6 +219,8 @@ export async function releaseExpiredHolds() {
       .where(and(
         eq(matchPlayers.status, "confirmed"),
         sql`${matchPlayers.paid} IS NOT TRUE`,
+        // Con un comprobante en revision el cupo espera al administrador: no vence.
+        sql`${matchPlayers.receiptStatus} IS DISTINCT FROM 'pending'`,
         // Una reserva sin pagar siempre vence: sin confirmed_at (filas viejas o de prueba) corre desde que se anoto.
         sql`coalesce(${matchPlayers.confirmedAt}, ${matchPlayers.joinedAt}) < now() - (${HOLD_MINUTES} * interval '1 minute')`,
         sql`${matchPlayers.userId} <> (select ${matches.organizerId} from ${matches} where ${matches.id} = ${matchPlayers.matchId})`,
@@ -242,6 +260,7 @@ const inActiveGeo = (activeGeo: Set<string> | null, v: { district: string; city:
 
 export function registerPichangas(app: Express) {
   if (RUN_MIGRATIONS) {
+    void ensureReceiptColumns();
     void ensureGuestsColumn();
     void ensureConfirmedAtColumn();
     void ensurePlayerProfilesTable();
@@ -401,7 +420,7 @@ export function registerPichangas(app: Express) {
       if (!row) return res.status(404).json({ message: "Partido no encontrado" });
 
       const players = await db
-        .select({ userId: matchPlayers.userId, name: users.name, avatar: users.avatar, status: matchPlayers.status, paid: matchPlayers.paid, guests: matchPlayers.guests, guestNames: matchPlayers.guestNames, joinedAt: matchPlayers.joinedAt, confirmedAt: matchPlayers.confirmedAt })
+        .select({ userId: matchPlayers.userId, name: users.name, avatar: users.avatar, status: matchPlayers.status, paid: matchPlayers.paid, guests: matchPlayers.guests, guestNames: matchPlayers.guestNames, joinedAt: matchPlayers.joinedAt, confirmedAt: matchPlayers.confirmedAt, receiptStatus: matchPlayers.receiptStatus })
         .from(matchPlayers)
         .innerJoin(users, eq(matchPlayers.userId, users.id))
         .where(eq(matchPlayers.matchId, row.match.id))
@@ -414,7 +433,7 @@ export function registerPichangas(app: Express) {
         // Cupo reservado sin pagar: hasta cuando se puede pagar antes de perderlo.
         players: players.map(({ confirmedAt, ...p }) => ({
           ...p,
-          holdExpiresAt: p.status === "confirmed" && !p.paid && p.userId !== row.match.organizerId && (confirmedAt ?? p.joinedAt) ? new Date((confirmedAt ?? p.joinedAt)!.getTime() + HOLD_MS).toISOString() : null,
+          holdExpiresAt: p.status === "confirmed" && !p.paid && p.receiptStatus !== "pending" && p.userId !== row.match.organizerId && (confirmedAt ?? p.joinedAt) ? new Date((confirmedAt ?? p.joinedAt)!.getTime() + HOLD_MS).toISOString() : null,
         })),
         confirmedCount: players.filter((p) => p.status === "confirmed" && p.userId !== row.match.organizerId).reduce((n, p) => n + 1 + p.guests, 0),
       });
@@ -554,6 +573,63 @@ export function registerPichangas(app: Express) {
       console.error("[PUT /api/matches/:id/guest-names] error:", error);
       res.status(500).json({ message: "No se pudieron guardar los nombres" });
     }
+  });
+
+  // ---- Pago manual: cuentas donde transferir y envio del comprobante ----
+  app.get("/api/pichangas/payment-accounts", async (req, res) => {
+    if (!requireUser(req, res)) return;
+    try {
+      const rows = await db
+        .select({ id: bankAccounts.id, bankName: bankAccounts.bankName, accountHolder: bankAccounts.accountHolder, accountNumber: bankAccounts.accountNumber, accountType: bankAccounts.accountType })
+        .from(bankAccounts)
+        .where(and(eq(bankAccounts.isActive, true), eq(bankAccounts.countryCode, "PE")));
+      res.json(rows);
+    } catch (error) {
+      console.error("[GET /api/pichangas/payment-accounts] error:", error);
+      res.status(500).json({ message: "No se pudieron cargar las cuentas de pago" });
+    }
+  });
+
+  // El jugador sube la captura de su transferencia. El cupo (ya reservado al entrar al pago) queda "en verificacion": el plazo
+  // de 10 min se congela hasta que el administrador apruebe (paid = true) o rechace (se reinicia el plazo para volver a enviar).
+  const receiptUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+    fileFilter: (_req, file, cb) => cb(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)),
+  });
+  app.post("/api/matches/:id/receipt", (req, res) => {
+    const userId = requireUser(req, res);
+    if (!userId) return;
+    receiptUpload.single("receipt")(req, res, async (uploadError) => {
+      try {
+        if (uploadError) return res.status(400).json({ message: "La imagen pesa más de 8 MB o no es válida" });
+        if (!req.file) return res.status(400).json({ message: "Adjunta la captura de tu pago (JPG, PNG o WebP)" });
+        if (await isSuspended(userId)) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
+        await releaseExpiredHolds();
+        const [row] = await db.select({ id: matchPlayers.id, status: matchPlayers.status, paid: matchPlayers.paid }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
+        if (!row) return res.status(409).json({ message: "Tu reserva venció. Vuelve al partido e inténtalo de nuevo." });
+        if (row.paid) return res.status(409).json({ message: "Tu pago ya está confirmado" });
+        if (row.status !== "confirmed") return res.status(409).json({ message: "Pagas cuando te toque un cupo" });
+        const buffer = await sharp(req.file.buffer).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+        let url: string;
+        if (process.env.R2_ACCESS_KEY_ID || process.env.PRIVATE_OBJECT_DIR) {
+          url = await new ObjectStorageService().uploadObjectEntity(buffer, "image/jpeg");
+        } else if (process.env.VERCEL) {
+          return res.status(503).json({ message: "Falta configurar el almacenamiento de objetos (R2) para subir comprobantes" });
+        } else {
+          const dir = path.join(process.cwd(), "uploads", "receipts");
+          fs.mkdirSync(dir, { recursive: true });
+          const name = `${randomUUID()}.jpg`;
+          fs.writeFileSync(path.join(dir, name), buffer);
+          url = `/uploads/receipts/${name}`;
+        }
+        await db.update(matchPlayers).set({ receiptUrl: url, receiptStatus: "pending", receiptAt: new Date() }).where(eq(matchPlayers.id, row.id));
+        res.json({ receiptStatus: "pending" });
+      } catch (error) {
+        console.error("[POST /api/matches/:id/receipt] error:", error);
+        res.status(500).json({ message: "No se pudo enviar el comprobante" });
+      }
+    });
   });
 
   // Bajarse: libera el cupo y asciende al primer suplente.

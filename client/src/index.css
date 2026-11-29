@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 /* ============================================================
-   MILTAREAS DESIGN SYSTEM 2025
+   PELOTA AMARILLA DESIGN SYSTEM 2025
    Sistema de Diseño Unificado
 
    PRINCIPIOS DE DISEÑO:
@@ -22,7 +22,7 @@
    1. COLORES
       ✓ Marca = primary: bg-primary, bg-primary-600, text-primary-700, border-primary, ring-primary.
         Éxito = success / success-bg / success-fg. Neutros: text-gray-700, etc.
-        primary-* es la marca (morado F7); success-* es el unico verde (estados de exito) (gráficos, avatares); nunca para marca ni estados nuevos.
+        primary-* es la marca (negro); success-* es el unico verde (estados de exito) (gráficos, avatares); nunca para marca ni estados nuevos.
         Texto verde sobre fondo claro: text-primary-600 (>=4.5:1); text-primary (500) solo íconos.
       ✗ Nunca: style={{ color: '#59BC7A' }}, bg-[#F5F7F4], text-[hsl(149,38%,49%)]
 
@@ -143,17 +143,17 @@
   --spacing-bottom-nav: calc(80px + env(safe-area-inset-bottom, 0px));
   --nav-height: 56px;
 
-  /* === 1.3 COLORES - ESCALA DE MARCA (morado F7) === */
-  --primary-50: #f6efff;
-  --primary-100: #eadcff;
-  --primary-200: #dcc7ff;
-  --primary-300: #c3a0f5;
-  --primary-400: #a96aec;
-  --primary-500: #8b2fe0;   /* = --pitch */
-  --primary-600: #7420c4;   /* relleno de botones: texto blanco >=4.5:1; = --color-primary-dark */
-  --primary-700: #5e17a3;   /* hover */
-  --primary-800: #46107d;
-  --primary-900: #2a0b4d;
+  /* === 1.3 COLORES - ESCALA DE MARCA (negro) === */
+  --primary-50: #f5f5f5;
+  --primary-100: #ebebeb;
+  --primary-200: #d4d4d4;
+  --primary-300: #a3a3a3;
+  --primary-400: #737373;
+  --primary-500: #171717;   /* = --pitch */
+  --primary-600: #0a0a0a;   /* relleno de botones: texto blanco >=4.5:1; = --color-primary-dark */
+  --primary-700: #000000;   /* hover */
+  --primary-800: #262626;
+  --primary-900: #171717;
 
   /* === 1.4 COLORES - ESCALA GRIS (HSL) === */
   --white: hsl(0, 0%, 100%);
@@ -213,27 +213,31 @@
      Texto sobre fondos: >=4.5:1. Excepcion acotada a esa zona: aqui hay brillo de acento. Usar solo desde PlayerShell. ---- */
   --night: #ffffff;                     /* fondo de la app */
   --night-lowest: #ffffff;              /* barra inferior, campo de busqueda interno, cancha tactica */
-  --night-low: #ece1ff;                 /* cajas internas de una tarjeta */
+  --night-low: #f5f5f5;                 /* cajas internas de una tarjeta */
   --night-container: #ffffff;           /* tarjetas */
-  --night-high: #eadcff;                /* chips, campos, superficies elevadas */
-  --night-highest: #dcc7ff;             /* chips activos suaves, barras de progreso vacias */
-  --night-text: #2a0b4d;                /* texto principal (>=4.5:1 sobre --night) */
-  --night-muted: #5b4a78;               /* texto secundario (>=4.5:1 sobre --night-container) */
-  --night-outline: #76679a;             /* texto terciario, solo tamaños >=12px sobre --night */
-  --pitch: #8b2fe0;                     /* morado de acento: acciones, estados activos, cifras clave */
-  --pitch-strong: #7420c4;              /* relleno del segmento activo */
+  --night-high: #ebebeb;                /* chips, campos, superficies elevadas */
+  --night-highest: #d4d4d4;             /* chips activos suaves, barras de progreso vacias */
+  --night-border: #8a8a8a;              /* borde de controles (campos, chips, botones de contorno): 3.4:1 sobre blanco (WCAG 1.4.11) */
+  --night-text: #0a0a0a;                /* texto principal (>=4.5:1 sobre --night) */
+  --night-muted: #525252;               /* texto secundario (>=4.5:1 sobre --night-container) */
+  --night-outline: #737373;             /* texto terciario, solo tamaños >=12px sobre --night */
+  --pitch: #171717;                     /* morado de acento: acciones, estados activos, cifras clave */
+  --pitch-strong: #0a0a0a;              /* relleno del segmento activo */
   --on-pitch: #ffffff;                  /* texto sobre --pitch (>=4.5:1) */
-  --aqua: #5b2fc9;                      /* datos en tiempo real, Plin, ubicacion */
-  --orchid: #9b2ba3;                    /* Yape, suplentes, calificacion */
+  --brand: #ffd60a;                     /* amarillo del logo: relleno de la accion principal (CTA). Con texto --brand-on: 14:1. Nunca como color de texto sobre blanco. */
+  --brand-strong: #f2c800;              /* hover del CTA */
+  --brand-on: #0a0a0a;                  /* texto sobre --brand */
+  --aqua: #262626;                      /* datos en tiempo real, Plin, ubicacion */
+  --orchid: #525252;                    /* Yape, suplentes, calificacion */
   --yape: #742284;                      /* fondo de marca Yape */
   --crimson: #b3261e;                   /* urgencia: ultimo cupo, pago pendiente */
   --on-crimson: #ffffff;                /* texto sobre --crimson */
   --crimson-container: #fde4e1;
-  --poster: #2a0e4d;                    /* morado oscuro: etiquetas sobre fotos y fondo del tema poster */
+  --poster: #0a0a0a;                    /* morado oscuro: etiquetas sobre fotos y fondo del tema poster */
   --shadow-night-card: none;
-  --shadow-night-bar: 0 4px 24px rgba(42, 11, 77, 0.10);
-  --shadow-night-nav: 0 -4px 24px rgba(42, 11, 77, 0.10);
-  --shadow-glow: 0 0 16px rgba(139, 47, 224, 0.25);
+  --shadow-night-bar: 0 4px 24px rgba(10, 10, 10, 0.10);
+  --shadow-night-nav: 0 -4px 24px rgba(10, 10, 10, 0.10);
+  --shadow-glow: 0 0 16px rgba(255, 214, 10, 0.45);
   --font-satoshi: 'Satoshi', var(--font-family);
   --file-pdf: var(--crimson);         /* insignias por tipo de archivo (texto blanco >=4.5:1) */
   --file-word: var(--aqua);
@@ -640,6 +644,20 @@
   box-sizing: border-box;
 }
 
+/* Reserva siempre el espacio de la barra de scroll de la pagina: sin esto el ancho cambia ~10px (y el diseno centrado se corre)
+   al pasar de una pantalla que scrollea (Explorar, Mis pichangas) a una de alto fijo (Chats). */
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Radix (menus, dialogos) bloquea el scroll de la pagina y compensa la barra que desaparece con un margen derecho en <body>.
+   Como el espacio de la barra ya esta reservado (scrollbar-gutter), esa compensacion lo duplica y todo el diseno se corre
+   ~5px al abrir un menu. Se anula: el ancho no cambia. */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  padding-right: 0 !important;
+}
+
 html, body {
   font-family: var(--font-family);
   font-size: 100%;   /* respeta el tamano de letra del navegador; los tokens estan en rem */
@@ -960,6 +978,10 @@ html[data-nav="back"]::view-transition-new(root) { z-index: 1; animation: nav-in
    ============================================================ */
 
 .dark {
+  --primary-300: #d4d4d4;
+  --primary-400: #e5e5e5;
+  --primary-500: #fafafa;
+  --primary-700: #ffffff;
   --background: var(--gray-900);
   --foreground: var(--gray-100);
   --muted: var(--gray-800);
@@ -971,7 +993,7 @@ html[data-nav="back"]::view-transition-new(root) { z-index: 1; animation: nav-in
   --border: var(--gray-700);
   --input: var(--gray-800);
   --primary: var(--primary-500);
-  --primary-foreground: var(--gray-0);
+  --primary-foreground: var(--gray-900);
   --secondary: var(--gray-800);
   --secondary-foreground: var(--primary-400);
   --accent: var(--primary-800);

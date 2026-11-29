@@ -1,4 +1,4 @@
-# Mil Tareas — Sistema de diseño
+# Pelota Amarilla — Sistema de diseño
 
 Versión: septiembre 2026. Reemplaza toda versión anterior de este archivo
 (la de 2025 quedó obsoleta: Manrope, radios y colores que ya no

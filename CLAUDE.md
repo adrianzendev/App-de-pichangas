@@ -1,4 +1,4 @@
-# Mil Tareas
+# Pelota Amarilla
 
 ## Maquetacion: layout de 3 columnas en escritorio
 
@@ -210,6 +210,14 @@ Ejemplo: modal "Editar tutor" en `admin-dashboard.tsx` ("Verificado", "Acceso Ge
 - Miniaturas sin borde grueso: `bg-white shadow-sm` (Bento), no `border`.
   Si la imagen es un comprobante/captura, `object-contain` (no `object-cover`)
   para no recortar monto/fecha/operacion.
+
+### Radios: que token para que (guardrail: `scripts/check-radius.mjs`, parte de `check:tokens`)
+
+- Tarjeta / modulo: `rounded-lg`. Capa flotante (popover, menu, navigation viewport, dialog, toast): `rounded-lg`.
+- Campo de formulario: `rounded-control`. Boton, chip, badge, buscador: `rounded-full`. Fila de lista: `rounded-row`. Miniatura: `rounded-thumb`.
+- Elemento anidado dentro de una superficie de 12px (item de menu, pestana activa, badge sobre portada): `rounded-sm` (8px, concentrico).
+- Esqueleto (`Skeleton`): el mismo radio del contenido que reemplaza; nunca `rounded-xl` (24px) en alturas bajas.
+- Prohibido: `rounded` suelto, `rounded-[..]`, `rounded-2xl/3xl`, `borderRadius` numerico (usar `var(--radius-*)`). Preferir el token con intencion sobre `rounded-md`.
 
 ### Radios: burbujas de chat
 

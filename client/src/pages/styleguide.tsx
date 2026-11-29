@@ -194,7 +194,7 @@ export default function Styleguide() {
     <div className="min-h-screen bg-white pb-24">
       <Container className="py-8 space-y-10">
         <div>
-          <h1 className="text-heading font-bold text-gray-900">Sistema de diseño — MilTareas</h1>
+          <h1 className="text-heading font-bold text-gray-900">Sistema de diseño — Pelota Amarilla</h1>
           <p className="text-sm text-gray-500 mt-1">
             Tokens + instancias en vivo de los componentes reales, con snippet de uso. Fuente de verdad: <code className="text-xs bg-gray-100 px-1 py-0.5 rounded">client/src/index.css</code> y <code className="text-xs bg-gray-100 px-1 py-0.5 rounded">tailwind.config.ts</code>.
           </p>

@@ -71,7 +71,7 @@ export default function OnboardingModal({ currentUser }: Props) {
       >
         <div className="text-center space-y-2">
           <div className="text-center"><BrandLogo size="lg" tone="light" /></div>
-          <DialogTitle className="text-heading font-bold text-gray-900">¡Bienvenido a MilTareas!</DialogTitle>
+          <DialogTitle className="text-heading font-bold text-gray-900">¡Bienvenido a Pelota Amarilla!</DialogTitle>
           <DialogDescription className="text-label text-gray-700">
             Completa tu perfil para continuar. Solo toma un momento.
           </DialogDescription>
@@ -146,7 +146,7 @@ export default function OnboardingModal({ currentUser }: Props) {
               {isSubmitting ? (
                 <><Loader2 className="w-4 h-4 animate-spin mr-2" />Guardando…</>
               ) : (
-                "Continuar a MilTareas"
+                "Continuar a Pelota Amarilla"
               )}
             </Button>
           </form>

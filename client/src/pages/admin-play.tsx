@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, CircleDollarSign, Gauge, Globe2, LayoutDashboard, SlidersHorizontal, ListChecks, MapPin, ScrollText, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleDollarSign, Receipt, Wallet, Gauge, Globe2, LayoutDashboard, SlidersHorizontal, ListChecks, MapPin, ScrollText, Users, type LucideIcon } from "lucide-react";
 import { ListScreen } from "@/components/ui/list-screen";
 import { PageLoader } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,6 +20,8 @@ import { AdminVenueForm, AdminPlayerForm } from "@/components/pichangas/admin-fo
 import { AdminGeoView } from "@/components/pichangas/admin-geo";
 import { AdminFiltersView } from "@/components/pichangas/admin-filters";
 import { AdminRulesView } from "@/components/pichangas/admin-rules";
+import { AdminPaymentsView } from "@/components/pichangas/admin-payments";
+import { AdminAccountsView } from "@/components/pichangas/admin-accounts";
 import {
   cancelMatchRequest, createMatchRequest, createPlayerRequest, createVenueRequest, deleteMatchRequest, deletePlayerRequest, deleteVenueRequest,
   setPlayerStatusRequest, setVenueActiveRequest, updateMatchRequest, updatePlayerRequest, updateVenueRequest,
@@ -31,6 +33,8 @@ import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, priceLabel, timeLabel } from "@/
 const NAV: ShellItem[] = [
   { id: "overview", label: "Resumen", icon: LayoutDashboard, path: ADMIN_ROUTES.overview },
   { id: "matches", label: "Partidos", icon: CalendarDays, path: ADMIN_ROUTES.matches },
+  { id: "payments", label: "Pagos", icon: Receipt, path: ADMIN_ROUTES.payments },
+  { id: "accounts", label: "Cuentas", icon: Wallet, path: ADMIN_ROUTES.accounts },
   { id: "venues", label: "Canchas", icon: MapPin, path: ADMIN_ROUTES.venues },
   { id: "players", label: "Jugadores", icon: Users, path: ADMIN_ROUTES.players },
   { id: "rules", label: "Reglas", icon: ScrollText, path: ADMIN_ROUTES.rules },
@@ -56,7 +60,7 @@ function OverviewView() {
   if (isLoading || !data) {
     return (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-busy="true">
-        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28 rounded-md bg-night-container" />)}
+        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28 rounded-lg bg-night-container" />)}
       </div>
     );
   }
@@ -423,6 +427,8 @@ function PlayersView() {
 const SECTIONS = {
   overview: { title: "Panel", subtitle: "Resumen de la plataforma.", View: OverviewView },
   matches: { title: "Partidos", subtitle: "Todos los partidos convocados.", View: MatchesView },
+  payments: { title: "Pagos", subtitle: "Comprobantes de pago manual: aprueba o rechaza cada transferencia.", View: () => <AdminPaymentsView /> },
+  accounts: { title: "Cuentas de pago", subtitle: "Números de cuenta o celular donde los jugadores transfieren el pago manual.", View: () => <AdminAccountsView /> },
   venues: { title: "Canchas", subtitle: "Crea, edita y aprueba las canchas donde se juegan los partidos.", View: VenuesView },
   players: { title: "Jugadores", subtitle: "Crea, edita y administra las cuentas de los jugadores.", View: PlayersView },
   rules: { title: "Reglas", subtitle: "Las reglas del encuentro que ven los jugadores en cada partido y en su pase.", View: () => <AdminRulesView /> },

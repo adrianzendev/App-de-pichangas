@@ -13,7 +13,7 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 // 96/192 son de avatar (con ?sq=1: recorte cuadrado centrado); 320/640 del chat y de avatares grandes.
 const THUMB_WIDTHS = new Set([96, 192, 320, 640]);
 const THUMB_MIME = new Set(["image/jpeg", "image/png", "image/webp"]); // GIF se sirve original (animado)
-const THUMB_DIR = path.join(os.tmpdir(), "miltareas-thumbs");
+const THUMB_DIR = path.join(os.tmpdir(), "pelotaamarilla-thumbs");
 const ONE_YEAR_SEC = 31536000;
 const thumbJobs = new Map<string, Promise<string | null>>(); // evita generar 2 veces la misma miniatura a la vez
 
