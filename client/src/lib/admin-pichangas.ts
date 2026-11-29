@@ -32,6 +32,8 @@ export interface AdminPlayer {
   name: string;
   email: string;
   whatsapp: string | null;
+  /** Foto de perfil (URL) o null. */
+  avatar: string | null;
   status: string | null;
   lastSeen: string | null;
   createdAt: string | null;
@@ -39,6 +41,8 @@ export interface AdminPlayer {
   organized: number;
   /** Tiene activado su perfil de anfitrion (puede crear partidos). */
   isHost: boolean;
+  /** Posicion de juego del perfil: "portero" = arquero. */
+  position: string | null;
 }
 
 export interface AdminAdmin {
@@ -114,6 +118,16 @@ export async function uploadMatchCover(file: File): Promise<string> {
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.message ?? "No se pudo subir la portada");
   return body.url as string;
+}
+
+/** Cambia la foto de perfil de un jugador (solo admin). Devuelve la URL nueva. */
+export async function uploadPlayerPhoto(id: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append("photo", file);
+  const res = await fetch(`/api/admin/pichangas/players/${id}/photo`, { method: "POST", body: form, credentials: "include" });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.message ?? "No se pudo subir la foto");
+  return body.avatar as string;
 }
 
 export const createMatchRequest = (data: AdminMatchInput) => apiRequest("POST", "/api/admin/pichangas/matches", data);

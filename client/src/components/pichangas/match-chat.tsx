@@ -100,7 +100,7 @@ export function GeneralChat({ me, fill }: { me: ChatUser; fill?: boolean }) {
   );
 }
 
-/** Preguntas al organizador de un partido: abierto a cualquier jugador, aunque aun no tenga cupo. */
+/** Preguntas al anfitrión de un partido: abierto a cualquier jugador, aunque aun no tenga cupo. */
 export function MatchQuestions({ matchId, organizerId }: { matchId: string; organizerId: string }) {
   const me = useChatUser();
   if (!me) return null;
@@ -109,10 +109,10 @@ export function MatchQuestions({ matchId, organizerId }: { matchId: string; orga
       path={`/api/matches/${matchId}/questions`}
       me={me}
       organizerId={organizerId}
-      ariaLabel="Preguntas al organizador"
+      ariaLabel="Preguntas al anfitrión"
       emptyTitle="Aún no hay preguntas"
       emptyHint="Pregunta lo que quieras saber antes de reservar: nivel, cancha, arcos."
-      placeholder="Pregunta al organizador…"
+      placeholder="Pregunta al anfitrión…"
       header={<h2 className="truncate text-label font-bold text-night-text">Preguntas antes de reservar</h2>}
     />
   );

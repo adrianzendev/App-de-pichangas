@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { GoalkeeperIcon } from "@/components/pichangas/goalkeeper-icon";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { motion, useReducedMotion } from "framer-motion";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -24,6 +25,8 @@ export interface PlayerRowProps {
   onSelect?: () => void;
   /** Marcada (solo con `onSelect`). */
   selected?: boolean;
+  /** Guardameta (arquero): muestra el icono de guantes junto al nombre. */
+  goalkeeper?: boolean;
   /** Posicion en la lista: escalona la entrada de las filas. */
   index?: number;
   className?: string;
@@ -44,7 +47,7 @@ function GuestAvatar() {
 
 // Fila de jugador de la plantilla. La usan el detalle (confirmados, suplentes y el cupo libre) para que todas
 // las filas midan y se lean igual.
-export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, muted, guest, action, index = 0, onSelect, selected, className, title }: PlayerRowProps) {
+export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, muted, guest, action, index = 0, onSelect, selected, goalkeeper, className, title }: PlayerRowProps) {
   const reduce = useReducedMotion();
   return (
     <motion.li
@@ -67,9 +70,10 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
       <span className="w-4 shrink-0 text-right text-caption font-bold text-night-muted tabular-nums">{number ?? ""}</span>
       {guest && <GuestAvatar />}
       {!placeholder && !guest && <UserAvatar name={name} avatar={avatar} size="sm" />}
-      <span className={cn("min-w-0 flex-1 truncate text-body", highlight ? "font-bold text-pitch" : muted ? "text-night-muted" : "text-night-text")}>
+      <span className={cn("min-w-0 flex-1 truncate text-body", highlight ? cn("text-pitch", selected && "font-bold") : muted ? "text-night-muted" : "text-night-text")}>
         {isMe ? `${name} (tú)` : name}
       </span>
+      {goalkeeper && <GoalkeeperIcon />}
       {action && (
         // El boton rebota al entrar (escalonado por fila) y responde al mouse y al toque. El hover y el toque se mantienen
         // aun con "reducir movimiento": son un cambio de tamano corto, no un desplazamiento.

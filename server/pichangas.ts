@@ -447,7 +447,7 @@ export function registerPichangas(app: Express) {
       if (!row) return res.status(404).json({ message: "Partido no encontrado" });
 
       const players = await db
-        .select({ userId: matchPlayers.userId, name: users.name, avatar: users.avatar, status: matchPlayers.status, paid: matchPlayers.paid, guests: matchPlayers.guests, guestNames: matchPlayers.guestNames, joinedAt: matchPlayers.joinedAt, confirmedAt: matchPlayers.confirmedAt, receiptStatus: matchPlayers.receiptStatus, pendingSeats: matchPlayers.pendingSeats })
+        .select({ userId: matchPlayers.userId, name: users.name, avatar: users.avatar, status: matchPlayers.status, paid: matchPlayers.paid, guests: matchPlayers.guests, guestNames: matchPlayers.guestNames, joinedAt: matchPlayers.joinedAt, confirmedAt: matchPlayers.confirmedAt, receiptStatus: matchPlayers.receiptStatus, pendingSeats: matchPlayers.pendingSeats, position: sql<string | null>`(select ph.position from player_profiles ph where ph.user_id = ${matchPlayers.userId})` })
         .from(matchPlayers)
         .innerJoin(users, eq(matchPlayers.userId, users.id))
         .where(eq(matchPlayers.matchId, row.match.id))
@@ -508,7 +508,7 @@ export function registerPichangas(app: Express) {
     if (!userId) return;
     try {
       if (await isSuspended(userId)) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
-      const parsed = z.object({ description: z.string().trim().max(500).nullable() }).safeParse(req.body);
+      const parsed = z.object({ description: z.string().trim().max(2000).nullable() }).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
       const [updated] = await db
         .update(matches)
@@ -838,7 +838,7 @@ export function registerPichangas(app: Express) {
         .set({ status: "cancelled" })
         .where(and(eq(matches.id, req.params.id), eq(matches.organizerId, userId)))
         .returning();
-      if (!updated) return res.status(404).json({ message: "Partido no encontrado o no eres el organizador" });
+      if (!updated) return res.status(404).json({ message: "Partido no encontrado o no eres el anfitrión" });
       res.json(updated);
     } catch (error) {
       console.error("[POST /api/matches/:id/cancel] error:", error);

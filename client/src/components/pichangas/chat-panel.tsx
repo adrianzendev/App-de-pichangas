@@ -97,7 +97,7 @@ export function ChatPanel({
                   <div className="mb-1 flex flex-wrap items-baseline gap-2">
                     <span className="text-caption font-bold text-night-text">{message.name}</span>
                     {organizerId && message.userId === organizerId && (
-                      <NightBadge tone="pitch" size="sm" className="uppercase">Organizador</NightBadge>
+                      <NightBadge tone="pitch" size="sm" className="uppercase">Anfitrión</NightBadge>
                     )}
                     <span className="text-caption text-night-muted">{time12Label(message.createdAt)}</span>
                   </div>

@@ -24,7 +24,7 @@ export interface Venue {
 
 /** Posiciones de juego (mismos valores que el servidor: shared/schema.ts PLAYER_POSITIONS). */
 export const POSITION_OPTIONS = [
-  { value: "portero", label: "Portero" },
+  { value: "portero", label: "Guardameta" },
   { value: "defensa", label: "Defensa" },
   { value: "mediocampista", label: "Mediocampista" },
   { value: "delantero", label: "Delantero" },
@@ -91,6 +91,8 @@ export interface MatchPlayer {
   receiptStatus?: "pending" | "rejected" | null;
   /** Compra adicional: entradas extra (incluidos en `guests`) que aun no se pagan. */
   pendingSeats?: number;
+  /** Posicion de juego del perfil ("portero" = guardameta: lleva el icono de guantes). */
+  position?: string | null;
 }
 
 export interface MatchDetail extends MatchSummary {

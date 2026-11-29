@@ -1,7 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Camera } from "lucide-react";
+import { NightInput } from "@/components/pichangas/night-controls";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { toast } from "@/hooks/use-toast";
 import { SURFACE_LABEL } from "@/lib/pichangas";
-import type { AdminPlayer, AdminPlayerInput, AdminVenue, AdminVenueInput } from "@/lib/admin-pichangas";
-import { AdminField, AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas/admin-ui";
+import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
+import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas/admin-ui";
 
 const SURFACES = Object.entries(SURFACE_LABEL).map(([value, label]) => ({ value, label }));
 
@@ -102,11 +107,31 @@ interface PlayerFormProps {
 export function AdminPlayerForm({ open, player, saving, onClose, onSubmit }: PlayerFormProps) {
   const [f, setF] = useState({ name: "", email: "", whatsapp: "" });
   const [tried, setTried] = useState(false);
+  const qc = useQueryClient();
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   useEffect(() => {
     if (!open) return;
     setTried(false);
+    setPhoto(player?.avatar ?? null);
     setF(player ? { name: player.name, email: player.email, whatsapp: player.whatsapp ?? "" } : { name: "", email: "", whatsapp: "" });
   }, [open, player?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const changePhoto = async (file?: File) => {
+    if (!file || !player) return;
+    setUploading(true);
+    try {
+      setPhoto(await uploadPlayerPhoto(player.id, file));
+      void qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/admin/pichangas") || String(q.queryKey[0]).startsWith("/api/matches") });
+      toast({ title: "Foto actualizada", variant: "success" });
+    } catch (e) {
+      toast({ variant: "destructive", title: "No pudimos subir la foto", description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setUploading(false);
+      if (photoInput.current) photoInput.current.value = "";
+    }
+  };
 
   const badName = f.name.trim().length < 2;
   const badEmail = !/^\S+@\S+\.\S+$/.test(f.email.trim());
@@ -127,6 +152,18 @@ export function AdminPlayerForm({ open, player, saving, onClose, onSubmit }: Pla
       submitLabel={saving ? "Guardando…" : player ? "Guardar cambios" : "Crear jugador"}
       submitDisabled={saving}
     >
+      <div className="flex items-center gap-4" data-testid="admin-player-photo">
+        <UserAvatar name={f.name || "Jugador"} avatar={photo} size="xl" />
+        <div className="space-y-1">
+          <NightInput ref={photoInput} id="ap-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" data-testid="input-player-photo" onChange={(e) => void changePhoto(e.target.files?.[0])} />
+          {player ? (
+            <AdminButton onClick={() => photoInput.current?.click()} disabled={uploading}><Camera className="size-icon-md" aria-hidden />{uploading ? "Subiendo…" : "Cambiar foto"}</AdminButton>
+          ) : (
+            <p className="text-label text-night-muted">La foto se puede cambiar después de crear al jugador.</p>
+          )}
+          {player && <p className="text-caption text-night-muted">JPG, PNG o WebP · máx. 8 MB</p>}
+        </div>
+      </div>
       <AdminField label="Nombre" htmlFor="ap-name" error={tried && badName && "Mínimo 2 caracteres."}>
         <AdminInput id="ap-name" value={f.name} maxLength={80} aria-invalid={tried && badName} onChange={(e) => setF({ ...f, name: e.target.value })} />
       </AdminField>

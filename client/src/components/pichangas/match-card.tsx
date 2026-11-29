@@ -65,7 +65,7 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
         {started && <NightBadge tone="crimson" size="sm" className="mb-2 ml-2 inline-block align-top">En juego</NightBadge>}
         <h3 className="truncate text-subheading font-bold text-night-text">{match.title}</h3>
         <p className="flex items-center gap-1 text-label text-night-muted">
-          <MapPin className="size-icon-md shrink-0 fill-current text-night-text [&_circle]:fill-night-lowest" aria-hidden />
+          <MapPin className="size-icon-md shrink-0 fill-current text-night-muted [&_circle]:fill-night-lowest" aria-hidden />
           <span className="truncate">{match.venue.name} · {match.venue.district}</span>
         </p>
       </header>
@@ -74,7 +74,7 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         {/* Anfitrion: el mismo componente que el detalle del partido. */}
-        <OrganizerCard name={match.organizerName} avatar={match.organizerAvatar} className="min-w-0 px-1" />
+        <OrganizerCard compact name={match.organizerName} avatar={match.organizerAvatar} className="min-w-0 px-1" />
         <SeatCount match={match} />
       </div>
 

@@ -10,6 +10,8 @@ import {
   AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute,
 } from "@/components/pichangas/admin-ui";
 import { NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { GoalkeeperIcon, isGoalkeeper } from "@/components/pichangas/goalkeeper-icon";
 import { NightInput } from "@/components/pichangas/night-controls";
 import { LOGOUT_ACTION, PlayerShell, type ShellItem } from "@/components/pichangas/player-shell";
 import { ProfileMenuButton } from "@/components/layout/profile-menu-button";
@@ -43,6 +45,7 @@ const NAV: ShellItem[] = [
     children: [
       { id: "players", label: "Jugadores", icon: Users, path: ADMIN_ROUTES.players },
       { id: "hosts", label: "Anfitriones", icon: Users, path: ADMIN_ROUTES.hosts },
+      { id: "goalkeepers", label: "Guardametas", icon: Users, path: ADMIN_ROUTES.goalkeepers },
       { id: "admins", label: "Administradores", icon: Users, path: ADMIN_ROUTES.admins },
     ],
   },
@@ -213,7 +216,7 @@ function MatchesView() {
       <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={7} onRetry={() => refetch()}>
         <AdminTable minWidth={960}>
           <AdminThead>
-            <tr><AdminTh>Partido</AdminTh><AdminTh>Cancha</AdminTh><AdminTh>Organiza</AdminTh><AdminTh align="center">Entradas</AdminTh><AdminTh align="right">Cuota</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
+            <tr><AdminTh>Partido</AdminTh><AdminTh>Cancha</AdminTh><AdminTh>Anfitrión</AdminTh><AdminTh align="center">Entradas</AdminTh><AdminTh align="right">Cuota</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
           </AdminThead>
           <AdminTbody>
             {rows.map((m) => {
@@ -359,10 +362,11 @@ function lastSeenLabel(iso: string | null): string {
   return `Hace ${Math.round(mins / 1440)} d`;
 }
 
-function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" }) {
+function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" | "goalkeepers" }) {
   const { data: all = [], isLoading, isError, refetch } = useAdminPlayers();
   // Anfitriones = jugadores con el perfil de host activado.
-  const data = scope === "hosts" ? all.filter((p) => p.isHost) : all;
+  // Guardametas = jugadores que eligieron la posicion de guardameta en su perfil.
+  const data = scope === "hosts" ? all.filter((p) => p.isHost) : scope === "goalkeepers" ? all.filter((p) => isGoalkeeper(p.position)) : all;
   const setHost = useAdminAction(setPlayerHostRequest);
   const toggleHost = (p: AdminPlayer) =>
     setHost.mutate({ id: p.id, isHost: !p.isHost }, {
@@ -420,7 +424,10 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" }) {
               const suspended = p.status === "suspended";
               return (
                 <AdminTr key={p.id} data-testid={`admin-player-${p.id}`} onOpen={() => setForm(p)}>
-                  <AdminTd tone="primary">{p.name}<AdminSub>{p.email}</AdminSub></AdminTd>
+                  <AdminTd tone="primary">
+                    <span className="inline-flex items-center gap-2"><UserAvatar name={p.name} avatar={p.avatar} size="sm" />{p.name}{isGoalkeeper(p.position) && <GoalkeeperIcon />}</span>
+                    <AdminSub>{p.email}</AdminSub>
+                  </AdminTd>
                   <AdminTd align="center" tone="secondary">{p.joined}</AdminTd>
                   <AdminTd align="center" tone="secondary">{p.organized}</AdminTd>
                   <AdminTd tone="secondary">{lastSeenLabel(p.lastSeen)}</AdminTd>
@@ -474,6 +481,7 @@ const SECTIONS = {
   accounts: { title: "Cuentas de pago", subtitle: "Números de cuenta o celular donde los jugadores transfieren el pago manual.", View: () => <AdminAccountsView /> },
   venues: { title: "Canchas", subtitle: "Crea, edita y aprueba las canchas donde se juegan los partidos.", View: VenuesView },
   players: { title: "Jugadores", subtitle: "Crea, edita y administra las cuentas de los jugadores.", View: () => <PlayersView /> },
+  goalkeepers: { title: "Guardametas", subtitle: "Jugadores que juegan de guardameta (arquero): llevan guantes junto a su nombre en las plantillas.", View: () => <PlayersView scope="goalkeepers" /> },
   hosts: { title: "Anfitriones", subtitle: "Jugadores con perfil de anfitrión: pueden crear y organizar partidos.", View: () => <PlayersView scope="hosts" /> },
   admins: { title: "Administradores", subtitle: "Cuentas con acceso al panel de administración.", View: () => <AdminAdminsView /> },
   rules: { title: "Reglas", subtitle: "Las reglas del encuentro que ven los jugadores en cada partido y en su entrada.", View: () => <AdminRulesView /> },

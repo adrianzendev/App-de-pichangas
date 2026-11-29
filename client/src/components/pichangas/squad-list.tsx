@@ -1,4 +1,5 @@
 import { NightBadge } from "@/components/pichangas/night-ui";
+import { isGoalkeeper } from "@/components/pichangas/goalkeeper-icon";
 import { HoldCountdown } from "@/components/pichangas/hold-countdown";
 import { PlayerRow } from "@/components/pichangas/player-row";
 import { cn } from "@/lib/utils";
@@ -65,6 +66,7 @@ export function SquadList({
               name={p.name}
               avatar={p.avatar}
               isMe={p.userId === currentUserId}
+              goalkeeper={isGoalkeeper(p.position)}
               number={seatOf[i]}
               index={rowIndex(i)}
               highlight={mine}

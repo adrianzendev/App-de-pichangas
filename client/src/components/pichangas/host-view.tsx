@@ -75,7 +75,7 @@ export function HostView({ userId }: { userId: string }) {
         submitDisabled={updateDescription.isPending}
       >
         <AdminField label="Descripción (opcional)" htmlFor="host-description" hint="Se muestra como «Descripción» en el detalle. Ejemplo: lleva tu camiseta, hay estacionamiento, etc.">
-          <AdminTextarea id="host-description" rows={4} maxLength={500} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <AdminTextarea id="host-description" rows={10} maxLength={2000} value={draft} onChange={(e) => setDraft(e.target.value)} />
         </AdminField>
       </AdminFormDialog>
     );

@@ -177,13 +177,13 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   const passValue = `PICHANGA|pase:${number}|partido:${match.id}|jugador:${me.id}|${match.title}`;
 
   const status = cancelled
-    ? { title: "Partido cancelado", icon: <XCircle className="size-icon-xl" aria-hidden />, tone: "muted" as const, copy: "El organizador canceló esta pichanga." }
+    ? { title: "Partido cancelado", icon: <XCircle className="size-icon-xl" aria-hidden />, tone: "muted" as const, copy: "El anfitrión canceló esta pichanga." }
     : finished
       ? { title: "Partido finalizado", icon: <CheckCircle2 className="size-icon-xl" aria-hidden />, tone: "muted" as const, copy: "Gracias por jugar. Nos vemos en la próxima." }
       : waitlist
         ? { title: "Estás de suplente", icon: <Clock className="size-icon-xl" aria-hidden />, tone: "orchid" as const, copy: "Si alguien se baja, ocupas su lugar y te avisamos." }
         : isOrganizer
-          ? { title: "Organizas este partido", icon: <CheckCircle2 className="size-icon-xl" aria-hidden />, tone: "pitch" as const, copy: "Tu entrada ya está lista para el ingreso." }
+          ? { title: "Eres el anfitrión de este partido", icon: <CheckCircle2 className="size-icon-xl" aria-hidden />, tone: "pitch" as const, copy: "Tu entrada ya está lista para el ingreso." }
           : { title: "¡Entrada asegurada!", icon: <CheckCircle2 className="size-icon-xl" aria-hidden />, tone: "pitch" as const, copy: "Ya eres parte de la pichanga." };
 
   const share = async () => {
@@ -215,7 +215,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
       : waitlist
         ? <NightBadge tone="accent">Suplente</NightBadge>
         : isOrganizer
-          ? <NightBadge tone="pitch" className="whitespace-nowrap">Organizas este partido</NightBadge>
+          ? <NightBadge tone="pitch" className="whitespace-nowrap">Eres el anfitrión de este partido</NightBadge>
           : <NightBadge tone="pitch" className="whitespace-nowrap">Entrada confirmada</NightBadge>;
 
   // Nombres de los acompañantes: si faltan, van ARRIBA de todo (es lo unico que la persona tiene que hacer); si no, al final.

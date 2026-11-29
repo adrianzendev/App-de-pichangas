@@ -949,7 +949,7 @@ export const insertRuleSchema = z.object({
 export const insertMatchSchema = z.object({
   venueId: z.string().min(1),
   title: z.string().trim().min(3).max(100),
-  description: z.string().trim().max(500).optional().nullable(),
+  description: z.string().trim().max(2000).optional().nullable(),
   startsAt: z.coerce.date().refine((d) => d.getTime() > Date.now(), "La fecha debe ser futura"),
   durationMinutes: z.coerce.number().int().min(30).max(240).default(60),
   format: z.enum(MATCH_FORMATS),

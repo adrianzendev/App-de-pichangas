@@ -107,6 +107,7 @@ export const ADMIN_ROUTES = {
   venues: "/panel/venues",
   players: "/panel/players",
   hosts: "/panel/hosts",
+  goalkeepers: "/panel/goalkeepers",
   admins: "/panel/admins",
   rules: "/panel/rules",
   geo: "/panel/geo",

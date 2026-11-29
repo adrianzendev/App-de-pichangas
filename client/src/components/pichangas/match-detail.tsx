@@ -197,7 +197,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   if (cancelled) {
     cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Partido cancelado</Button>;
   } else if (isOrganizer) {
-    cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Organizas este partido</Button>;
+    cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Eres el anfitrión de este partido</Button>;
   } else if (started && !me?.paid) {
     cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Inscripciones cerradas · el partido ya empezó</Button>;
   } else if (me) {
@@ -305,16 +305,18 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
               <br />
               {match.venue.address ? `${match.venue.address}, ` : ""}{match.venue.district}
             </InfoRow>
-            {match.description && (
-              <InfoRow icon={FileText} title="Descripción" className="col-span-2">
-                <span className="whitespace-pre-line">{match.description}</span>
-              </InfoRow>
-            )}
           </div>
 
           {/* El organizador vive dentro de la tarjeta de datos del partido, debajo de la direccion. */}
           <OrganizerCard name={organizerName} avatar={organizerAvatar} isMe={isOrganizer} className="mt-4 border-t border-night-high pt-4" />
         </section>
+
+        {/* La descripcion va fuera de la caja de datos, debajo: mismo InfoRow (icono + titulo en negrita + texto normal). */}
+        {match.description && (
+          <InfoRow icon={FileText} title="Descripción" className="px-1">
+            <span className="whitespace-pre-line">{match.description}</span>
+          </InfoRow>
+        )}
         </div>
 
         <div className="space-y-section-gap lg:col-start-2 lg:row-start-2">

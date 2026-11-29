@@ -217,6 +217,45 @@ test.describe("Pago manual con comprobante", () => {
 });
 
 test.describe("Panel de administracion", () => {
+  test("Usuarios: el admin cambia la foto de perfil desde la edición del jugador", async ({ page, context }) => {
+    await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
+    await loginApi(context.request, ADMIN);
+    const email = `foto-${Date.now()}@pichangas.test`;
+    const created = await context.request.post("/api/admin/pichangas/players", { data: { name: "Prueba Foto", email, whatsapp: null } });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+    try {
+      await page.goto(`/panel/players/${id.slice(0, 8)}`, { waitUntil: "networkidle" });
+      await expect(page.getByRole("heading", { name: "Editar jugador" })).toBeVisible();
+      await page.getByTestId("input-player-photo").setInputFiles({ name: "foto.png", mimeType: "image/png", buffer: await png() });
+      await expect(page.getByText("Foto actualizada", { exact: true })).toBeVisible({ timeout: 15_000 });
+      const list: { id: string; avatar: string | null }[] = await (await context.request.get("/api/admin/pichangas/players")).json();
+      expect(list.find((p) => p.id === id)?.avatar).toMatch(/\/uploads\/pichangas\/.+\.jpg$|\/objects\//);
+    } finally { await context.request.delete(`/api/admin/pichangas/players/${id}`); }
+  });
+
+  test("Guardametas: tabla en Usuarios y guantes junto al nombre en la plantilla", async ({ page, context, browser }) => {
+    await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
+    // Un jugador de prueba marca su posicion como guardameta
+    const gk = await browser.newContext({ baseURL: "http://localhost:5000" });
+    await loginApi(gk.request, "frank@pichangas.test");
+    expect((await gk.request.put("/api/player/profile", { data: { age: 30, position: "portero" } })).status()).toBe(200);
+    try {
+      await loginApi(context.request, ADMIN);
+      await page.goto("/panel/goalkeepers", { waitUntil: "networkidle" });
+      await expect(page.getByRole("heading", { name: "Guardametas", level: 1 })).toBeVisible();
+      const row = page.getByRole("row", { name: /Frank/ });
+      await expect(row).toBeVisible();
+      await expect(row.getByRole("img", { name: "Guardameta" })).toBeVisible();
+      // En la lista general de jugadores también lleva los guantes
+      await page.goto("/panel/players", { waitUntil: "networkidle" });
+      await expect(page.getByRole("row", { name: /Frank/ }).getByRole("img", { name: "Guardameta" })).toBeVisible();
+    } finally {
+      await gk.request.put("/api/player/profile", { data: { age: 30, position: null } });
+      await gk.close();
+    }
+  });
+
   test("Partidos: un clic en la fila abre la edición como página (URL con el id), no como modal", async ({ page, context }) => {
     await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
     await loginApi(context.request, ADMIN);
@@ -269,13 +308,13 @@ test.describe("Panel de administracion", () => {
     await expect(page.getByRole("table")).toBeVisible();
   });
 
-  test("Usuarios: el submenu tiene Jugadores, Anfitriones y Administradores y se abre solo en su pantalla", async ({ page, context }) => {
+  test("Usuarios: el submenu tiene Jugadores, Anfitriones, Guardametas y Administradores y se abre solo en su pantalla", async ({ page, context }) => {
     await context.addInitScript(() => localStorage.setItem("analytics-consent", "denied"));
     await loginApi(context.request, ADMIN);
     await page.goto("/panel", { waitUntil: "networkidle" });
     await expect(page.locator("#submenu-users")).toHaveCount(0);
     await page.getByRole("button", { name: "Usuarios" }).click();
-    await expect(page.locator("#submenu-users button")).toHaveText(["Jugadores", "Anfitriones", "Administradores"]);
+    await expect(page.locator("#submenu-users button")).toHaveText(["Jugadores", "Anfitriones", "Guardametas", "Administradores"]);
     await page.getByRole("button", { name: "Administradores" }).click();
     await expect(page).toHaveURL(new RegExp("/panel/admins"));
     await expect(page.getByRole("heading", { name: "Administradores" })).toBeVisible();

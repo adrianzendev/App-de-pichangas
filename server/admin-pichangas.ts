@@ -156,6 +156,37 @@ export function registerAdminPichangas(app: Express) {
     });
   });
 
+  // Foto de perfil de un jugador (la cambia el administrador): se recorta a 400x400 y se guarda igual que las portadas.
+  app.post("/api/admin/pichangas/players/:id/photo", (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    coverUpload.single("photo")(req, res, async (uploadError) => {
+      try {
+        if (uploadError) return res.status(400).json({ message: "La imagen pesa más de 8 MB o no es válida" });
+        if (!req.file) return res.status(400).json({ message: "Sube una imagen JPG, PNG o WebP" });
+        const [u] = await db.select({ id: users.id }).from(users).where(eq(users.id, req.params.id));
+        if (!u) return res.status(404).json({ message: "El jugador no existe" });
+        const buffer = await sharp(req.file.buffer).rotate().resize(400, 400, { fit: "cover", position: "attention" }).jpeg({ quality: 85 }).toBuffer();
+        let avatar: string;
+        if (hasObjectStorage()) {
+          avatar = await new ObjectStorageService().uploadObjectEntity(buffer, "image/jpeg");
+        } else if (process.env.VERCEL) {
+          return res.status(503).json({ message: "Falta configurar el almacenamiento de objetos (R2) para subir fotos" });
+        } else {
+          const dir = path.join(process.cwd(), "uploads", "pichangas");
+          fs.mkdirSync(dir, { recursive: true });
+          const name = `${randomUUID()}.jpg`;
+          fs.writeFileSync(path.join(dir, name), buffer);
+          avatar = `/uploads/pichangas/${name}`;
+        }
+        await db.update(users).set({ avatar }).where(eq(users.id, u.id));
+        res.json({ avatar });
+      } catch (error) {
+        console.error("[POST /api/admin/pichangas/players/:id/photo] error:", error);
+        res.status(500).json({ message: "No se pudo subir la foto" });
+      }
+    });
+  });
+
   // Pagos manuales: comprobantes que subieron los jugadores. Aprobar marca el cupo como pagado; rechazar reinicia el plazo de
   // 10 min para que el jugador vuelva a enviarlo (si no lo hace, la entrada se libera solo).
   app.get("/api/admin/pichangas/receipts", async (req, res) => {
@@ -431,11 +462,13 @@ export function registerAdminPichangas(app: Express) {
     try {
       const rows = await db
         .select({
-          id: users.id, name: users.name, email: users.email, whatsapp: users.whatsapp, status: users.status, lastSeen: users.lastSeen, createdAt: users.createdAt,
+          id: users.id, name: users.name, email: users.email, whatsapp: users.whatsapp, avatar: users.avatar, status: users.status, lastSeen: users.lastSeen, createdAt: users.createdAt,
           joined: sql<number>`count(${matchPlayers.id})::int`,
           organized: sql<number>`(select count(*)::int from ${matches} m where m.organizer_id = ${users.id})`,
           // Anfitrion: tiene activado su perfil de host (puede crear partidos).
           isHost: sql<boolean>`coalesce((select ph.is_host from player_profiles ph where ph.user_id = ${users.id}), false)`,
+          // Posicion de juego del perfil ("portero" = arquero).
+          position: sql<string | null>`(select ph.position from player_profiles ph where ph.user_id = ${users.id})`,
         })
         .from(users)
         .leftJoin(matchPlayers, eq(matchPlayers.userId, users.id))
