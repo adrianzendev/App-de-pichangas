@@ -89,7 +89,7 @@ export interface MatchPlayer {
   holdExpiresAt?: string | null;
   /** Pago manual: "pending" = comprobante enviado, espera al administrador; "rejected" = fue rechazado (hay que volver a enviarlo). */
   receiptStatus?: "pending" | "rejected" | null;
-  /** Compra adicional: cupos extra (incluidos en `guests`) que aun no se pagan. */
+  /** Compra adicional: entradas extra (incluidos en `guests`) que aun no se pagan. */
   pendingSeats?: number;
 }
 
@@ -167,6 +167,9 @@ export function dayLabel(iso: string, now = new Date()): string {
   const day = d.toLocaleDateString("es-PE", { timeZone: TZ, day: "numeric" });
   return `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${day}`;
 }
+
+/** El partido ya empezo (en juego o terminado): no admite inscripciones. */
+export const hasStarted = (m: { startsAt: string }): boolean => Date.parse(m.startsAt) <= Date.now();
 
 /** "8:00 p. m." -> "20:00": formato de 24 h, como se juega en Lima. */
 export function timeLabel(iso: string): string {
@@ -350,7 +353,7 @@ export type MatchSort = "time" | "price" | "spots";
 export const SORT_OPTIONS: readonly { id: MatchSort; label: string }[] = [
   { id: "time", label: "Más próximas" },
   { id: "price", label: "Más baratas" },
-  { id: "spots", label: "Más cupos libres" },
+  { id: "spots", label: "Más entradas disponibles" },
 ];
 
 // ───────────── Pase digital del partido ─────────────
@@ -411,8 +414,8 @@ export function mapsUrl(venue: Venue): string {
 export function inviteMessage(match: MatchSummary): string {
   const left = spotsLeft(match);
   const link = typeof window !== "undefined" ? `${window.location.origin}${PLAY_ROUTES.match(match)}` : "";
-  const cupos = left === 0 ? "ya esta completo, entra de suplente" : left === 1 ? "queda 1 cupo" : `quedan ${left} cupos`;
-  return `Anotate conmigo a "${match.title}" · ${whenLabel(match.startsAt, match.durationMinutes)} en ${match.venue.name}, ${match.venue.district}. ${cupos}.${link ? `\n${link}` : ""}`;
+  const cupos = left === 0 ? "ya esta completo, entra de suplente" : left === 1 ? "queda 1 entrada" : `quedan ${left} entradas`;
+  return `Inscríbete conmigo a "${match.title}" · ${whenLabel(match.startsAt, match.durationMinutes)} en ${match.venue.name}, ${match.venue.district}. ${cupos}.${link ? `\n${link}` : ""}`;
 }
 
 /** Regla del encuentro tal como la configura el admin (GET /api/pichanga-rules). */

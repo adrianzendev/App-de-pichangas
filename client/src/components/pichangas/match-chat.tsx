@@ -6,7 +6,8 @@ import { ChatPanel } from "@/components/pichangas/chat-panel";
 import { NightBadge } from "@/components/pichangas/night-ui";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
-import { dayLabel, spotsLeft, timeRange12, useMatch } from "@/lib/pichangas";
+import { spotsLeft, useMatch } from "@/lib/pichangas";
+import { MatchWhen } from "@/components/pichangas/match-bits";
 
 type ChatUser = { id: string; name: string; avatar?: string | null };
 
@@ -48,17 +49,17 @@ export function MatchChat({ matchId, me, fill }: MatchChatProps) {
             </span>
             <div className="min-w-0">
               <h2 className="truncate text-label font-bold text-night-text">{match.title}</h2>
-              <p className="truncate text-caption text-night-muted">{dayLabel(match.startsAt)} · {timeRange12(match.startsAt, match.durationMinutes)}</p>
+              <p className="truncate text-caption text-night-muted"><MatchWhen match={match} /></p>
               <p className="flex items-center gap-1 text-caption text-pitch">
                 <Users className="size-icon-sm" aria-hidden />
-                {confirmedPlayers.length} {confirmedPlayers.length === 1 ? "pelotero anotado" : "peloteros anotados"}
+                {confirmedPlayers.length} {confirmedPlayers.length === 1 ? "pelotero inscrito" : "peloteros inscritos"}
                 {waitlistCount > 0 && ` · ${waitlistCount} en espera`}
               </p>
             </div>
           </Link>
           {!fill && (
             <NightBadge tone="muted" size="sm" className="shrink-0">
-              {left === 0 ? "Completo" : left === 1 ? "Falta 1 cupo" : `Faltan ${left} cupos`}
+              {left === 0 ? "Completo" : left === 1 ? "Falta 1 entrada" : `Faltan ${left} entradas`}
             </NightBadge>
           )}
         </>

@@ -157,7 +157,7 @@ export function registerAdminPichangas(app: Express) {
   });
 
   // Pagos manuales: comprobantes que subieron los jugadores. Aprobar marca el cupo como pagado; rechazar reinicia el plazo de
-  // 10 min para que el jugador vuelva a enviarlo (si no lo hace, el cupo se libera solo).
+  // 10 min para que el jugador vuelva a enviarlo (si no lo hace, la entrada se libera solo).
   app.get("/api/admin/pichangas/receipts", async (req, res) => {
     if (!requireAdmin(req, res)) return;
     try {
@@ -176,7 +176,7 @@ export function registerAdminPichangas(app: Express) {
         .limit(200);
       res.json(rows.map((r) => ({
         ...r,
-        // Compra adicional: se cobran solo los cupos extra (pendingSeats); si no, la inscripcion completa.
+        // Compra adicional: se cobran solo los entradas extra (pendingSeats); si no, la inscripcion completa.
         status: r.receiptStatus === "pending" ? "pending" : r.paid && r.pendingSeats === 0 ? "approved" : "rejected",
         amount: Number(r.pricePerPlayer ?? 0) * (r.pendingSeats > 0 ? r.pendingSeats : 1 + r.guests),
       })));
@@ -192,7 +192,7 @@ export function registerAdminPichangas(app: Express) {
     if (action !== "approve" && action !== "reject") return res.status(400).json({ message: "Acción inválida" });
     try {
       const [row] = await db.select({ id: matchPlayers.id, receiptStatus: matchPlayers.receiptStatus, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(eq(matchPlayers.id, req.params.id));
-      if (!row) return res.status(404).json({ message: "El cupo ya no existe (su reserva venció)" });
+      if (!row) return res.status(404).json({ message: "La entrada ya no existe (su reserva venció)" });
       if (row.paid && row.pendingSeats === 0) return res.status(409).json({ message: "Este pago ya estaba aprobado" });
       if (row.receiptStatus !== "pending") return res.status(409).json({ message: "Este comprobante ya fue revisado" });
       if (action === "approve") {
@@ -319,7 +319,7 @@ export function registerAdminPichangas(app: Express) {
         .select({ n: sql<number>`count(*)::int` })
         .from(matchPlayers)
         .where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.status, "confirmed")));
-      if (parsed.data.maxPlayers < n) return res.status(400).json({ message: `Ya hay ${n} jugadores confirmados: el cupo no puede ser menor` });
+      if (parsed.data.maxPlayers < n) return res.status(400).json({ message: `Ya hay ${n} jugadores confirmados: el total de entradas no puede ser menor` });
       const [updated] = await db
         .update(matches)
         .set({ ...parsed.data, description: parsed.data.description ?? null, pricePerPlayer: String(parsed.data.pricePerPlayer) })
@@ -434,6 +434,8 @@ export function registerAdminPichangas(app: Express) {
           id: users.id, name: users.name, email: users.email, whatsapp: users.whatsapp, status: users.status, lastSeen: users.lastSeen, createdAt: users.createdAt,
           joined: sql<number>`count(${matchPlayers.id})::int`,
           organized: sql<number>`(select count(*)::int from ${matches} m where m.organizer_id = ${users.id})`,
+          // Anfitrion: tiene activado su perfil de host (puede crear partidos).
+          isHost: sql<boolean>`coalesce((select ph.is_host from player_profiles ph where ph.user_id = ${users.id}), false)`,
         })
         .from(users)
         .leftJoin(matchPlayers, eq(matchPlayers.userId, users.id))
@@ -445,6 +447,38 @@ export function registerAdminPichangas(app: Express) {
     } catch (error) {
       console.error("[GET /api/admin/pichangas/players] error:", error);
       res.status(500).json({ message: "No se pudieron cargar los jugadores" });
+    }
+  });
+
+  // Anfitriones: activar o quitar el perfil de host de un jugador.
+  app.patch("/api/admin/pichangas/players/:id/host", async (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const parsed = z.object({ isHost: z.boolean() }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
+    try {
+      const [u] = await db.select({ id: users.id }).from(users).where(eq(users.id, req.params.id));
+      if (!u) return res.status(404).json({ message: "Jugador no encontrado" });
+      await db.execute(sql`insert into player_profiles (user_id, is_host) values (${u.id}, ${parsed.data.isHost}) on conflict (user_id) do update set is_host = excluded.is_host`);
+      res.json({ id: u.id, isHost: parsed.data.isHost });
+    } catch (error) {
+      console.error("[PATCH /api/admin/pichangas/players/:id/host] error:", error);
+      res.status(500).json({ message: "No se pudo actualizar al anfitrión" });
+    }
+  });
+
+  // Administradores: la cuenta principal y las cuentas con rol de agente.
+  app.get("/api/admin/pichangas/admins", async (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const rows = await db
+        .select({ id: users.id, name: users.name, email: users.email, role: users.role, status: users.status, lastSeen: users.lastSeen })
+        .from(users)
+        .where(sql`${users.email} = 'admin@miltareas.com' or ${users.role} in ('admin', 'agent')`)
+        .orderBy(asc(users.name));
+      res.json(rows);
+    } catch (error) {
+      console.error("[GET /api/admin/pichangas/admins] error:", error);
+      res.status(500).json({ message: "No se pudieron cargar los administradores" });
     }
   });
 

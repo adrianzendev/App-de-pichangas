@@ -54,7 +54,7 @@ export function AdminPaymentsView() {
               <AdminTr key={r.id} data-testid={`admin-receipt-${r.id}`}>
                 <AdminTd tone="primary">{r.playerName}<AdminSub>{r.playerEmail}</AdminSub></AdminTd>
                 <AdminTd>{r.matchTitle}<AdminSub>{dayLabel(r.startsAt)} · {timeLabel(r.startsAt)}</AdminSub></AdminTd>
-                <AdminTd align="right" tone="primary">{priceLabel(r.amount)}<AdminSub>{r.guests > 0 ? `${1 + r.guests} cupos` : "1 cupo"}</AdminSub></AdminTd>
+                <AdminTd align="right" tone="primary">{priceLabel(r.amount)}<AdminSub>{r.guests > 0 ? `${1 + r.guests} entradas` : "1 entrada"}</AdminSub></AdminTd>
                 <AdminTd>
                   <a href={r.receiptUrl} target="_blank" rel="noreferrer" className="inline-block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch" aria-label={`Abrir el comprobante de ${r.playerName}`}>
                     <img src={r.receiptUrl} alt="" loading="lazy" className="h-16 w-12 rounded-sm border border-night-border object-cover" />
@@ -78,7 +78,7 @@ export function AdminPaymentsView() {
         open={!!toReject}
         onOpenChange={(o) => !o && setToReject(null)}
         title="¿Rechazar este comprobante?"
-        description={toReject ? `${toReject.playerName} tendrá 10 minutos para enviar otro; si no, el cupo se libera.` : undefined}
+        description={toReject ? `${toReject.playerName} tendrá 10 minutos para enviar otro; si no, la entrada se libera.` : undefined}
         confirmLabel="Rechazar"
         destructive
         onConfirm={() => toReject && run(toReject, "reject")}

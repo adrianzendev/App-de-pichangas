@@ -175,6 +175,10 @@ async function ensureMatchPhotosColumn() {
   }
 }
 
+/** id corto (8 caracteres) -> id completo. Los ids no cambian: se recuerdan para no consultar la base en cada /api/matches/<id8>/... */
+const shortIds = new Map<string, string>();
+const rememberMatchIds = (rows: { id: string }[]) => { for (const r of rows) shortIds.set(r.id.slice(0, 8), r.id); };
+
 /** Minutos que se reserva un cupo sin pagar: pasado el plazo se libera y entra el siguiente de la lista de espera. */
 export const HOLD_MINUTES = 10;
 const HOLD_MS = HOLD_MINUTES * 60_000;
@@ -228,7 +232,7 @@ export async function releaseExpiredHolds() {
         sql`(select ${matches.startsAt} from ${matches} where ${matches.id} = ${matchPlayers.matchId}) > now()`,
       ))
       .returning({ matchId: matchPlayers.matchId });
-    // Compras adicionales sin pagar a tiempo: se liberan SOLO los cupos extra; los ya pagados siguen intactos.
+    // Compras adicionales sin pagar a tiempo: se liberan SOLO los entradas extra; los ya pagados siguen intactos.
     const freedExtra = await db
       .update(matchPlayers)
       .set({ guests: sql`${matchPlayers.guests} - ${matchPlayers.pendingSeats}`, pendingSeats: 0, receiptUrl: null, receiptStatus: null })
@@ -318,15 +322,21 @@ export function registerPichangas(app: Express) {
   });
 
   // URLs legibles: el cliente llama /api/matches/<id8>/... con los primeros 8 caracteres del id. Se reescribe a el id completo antes de enrutar.
-  app.use("/api/matches", async (req, _res, next) => {
+  app.use("/api/matches", async (req, res, next) => {
     try {
       const m = /^\/([0-9a-f]{8})(?=[/?]|$)/.exec(req.url);
       if (m) {
-        const [row] = await db.select({ id: matches.id }).from(matches).where(sql`${matches.id} LIKE ${m[1] + "%"}`).limit(1);
-        if (row) req.url = req.url.replace(m[1], row.id);
+        let full = shortIds.get(m[1]);
+        if (!full) {
+          const [row] = await db.select({ id: matches.id }).from(matches).where(sql`${matches.id} LIKE ${m[1] + "%"}`).limit(1);
+          if (row) { full = row.id; shortIds.set(m[1], full); }
+        }
+        if (full) req.url = req.url.replace(m[1], full);
       }
     } catch (error) {
+      // Antes se seguia con el id corto y la ruta respondia "Partido no encontrado" (404) tras esperar los timeouts: un error enganoso.
       console.error("[/api/matches] no se pudo resolver el id corto:", error);
+      return res.status(503).json({ message: "No pudimos conectar con la base de datos. Inténtalo de nuevo en unos segundos." });
     }
     next();
   });
@@ -372,7 +382,8 @@ export function registerPichangas(app: Express) {
       await releaseExpiredHolds();
       const q = req.query;
       // "full" se lista igual: se puede entrar como suplente.
-      const conds = [inArray(matches.status, ["open", "full"]), gte(matches.startsAt, new Date())];
+      // Visibles hasta que termina el partido (en juego incluido): ya empezado no admite inscripciones, pero se ve como "En juego".
+      const conds = [inArray(matches.status, ["open", "full"]), sql`${matches.startsAt} + (${matches.durationMinutes} * interval '1 minute') > now()`];
       if (typeof q.format === "string" && (MATCH_FORMATS as readonly string[]).includes(q.format)) conds.push(eq(matches.format, q.format));
       if (typeof q.level === "string" && (MATCH_LEVELS as readonly string[]).includes(q.level)) conds.push(eq(matches.level, q.level));
       if (typeof q.gender === "string" && (MATCH_GENDERS as readonly string[]).includes(q.gender)) conds.push(eq(matches.gender, q.gender));
@@ -391,6 +402,7 @@ export function registerPichangas(app: Express) {
       const activeGeo = await activeGeoDistricts();
       const visible = rows.filter((r) => inActiveGeo(activeGeo, r.venue));
       const counts = await confirmedCounts(visible.map((r) => r.match.id));
+      rememberMatchIds(visible.map((r) => r.match));
       res.json(visible.map((r) => ({ ...r.match, venue: r.venue, organizerName: r.organizerName, organizerAvatar: r.organizerAvatar, confirmedCount: counts.get(r.match.id) ?? 0 })));
     } catch (error) {
       console.error("[GET /api/matches] error:", error);
@@ -415,6 +427,7 @@ export function registerPichangas(app: Express) {
       const now = Date.now();
       const visible = rows.filter((r) => r.match.startsAt.getTime() < now || inActiveGeo(activeGeo, r.venue));
       const counts = await confirmedCounts(visible.map((r) => r.match.id));
+      rememberMatchIds(visible.map((r) => r.match));
       res.json(visible.map((r) => ({ ...r.match, venue: r.venue, organizerName: r.organizerName, organizerAvatar: r.organizerAvatar, playerStatus: r.playerStatus, playerPaid: !!r.playerPaid, playerGuests: r.playerGuests, confirmedCount: counts.get(r.match.id) ?? 0 })));
     } catch (error) {
       console.error("[GET /api/matches/mine] error:", error);
@@ -500,7 +513,7 @@ export function registerPichangas(app: Express) {
         paid: z.boolean().optional(),
         guests: z.number().int().min(0).max(5).optional(),
         guestNames: z.array(z.string().trim().min(1).max(60)).max(5).optional(),
-        // Compra adicional de quien ya pago: cupos extra pendientes de pago (0 los cancela).
+        // Compra adicional de quien ya pago: entradas extra pendientes de pago (0 los cancela).
         extra: z.number().int().min(0).max(5).optional(),
       }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
@@ -514,7 +527,7 @@ export function registerPichangas(app: Express) {
         const [locked] = await tx
           .select({
             match: matches,
-            // Cupos confirmados (jugadores + acompañantes, sin el organizador), en la misma consulta que bloquea el partido.
+            // Entradas confirmadas (jugadores + acompañantes, sin el organizador), en la misma consulta que bloquea el partido.
             taken: sql<number>`coalesce((select sum(1 + mp.guests) from match_players mp where mp.match_id = ${matches.id} and mp.status = 'confirmed' and mp.user_id <> ${matches.organizerId}), 0)::int`,
           })
           .from(matches)
@@ -527,17 +540,17 @@ export function registerPichangas(app: Express) {
         }
         const [existing] = await tx.select().from(matchPlayers).where(and(eq(matchPlayers.matchId, match.id), eq(matchPlayers.userId, userId)));
         if (existing) {
-          // Compra adicional (como el cine): quien ya pago puede comprar mas cupos sin tocar lo pagado.
-          // `extra` = cupos extra pendientes (0 los cancela); con paid: true se completa su pago.
+          // Compra adicional (como el cine): quien ya pago puede comprar mas entradas sin tocar lo pagado.
+          // `extra` = entradas extra pendientes (0 los cancela); con paid: true se completa su pago.
           if (existing.paid && existing.status === "confirmed") {
-            if (match.organizerId === userId) return { error: 409 as const, message: "Ya estás anotado en este partido" };
+            if (match.organizerId === userId) return { error: 409 as const, message: "Ya estás inscrito en este partido" };
             const pend = existing.pendingSeats ?? 0;
             if (parsed.data.extra !== undefined) {
               const target = parsed.data.extra;
               const delta = target - pend;
               if (delta > 0) {
-                if (locked.taken + delta > match.maxPlayers) return { error: 409 as const, message: "No quedan cupos suficientes" };
-                if (1 + existing.guests + delta > 6) return { error: 409 as const, message: "Máximo 6 cupos por persona" };
+                if (locked.taken + delta > match.maxPlayers) return { error: 409 as const, message: "No quedan entradas suficientes" };
+                if (1 + existing.guests + delta > 6) return { error: 409 as const, message: "Máximo 6 entradas por persona" };
               }
               await tx.update(matchPlayers).set({
                 guests: existing.guests + delta,
@@ -563,7 +576,7 @@ export function registerPichangas(app: Express) {
                 .from(matchPlayers)
                 .where(and(eq(matchPlayers.matchId, match.id), eq(matchPlayers.status, "confirmed"), ne(matchPlayers.userId, match.organizerId)));
               const total = taken + (newGuests - existing.guests);
-              if (total > match.maxPlayers) return { error: 409 as const, message: "No quedan cupos suficientes" };
+              if (total > match.maxPlayers) return { error: 409 as const, message: "No quedan entradas suficientes" };
               if (total >= match.maxPlayers) await tx.update(matches).set({ status: "full" }).where(eq(matches.id, match.id));
             }
             await tx.update(matchPlayers).set({ paid: true, guests: newGuests, ...nameUpdate(newGuests) }).where(eq(matchPlayers.id, existing.id));
@@ -575,12 +588,12 @@ export function registerPichangas(app: Express) {
               .select({ taken: sql<number>`coalesce(sum(1 + ${matchPlayers.guests}), 0)::int` })
               .from(matchPlayers)
               .where(and(eq(matchPlayers.matchId, match.id), eq(matchPlayers.status, "confirmed"), ne(matchPlayers.userId, match.organizerId)));
-            if (taken - existing.guests + guests > match.maxPlayers) return { error: 409 as const, message: "No quedan cupos suficientes" };
+            if (taken - existing.guests + guests > match.maxPlayers) return { error: 409 as const, message: "No quedan entradas suficientes" };
             await tx.update(matchPlayers).set({ guests, ...nameUpdate(guests) }).where(eq(matchPlayers.id, existing.id));
             await tx.update(matches).set({ status: taken - existing.guests + guests >= match.maxPlayers ? "full" : "open" }).where(eq(matches.id, match.id));
             return { status: existing.status };
           }
-          return { error: 409 as const, message: "Ya estás anotado en este partido" };
+          return { error: 409 as const, message: "Ya estás inscrito en este partido" };
         }
 
         const n = locked.taken;
@@ -589,7 +602,7 @@ export function registerPichangas(app: Express) {
         // Quien ya pago no puede quedar de suplente: si sus cupos ya no caben (otro se inscribio antes), no se cobra.
         if (status === "waitlist" && paidNow) {
           const free = Math.max(0, match.maxPlayers - n);
-          return { error: 409 as const, message: free === 0 ? "Ya no quedan cupos" : `Ya no quedan cupos suficientes (quedan ${free})` };
+          return { error: 409 as const, message: free === 0 ? "Ya no quedan entradas" : `Ya no quedan entradas suficientes (quedan ${free})` };
         }
         await tx.insert(matchPlayers).values({ matchId: match.id, userId, status, paid: paidNow, guests, ...nameUpdate(guests), confirmedAt: status === "confirmed" ? new Date() : null });
         if (status === "confirmed" && n + seats >= match.maxPlayers) {
@@ -601,7 +614,7 @@ export function registerPichangas(app: Express) {
       res.json({ status: result.status, paid: paidNow });
     } catch (error) {
       console.error("[POST /api/matches/:id/join] error:", error);
-      res.status(500).json({ message: "No se pudo anotar" });
+      res.status(500).json({ message: "No se pudo inscribir" });
     }
   });
 
@@ -613,8 +626,8 @@ export function registerPichangas(app: Express) {
       const parsed = z.object({ guestNames: z.array(z.string().trim().min(1).max(60)).max(5) }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: "Escribe el nombre de cada acompañante" });
       const [row] = await db.select({ id: matchPlayers.id, guests: matchPlayers.guests, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
-      if (!row) return res.status(404).json({ message: "No estás anotado en este partido" });
-      // Los cupos extra aun sin pagar (compra adicional) no llevan nombre hasta que se paguen.
+      if (!row) return res.status(404).json({ message: "No estás inscrito en este partido" });
+      // Los entradas extra aun sin pagar (compra adicional) no llevan nombre hasta que se paguen.
       const named = row.guests - (row.paid ? (row.pendingSeats ?? 0) : 0);
       if (parsed.data.guestNames.length !== named) return res.status(400).json({ message: `Faltan nombres: tienes ${named} acompañante(s)` });
       await db.update(matchPlayers).set({ guestNames: parsed.data.guestNames }).where(eq(matchPlayers.id, row.id));
@@ -659,7 +672,7 @@ export function registerPichangas(app: Express) {
         const [row] = await db.select({ id: matchPlayers.id, status: matchPlayers.status, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
         if (!row) return res.status(409).json({ message: "Tu reserva venció. Vuelve al partido e inténtalo de nuevo." });
         if (row.paid && (row.pendingSeats ?? 0) === 0) return res.status(409).json({ message: "Tu pago ya está confirmado" });
-        if (row.status !== "confirmed") return res.status(409).json({ message: "Pagas cuando te toque un cupo" });
+        if (row.status !== "confirmed") return res.status(409).json({ message: "Pagas cuando te toque una entrada" });
         const buffer = await sharp(req.file.buffer).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
         let url: string;
         if (process.env.R2_ACCESS_KEY_ID || process.env.PRIVATE_OBJECT_DIR) {
@@ -696,7 +709,7 @@ export function registerPichangas(app: Express) {
           .delete(matchPlayers)
           .where(and(eq(matchPlayers.matchId, match.id), eq(matchPlayers.userId, userId)))
           .returning();
-        if (deleted.length === 0) return { error: 404 as const, message: "No estabas anotado" };
+        if (deleted.length === 0) return { error: 404 as const, message: "No estabas inscrito" };
 
         if (deleted[0].status === "confirmed") {
           await promoteWaitlist(tx, match);
@@ -756,7 +769,7 @@ export function registerPichangas(app: Express) {
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
-      if (!(await isMatchMember(req.params.id, userId))) return res.status(403).json({ message: "Solo quienes tienen cupo ven este chat" });
+      if (!(await isMatchMember(req.params.id, userId))) return res.status(403).json({ message: "Solo quienes tienen entrada ven este chat" });
       const rows = await db
         .select({
           id: matchMessages.id, userId: matchMessages.userId, body: matchMessages.body, createdAt: matchMessages.createdAt,
@@ -780,7 +793,7 @@ export function registerPichangas(app: Express) {
     try {
       const parsed = z.object({ body: z.string().trim().min(1).max(500) }).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Escribe un mensaje de hasta 500 caracteres" });
-      if (!(await isMatchMember(req.params.id, userId))) return res.status(403).json({ message: "Solo quienes tienen cupo escriben en este chat" });
+      if (!(await isMatchMember(req.params.id, userId))) return res.status(403).json({ message: "Solo quienes tienen entrada escriben en este chat" });
 
       const [user] = await db.select({ name: users.name, avatar: users.avatar, status: users.status }).from(users).where(eq(users.id, userId));
       if (user?.status && user.status !== "active") return res.status(403).json({ message: "Tu cuenta no puede escribir en el chat" });

@@ -99,10 +99,10 @@ export function NightBackLink({ label, onClick }: { label: string; onClick: () =
 
 export interface NightTab<T extends string> { id: T; label: string; count?: number }
 
-/** Pestanas en segmentos ("Proximas" / "Pasadas"): la activa lleva el relleno de acento. */
+/** Pestanas en pildoras sueltas ("Proximas" / "Pasadas", "Yape" / "Manual"): la activa va rellena en negro, las demas en gris, como los chips de filtro. */
 export function NightTabs<T extends string>({ tabs, value, onChange, ariaLabel }: { tabs: readonly NightTab<T>[]; value: T; onChange: (id: T) => void; ariaLabel: string }) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="grid grid-cols-2 rounded-full bg-night-high p-1">
+    <div role="tablist" aria-label={ariaLabel} className="flex flex-wrap gap-2">
       {tabs.map((t) => {
         const on = value === t.id;
         return (
@@ -113,13 +113,13 @@ export function NightTabs<T extends string>({ tabs, value, onChange, ariaLabel }
             aria-selected={on}
             onClick={() => onChange(t.id)}
             className={cn(
-              "flex items-center justify-center gap-2 rounded-full px-3 py-2 text-label font-bold transition-colors duration-fast",
+              "inline-flex h-10 items-center gap-2 rounded-full px-4 text-label font-bold transition-colors duration-fast",
               RING,
-              on ? "bg-pitch-strong text-pitch-on shadow-night-card" : "text-night-muted hover:text-night-text",
+              on ? "bg-pitch text-pitch-on" : "bg-night-high text-night-text hover:bg-night-highest",
             )}
           >
             {t.label}
-            {t.count !== undefined && <span className={cn("rounded-full px-2 text-caption", on ? "bg-pitch-on/15" : "bg-night-high")}>{t.count}</span>}
+            {t.count !== undefined && <span className={cn("rounded-full px-2 text-caption", on ? "bg-pitch-on/20" : "bg-night-lowest")}>{t.count}</span>}
           </button>
         );
       })}

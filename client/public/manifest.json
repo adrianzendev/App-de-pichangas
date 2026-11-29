@@ -16,7 +16,7 @@
   ],
   "shortcuts": [
     { "name": "Partidos", "url": "/play", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Mis partidos", "url": "/play/mine", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Mis entradas", "url": "/play/mine", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ],
   "categories": ["sports", "social"],
   "lang": "es"

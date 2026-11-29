@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { MatchCard } from "@/components/pichangas/match-card";
+import { MatchCard, MatchCardSkeleton } from "@/components/pichangas/match-card";
 import { MatchDetailView } from "@/components/pichangas/match-detail";
 import { MatchCheckoutView } from "@/components/pichangas/match-checkout";
 import { ChatsView } from "@/components/pichangas/chats-view";
 import { MatchPassView } from "@/components/pichangas/match-pass";
-import { CitySelect, NightEmpty, NightMenu, PitchButton, QuickPill } from "@/components/pichangas/night-ui";
+import { CitySelect, NightEmpty, NightHeading, NightMenu, PitchButton, QuickPill } from "@/components/pichangas/night-ui";
 import { NightBackLink, NightIconButton, NightInput, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
 import { PlayerShell } from "@/components/pichangas/player-shell";
 import { HostMatchPage } from "@/components/pichangas/host-match-page";
@@ -59,7 +59,7 @@ function FilterGroup({ label, children }: { label: string; children: ReactNode }
 function CardsSkeleton() {
   return (
     <div className="space-y-3" aria-busy="true">
-      {[0, 1].map((i) => <Skeleton key={i} className="h-72 w-full rounded-lg bg-night-container" />)}
+      {[0, 1].map((i) => <MatchCardSkeleton key={i} row />)}
     </div>
   );
 }
@@ -158,7 +158,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
     <div className="flex flex-col gap-section-gap px-page-h py-4 lg:min-h-dvh lg:px-0 lg:py-6">
       {isDesktop && (
         <div className="flex items-center justify-between gap-4">
-          <h1 className="text-heading font-bold text-night-text">Pichangas</h1>
+          <NightHeading>Pichangas</NightHeading>
           <CitySelect value={city} cities={cities} onChange={changeCity} />
         </div>
       )}
@@ -223,9 +223,9 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
       <section aria-label="Pichangas disponibles" className="flex flex-1 flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-body font-extrabold uppercase text-night-text">Pichangas disponibles</h2>
+            <NightHeading level={2}>Pichangas disponibles</NightHeading>
             {/* role=status: un lector de pantalla anuncia el nuevo conteo al cambiar un filtro, sin mover el foco. */}
-            <span role="status" className="shrink-0 whitespace-nowrap rounded-sm bg-pitch/10 px-2 py-0.5 text-caption font-bold text-pitch">{visible.length} {visible.length === 1 ? "activa" : "activas"}<span className="sr-only"> {visible.length === 1 ? "pichanga encontrada" : "pichangas encontradas"}</span></span>
+            <span role="status" className="sr-only">{visible.length} {visible.length === 1 ? "pichanga encontrada" : "pichangas encontradas"}</span>
           </div>
           <NightMenu value={sort} options={SORT_OPTIONS} onSelect={setSort} ariaLabel="Ordenar partidos" trigger={<>Ordenar<ArrowUpDown className="size-icon-md" aria-hidden /></>} />
         </div>
@@ -304,8 +304,8 @@ function MineView() {
 
   return (
     <div className="flex min-h-dvh flex-col space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
-      <h1 className="text-heading font-bold text-night-text">Mis pichangas</h1>
-      <NightTabs ariaLabel="Mis pichangas" tabs={MINE_TABS.map((m) => ({ ...m, count: counts[m.id] }))} value={tab} onChange={setTab} />
+      <NightHeading>Mis entradas</NightHeading>
+      <NightTabs ariaLabel="Mis entradas" tabs={MINE_TABS.map((m) => ({ ...m, count: counts[m.id] }))} value={tab} onChange={setTab} />
 
       {isLoading ? (
         <CardsSkeleton />
@@ -316,7 +316,7 @@ function MineView() {
           icon={tab === "upcoming" ? <NoMatchesIcon /> : <CalendarCheck className="size-icon-empty" />}
           fill
           title={tab === "upcoming" ? "No tienes partidos próximos" : "Aún no jugaste ninguna pichanga"}
-          description={tab === "upcoming" ? "Busca una pichanga y anótate." : undefined}
+          description={tab === "upcoming" ? "Busca una pichanga e inscríbete." : undefined}
           action={tab === "upcoming" ? <PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton> : undefined}
         />
       ) : (
@@ -343,7 +343,7 @@ function MineView() {
 function ProfileView({ user }: { user: CurrentUser }) {
   return (
     <div className="space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
-      <h1 className="text-heading font-bold text-night-text">Perfil</h1>
+      <NightHeading>Perfil</NightHeading>
       <section className="flex items-center gap-4">
         <ProfilePhoto name={user.name} avatar={user.avatar} />
         <div className="min-w-0">
@@ -403,7 +403,7 @@ function PassPage({ matchId, user }: { matchId: string; user: CurrentUser }) {
         <NightIconButton aria-label="Volver" onClick={() => (window.history.length > 1 ? window.history.back() : setLocation(PLAY_ROUTES.mine))}>
           <ArrowLeft className="size-icon-lg" aria-hidden />
         </NightIconButton>
-        <p className="text-body font-bold uppercase text-night-text">Mi pase</p>
+        <p className="text-body font-bold uppercase text-night-text">Mi entrada</p>
       </header>
       <div className="flex-1"><MatchPassView matchId={matchId} me={user} /></div>
     </div>
@@ -459,7 +459,7 @@ export default function PlayPage() {
     return (
       <PlayerShell active="mine">
         <div className="space-y-3 py-6">
-          <NightBackLink label="Volver a mis pichangas" onClick={() => setLocation(PLAY_ROUTES.mine)} />
+          <NightBackLink label="Volver a mis entradas" onClick={() => setLocation(PLAY_ROUTES.mine)} />
           <MatchPassView matchId={passId} me={user} />
         </div>
       </PlayerShell>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, useId } from "react";
+import { MatchWhen } from "@/components/pichangas/match-bits";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { useLocation } from "wouter";
 import QRCode from "qrcode";
@@ -87,7 +88,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   const { data: match, isLoading, isError, refetch } = useMatch(matchId);
   const minePlayer = match?.players.find((p) => p.userId === me.id);
   const isMember = Boolean(minePlayer) || match?.organizerId === me.id;
-  // Compra adicional: los cupos extra aun sin pagar no cuentan en la entrada ni en los nombres hasta que se paguen.
+  // Compra adicional: los entradas extra aun sin pagar no cuentan en la entrada ni en los nombres hasta que se paguen.
   const paidGuests = minePlayer ? minePlayer.guests - (minePlayer.paid ? (minePlayer.pendingSeats ?? 0) : 0) : 0;
   const [rulesOpen, setRulesOpen] = useState(false);
   const [namesDismissed, setNamesDismissed] = useState(false);
@@ -116,7 +117,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
       <div className="mx-auto w-full max-w-content p-4">
         <NightEmpty
           icon={<Search className="size-icon-empty" />}
-          title="No pudimos cargar tu pase"
+          title="No pudimos cargar tu entrada"
           description="Revisa tu conexión e inténtalo de nuevo."
           action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>}
         />
@@ -128,8 +129,8 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
       <div className="mx-auto w-full max-w-content p-4">
         <NightEmpty
           icon={<Ticket className="size-icon-empty" />}
-          title="No estás anotado en este partido"
-          description="Anótate primero para ver tu pase y el chat del equipo."
+          title="No estás inscrito en este partido"
+          description="Inscríbete primero para ver tu entrada y el chat del equipo."
           action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.match(match))}>Ver el partido</PitchButton>}
         />
       </div>
@@ -143,7 +144,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
         <NightEmpty
           icon={<Clock className="size-icon-empty" />}
           title="Estamos verificando tu pago"
-          description="Tu cupo está reservado. Apenas se confirme el comprobante, aquí aparece tu entrada."
+          description="Tu entrada está reservada. Apenas se confirme el comprobante, aquí aparece tu entrada."
           action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.match(match))}>Volver al partido</PitchButton>}
         />
       </div>
@@ -156,9 +157,9 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
       <div className="mx-auto w-full max-w-content p-4">
         <NightEmpty
           icon={<Ticket className="size-icon-empty" />}
-          title="Paga tu cupo para ver tu pase"
-          description="El pase con QR y el chat del equipo se abren cuando tu pago está confirmado."
-          action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.pay(match))}>Pagar y obtener mi pase</PitchButton>}
+          title="Paga tu entrada para verla"
+          description="La entrada con QR y el chat del equipo se abren cuando tu pago está confirmado."
+          action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.pay(match))}>Pagar y obtener mi entrada</PitchButton>}
         />
       </div>
     );
@@ -182,8 +183,8 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
       : waitlist
         ? { title: "Estás de suplente", icon: <Clock className="size-icon-xl" aria-hidden />, tone: "orchid" as const, copy: "Si alguien se baja, ocupas su lugar y te avisamos." }
         : isOrganizer
-          ? { title: "Organizas este partido", icon: <CheckCircle2 className="size-icon-xl" aria-hidden />, tone: "pitch" as const, copy: "Tu pase ya está listo para el ingreso." }
-          : { title: "¡Cupo asegurado!", icon: <CheckCircle2 className="size-icon-xl" aria-hidden />, tone: "pitch" as const, copy: "Ya eres parte de la pichanga." };
+          ? { title: "Organizas este partido", icon: <CheckCircle2 className="size-icon-xl" aria-hidden />, tone: "pitch" as const, copy: "Tu entrada ya está lista para el ingreso." }
+          : { title: "¡Entrada asegurada!", icon: <CheckCircle2 className="size-icon-xl" aria-hidden />, tone: "pitch" as const, copy: "Ya eres parte de la pichanga." };
 
   const share = async () => {
     const text = inviteMessage(match);
@@ -215,7 +216,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
         ? <NightBadge tone="accent">Suplente</NightBadge>
         : isOrganizer
           ? <NightBadge tone="pitch" className="whitespace-nowrap">Organizas este partido</NightBadge>
-          : <NightBadge tone="pitch" className="whitespace-nowrap">Cupo confirmado</NightBadge>;
+          : <NightBadge tone="pitch" className="whitespace-nowrap">Entrada confirmada</NightBadge>;
 
   // Nombres de los acompañantes: si faltan, van ARRIBA de todo (es lo unico que la persona tiene que hacer); si no, al final.
   const guestsBlock = !!minePlayer && paidGuests > 0 && (
@@ -276,7 +277,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
           <div className="flex items-start gap-3">
             <CalendarDays className="size-icon-lg shrink-0 text-night-muted" aria-hidden />
             <div>
-              <p className="text-body font-bold text-night-text">{dayLabel(match.startsAt)} · {timeRange12(match.startsAt, match.durationMinutes)}</p>
+              <p className="text-body font-bold text-night-text"><MatchWhen match={match} /></p>
               <p className="text-label text-night-muted">{match.durationMinutes} minutos de juego</p>
             </div>
           </div>

@@ -95,7 +95,7 @@ function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatch
         <AdminField label="Duración (min)" htmlFor="am-duration">
           <AdminInput id="am-duration" type="number" inputMode="numeric" min={30} max={240} value={f.durationMinutes} aria-invalid={err("durationMinutes")} onChange={(e) => set("durationMinutes", e.target.value)} />
         </AdminField>
-        <AdminField label="Cupos" htmlFor="am-max">
+        <AdminField label="Entradas" htmlFor="am-max">
           <AdminInput id="am-max" type="number" inputMode="numeric" min={4} max={30} value={f.maxPlayers} aria-invalid={err("maxPlayers")} onChange={(e) => set("maxPlayers", e.target.value)} />
         </AdminField>
         <AdminField label="Cuota (S/)" htmlFor="am-price">

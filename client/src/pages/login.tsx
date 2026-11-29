@@ -126,7 +126,7 @@ export default function LoginPage() {
 
   return (
     <AuthShell night>
-      <AuthHeader night title="Iniciar sesión" subtitle="Entra para anotarte a los partidos de tu zona." />
+      <AuthHeader night title="Iniciar sesión" subtitle="Entra para inscribirte a los partidos de tu zona." />
 
       <GoogleAuthButton night />
 

@@ -21,10 +21,11 @@ import { AdminGeoView } from "@/components/pichangas/admin-geo";
 import { AdminFiltersView } from "@/components/pichangas/admin-filters";
 import { AdminRulesView } from "@/components/pichangas/admin-rules";
 import { AdminPaymentsView } from "@/components/pichangas/admin-payments";
+import { AdminAdminsView } from "@/components/pichangas/admin-admins";
 import { AdminAccountsView } from "@/components/pichangas/admin-accounts";
 import {
   cancelMatchRequest, createMatchRequest, createPlayerRequest, createVenueRequest, deleteMatchRequest, deletePlayerRequest, deleteVenueRequest,
-  setPlayerStatusRequest, setVenueActiveRequest, updateMatchRequest, updatePlayerRequest, updateVenueRequest,
+  setPlayerHostRequest, setPlayerStatusRequest, setVenueActiveRequest, updateMatchRequest, updatePlayerRequest, updateVenueRequest,
   useAdminAction, useAdminMatches, useAdminOverview, useAdminPlayers, useAdminVenues,
   type AdminMatch, type AdminMatchInput, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput,
 } from "@/lib/admin-pichangas";
@@ -36,7 +37,14 @@ const NAV: ShellItem[] = [
   { id: "payments", label: "Pagos", icon: Receipt, path: ADMIN_ROUTES.payments },
   { id: "accounts", label: "Cuentas", icon: Wallet, path: ADMIN_ROUTES.accounts },
   { id: "venues", label: "Canchas", icon: MapPin, path: ADMIN_ROUTES.venues },
-  { id: "players", label: "Jugadores", icon: Users, path: ADMIN_ROUTES.players },
+  {
+    id: "users", label: "Usuarios", icon: Users, path: ADMIN_ROUTES.players,
+    children: [
+      { id: "players", label: "Jugadores", icon: Users, path: ADMIN_ROUTES.players },
+      { id: "hosts", label: "Anfitriones", icon: Users, path: ADMIN_ROUTES.hosts },
+      { id: "admins", label: "Administradores", icon: Users, path: ADMIN_ROUTES.admins },
+    ],
+  },
   { id: "rules", label: "Reglas", icon: ScrollText, path: ADMIN_ROUTES.rules },
   { id: "geo", label: "Geografía", icon: Globe2, path: ADMIN_ROUTES.geo },
   { id: "filters", label: "Filtros", icon: SlidersHorizontal, path: ADMIN_ROUTES.filters },
@@ -68,10 +76,10 @@ function OverviewView() {
   const kpis: { title: string; value: string | number; icon: LucideIcon; subtitle: string; id: string }[] = [
     { id: "players", title: "Jugadores", value: data.players, icon: Users, subtitle: "Cuentas registradas" },
     { id: "upcoming", title: "Partidos próximos", value: data.upcomingMatches, icon: CalendarDays, subtitle: `${data.totalMatches} en total, ${data.cancelledMatches} cancelados` },
-    { id: "occupancy", title: "Ocupación", value: `${data.occupancy}%`, icon: Gauge, subtitle: "Cupos llenos en partidos próximos" },
+    { id: "occupancy", title: "Ocupación", value: `${data.occupancy}%`, icon: Gauge, subtitle: "Entradas llenas en partidos próximos" },
     { id: "waitlist", title: "Suplentes en espera", value: data.waitlistTotal, icon: ListChecks, subtitle: "Entran si alguien se baja" },
     { id: "venues", title: "Canchas activas", value: data.activeVenues, icon: MapPin, subtitle: data.pendingVenues > 0 ? `${data.pendingVenues} por revisar` : "Todas revisadas" },
-    { id: "revenue", title: "Cuotas estimadas", value: soles(data.estimatedRevenue), icon: CircleDollarSign, subtitle: "Cupos confirmados por su cuota" },
+    { id: "revenue", title: "Cuotas estimadas", value: soles(data.estimatedRevenue), icon: CircleDollarSign, subtitle: "Entradas confirmadas por su cuota" },
   ];
 
   return (
@@ -182,7 +190,7 @@ function MatchesView() {
       <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={7} onRetry={() => refetch()}>
         <AdminTable minWidth={960}>
           <AdminThead>
-            <tr><AdminTh>Partido</AdminTh><AdminTh>Cancha</AdminTh><AdminTh>Organiza</AdminTh><AdminTh align="center">Cupos</AdminTh><AdminTh align="right">Cuota</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
+            <tr><AdminTh>Partido</AdminTh><AdminTh>Cancha</AdminTh><AdminTh>Organiza</AdminTh><AdminTh align="center">Entradas</AdminTh><AdminTh align="right">Cuota</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
           </AdminThead>
           <AdminTbody>
             {rows.map((m) => {
@@ -218,7 +226,7 @@ function MatchesView() {
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
         title="¿Cancelar este partido?"
-        description={target ? `${target.title}. Los ${target.confirmedCount} jugadores anotados lo verán cancelado.` : undefined}
+        description={target ? `${target.title}. Los ${target.confirmedCount} jugadores inscritos lo verán cancelado.` : undefined}
         confirmLabel="Cancelar partido"
         cancelLabel="Volver"
         destructive
@@ -228,7 +236,7 @@ function MatchesView() {
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}
         title="¿Eliminar este partido?"
-        description={toDelete ? `${toDelete.title}. Se borra para siempre, con sus ${toDelete.confirmedCount + toDelete.waitlistCount} jugadores y el chat. Si solo quieres avisar a los anotados, usa Cancelar.` : undefined}
+        description={toDelete ? `${toDelete.title}. Se borra para siempre, con sus ${toDelete.confirmedCount + toDelete.waitlistCount} jugadores y el chat. Si solo quieres avisar a los inscritos, usa Cancelar.` : undefined}
         confirmLabel="Eliminar partido"
         cancelLabel="Volver"
         destructive
@@ -330,8 +338,16 @@ function lastSeenLabel(iso: string | null): string {
   return `Hace ${Math.round(mins / 1440)} d`;
 }
 
-function PlayersView() {
-  const { data = [], isLoading, isError, refetch } = useAdminPlayers();
+function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" }) {
+  const { data: all = [], isLoading, isError, refetch } = useAdminPlayers();
+  // Anfitriones = jugadores con el perfil de host activado.
+  const data = scope === "hosts" ? all.filter((p) => p.isHost) : all;
+  const setHost = useAdminAction(setPlayerHostRequest);
+  const toggleHost = (p: AdminPlayer) =>
+    setHost.mutate({ id: p.id, isHost: !p.isHost }, {
+      onSuccess: () => toast({ title: p.isHost ? "Ya no es anfitrión" : "Ahora es anfitrión", description: p.name, variant: p.isHost ? undefined : "success" }),
+      onError: (e) => toast({ variant: "destructive", title: "No pudimos actualizar al anfitrión", description: errorText(e) }),
+    });
   const [target, setTarget] = useState<AdminPlayer | null>(null);
   const setStatus = useAdminAction(setPlayerStatusRequest);
   const create = useAdminAction(createPlayerRequest);
@@ -370,7 +386,7 @@ function PlayersView() {
       <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={6} onRetry={() => refetch()}>
         <AdminTable minWidth={960}>
           <AdminThead>
-            <tr><AdminTh>Jugador</AdminTh><AdminTh align="center">Anotado en</AdminTh><AdminTh align="center">Organizó</AdminTh><AdminTh>Última vez</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
+            <tr><AdminTh>Jugador</AdminTh><AdminTh align="center">Inscrito en</AdminTh><AdminTh align="center">Organizó</AdminTh><AdminTh>Última vez</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
           </AdminThead>
           <AdminTbody>
             {data.map((p) => {
@@ -385,6 +401,7 @@ function PlayersView() {
                   <AdminActionsTd>
                     <AdminButton compact onClick={() => viewAs(p)} disabled={viewing === p.id} title="Ver la app como este jugador (solo lectura)">{viewing === p.id ? "Entrando…" : "Ver como"}</AdminButton>
                     <AdminButton compact onClick={() => setForm(p)}>Editar</AdminButton>
+                    <AdminButton compact disabled={setHost.isPending} onClick={() => toggleHost(p)}>{p.isHost ? "Quitar anfitrión" : "Hacer anfitrión"}</AdminButton>
                     {suspended
                       ? <AdminButton compact tone="pitch" onClick={() => apply(p, "active")}>Reactivar</AdminButton>
                       : <AdminButton compact onClick={() => setTarget(p)}>Suspender</AdminButton>}
@@ -401,7 +418,7 @@ function PlayersView() {
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
         title="¿Suspender a este jugador?"
-        description={target ? `${target.name} no podrá anotarse a partidos hasta que lo reactives.` : undefined}
+        description={target ? `${target.name} no podrá inscribirse a partidos hasta que lo reactives.` : undefined}
         confirmLabel="Suspender"
         destructive
         onConfirm={() => target && apply(target, "suspended")}
@@ -430,8 +447,10 @@ const SECTIONS = {
   payments: { title: "Pagos", subtitle: "Comprobantes de pago manual: aprueba o rechaza cada transferencia.", View: () => <AdminPaymentsView /> },
   accounts: { title: "Cuentas de pago", subtitle: "Números de cuenta o celular donde los jugadores transfieren el pago manual.", View: () => <AdminAccountsView /> },
   venues: { title: "Canchas", subtitle: "Crea, edita y aprueba las canchas donde se juegan los partidos.", View: VenuesView },
-  players: { title: "Jugadores", subtitle: "Crea, edita y administra las cuentas de los jugadores.", View: PlayersView },
-  rules: { title: "Reglas", subtitle: "Las reglas del encuentro que ven los jugadores en cada partido y en su pase.", View: () => <AdminRulesView /> },
+  players: { title: "Jugadores", subtitle: "Crea, edita y administra las cuentas de los jugadores.", View: () => <PlayersView /> },
+  hosts: { title: "Anfitriones", subtitle: "Jugadores con perfil de anfitrión: pueden crear y organizar partidos.", View: () => <PlayersView scope="hosts" /> },
+  admins: { title: "Administradores", subtitle: "Cuentas con acceso al panel de administración.", View: () => <AdminAdminsView /> },
+  rules: { title: "Reglas", subtitle: "Las reglas del encuentro que ven los jugadores en cada partido y en su entrada.", View: () => <AdminRulesView /> },
   geo: { title: "Geografía", subtitle: "Activa las regiones, provincias y distritos del Perú donde opera la app.", View: () => <AdminGeoView /> },
   filters: { title: "Filtros", subtitle: "Elige qué opciones de filtro ven los jugadores en el feed.", View: () => <AdminFiltersView /> },
 } as const;

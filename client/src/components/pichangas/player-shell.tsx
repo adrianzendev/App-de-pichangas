@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarCheck, CalendarPlus, LogOut, MessageSquare, Search, User, type LucideIcon } from "lucide-react";
+import { CalendarCheck, CalendarPlus, ChevronDown, LogOut, MessageSquare, Search, User, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { logout } from "@/lib/logout";
@@ -21,6 +21,34 @@ export interface ShellItem {
   label: string;
   icon: LucideIcon;
   path: string;
+  /** Submenu (p. ej. Usuarios > Jugadores, Anfitriones, Administradores). El elemento padre solo abre y cierra el grupo. */
+  children?: ShellItem[];
+}
+
+/** Elemento del menu lateral con submenu desplegable: se abre solo si una de sus opciones es la pantalla activa. */
+function NavGroup({ item, active, go }: { item: ShellItem; active: string; go: (path: string) => void }) {
+  const subs = item.children ?? [];
+  const childActive = subs.some((c) => c.id === active);
+  const [open, setOpen] = useState(childActive);
+  useEffect(() => { if (childActive) setOpen(true); }, [childActive]);
+  return (
+    <div>
+      <NightNavButton
+        variant="side" icon={item.icon} label={item.label} aria-expanded={open} aria-controls={`submenu-${item.id}`}
+        className={childActive ? "w-full font-bold" : "w-full"}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <ChevronDown className={`ml-auto size-icon-md transition-transform duration-fast ${open ? "rotate-180" : ""}`} aria-hidden />
+      </NightNavButton>
+      {open && (
+        <div id={`submenu-${item.id}`} className="mt-1 flex flex-col gap-1">
+          {subs.map((c) => (
+            <NightNavButton key={c.id} variant="side" active={c.id === active} label={c.label} className="h-10 w-full pl-12 text-label" onClick={() => go(c.path)} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /** Solo se muestra a quien activo el perfil de host. */
@@ -28,7 +56,7 @@ export const HOST_NAV: ShellItem = { id: "host", label: "Organizar", icon: Calen
 
 export const PLAYER_NAV: ShellItem[] = [
   { id: "feed", label: "Explorar", icon: Search, path: PLAY_ROUTES.feed },
-  { id: "mine", label: "Mis pichangas", icon: CalendarCheck, path: PLAY_ROUTES.mine },
+  { id: "mine", label: "Mis entradas", icon: CalendarCheck, path: PLAY_ROUTES.mine },
   { id: "chats", label: "Chats", icon: MessageSquare, path: PLAY_ROUTES.chats },
 ];
 
@@ -72,6 +100,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
           </div>
           <nav className="flex flex-col gap-1">
             {items.map((item) => {
+              if (item.children) return <NavGroup key={item.id} item={item} active={active} go={setLocation} />;
               const on = item.id === active;
               return (
                 <NightNavButton key={item.id} variant="side" active={on} icon={item.icon} label={item.label} onClick={() => setLocation(item.path)} />
@@ -116,7 +145,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
           className="fixed inset-x-0 bottom-0 z-sticky flex h-bottom-nav bg-night-lowest/90 shadow-night-nav lg:hidden"
         >
           {items.map((item) => {
-            const on = item.id === active;
+            const on = item.id === active || !!item.children?.some((c) => c.id === active);
             return (
               <NightNavButton key={item.id} variant="bottom" active={on} icon={item.icon} label={item.label} onClick={() => setLocation(item.path)} />
             );

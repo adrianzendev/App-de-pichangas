@@ -126,7 +126,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   );
   const mine = match.players.find((p) => p.userId === me.id);
   if (mine && mine.status === "confirmed" && mine.paid && (mine.pendingSeats ?? 0) === 0) {
-    return <div className="p-4"><NightEmpty icon={<Check className="size-icon-empty" />} title="Ya tienes tu cupo" description="Tu pago está registrado y tu pase listo." action={back("Ver mi pase", PLAY_ROUTES.pass(match))} /></div>;
+    return <div className="p-4"><NightEmpty icon={<Check className="size-icon-empty" />} title="Ya tienes tu entrada" description="Tu pago está registrado y tu entrada lista." action={back("Ver mi entrada", PLAY_ROUTES.pass(match))} /></div>;
   }
   if (mine && mine.status === "confirmed" && mine.receiptStatus === "pending") {
     return (
@@ -134,20 +134,20 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
         <NightEmpty
           icon={<Clock className="size-icon-empty" />}
           title="Estamos verificando tu pago"
-          description="Recibimos tu comprobante. Tu cupo queda reservado y te avisamos apenas se confirme: ahí aparece tu entrada."
+          description="Recibimos tu comprobante. Tu entrada queda reservada y te avisamos apenas se confirme: ahí aparece tu entrada."
           action={back("Volver al partido", PLAY_ROUTES.match(match))}
         />
       </div>
     );
   }
   if (mine && mine.status === "waitlist") {
-    return <div className="p-4"><NightEmpty icon={<Info className="size-icon-empty" />} title="Estás en la lista de suplentes" description="Pagas cuando te toque un cupo." action={back("Volver al partido", PLAY_ROUTES.match(match))} /></div>;
+    return <div className="p-4"><NightEmpty icon={<Info className="size-icon-empty" />} title="Estás en la lista de suplentes" description="Pagas cuando te toque una entrada." action={back("Volver al partido", PLAY_ROUTES.match(match))} /></div>;
   }
   if (match.status === "cancelled" || match.status === "finished") {
     return <div className="p-4"><NightEmpty icon={<Info className="size-icon-empty" />} title="Este partido ya no admite jugadores" action={back("Volver al partido", PLAY_ROUTES.match(match))} /></div>;
   }
   if (spotsLeft(match) === 0 && !mine) {
-    return <div className="p-4"><NightEmpty icon={<Info className="size-icon-empty" />} title="Ya no quedan cupos" description="Puedes entrar de suplente desde el detalle del partido." action={back("Volver al partido", PLAY_ROUTES.match(match))} /></div>;
+    return <div className="p-4"><NightEmpty icon={<Info className="size-icon-empty" />} title="Ya no quedan entradas" description="Puedes entrar de suplente desde el detalle del partido." action={back("Volver al partido", PLAY_ROUTES.match(match))} /></div>;
   }
   if (lockLeft === 0 && !processing) {
     return (
@@ -155,7 +155,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
         <NightEmpty
           icon={<Clock className="size-icon-empty" />}
           title="Se acabó el tiempo"
-          description="No se cobró nada y tus cupos se liberaron para los demás. Vuelve al partido e inténtalo de nuevo."
+          description="No se cobró nada y tus entradas se liberaron para los demás. Vuelve al partido e inténtalo de nuevo."
           action={back("Volver al partido", PLAY_ROUTES.match(match))}
         />
       </div>
@@ -165,7 +165,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   // Cupos de esta inscripcion (?cupos=N desde el detalle): el total es la cuota por persona por cada cupo.
   // Si ya estoy anotado, mi cupo (y los de mis acompañantes) ya no cuentan como libres: se suman al tope.
   const owned = mine?.status === "confirmed" ? 1 + mine.guests : 0;
-  // Compra adicional (ya pagaste tu inscripcion): se pagan solo los cupos extra pendientes.
+  // Compra adicional (ya pagaste tu inscripcion): se pagan solo los entradas extra pendientes.
   const extraPending = mine?.paid ? (mine.pendingSeats ?? 0) : 0;
   const seats = extraPending > 0 ? extraPending : Math.min(Math.max(Number(new URLSearchParams(window.location.search).get("cupos")) || 1, 1), Math.max(1, spotsLeft(match) + owned), 6);
   const price = Number(match.pricePerPlayer) * seats;
@@ -207,7 +207,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
       const available = spotsLeft(fresh) + freshOwned;
       if (seats > available) {
         setProcessing(false);
-        toast({ variant: "destructive", title: available === 0 ? "Ya no quedan cupos" : `Solo quedan ${available} ${available === 1 ? "cupo" : "cupos"}`, description: "Otro jugador se inscribió antes. No se cobró nada." });
+        toast({ variant: "destructive", title: available === 0 ? "Ya no quedan entradas" : `Solo quedan ${available} ${available === 1 ? "entrada" : "entradas"}`, description: "Otro jugador se inscribió antes. No se cobró nada." });
         setLocation(PLAY_ROUTES.match(fresh), { replace: true });
         return;
       }
@@ -216,7 +216,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     window.setTimeout(() => {
       join.mutate(extraPending > 0 ? { paid: true } : { paid: true, guests: seats - 1 }, {
         onSuccess: () => {
-          toast({ title: "¡Cupo confirmado!", description: `Pago de ${money(total)} registrado.`, variant: "success" });
+          toast({ title: "¡Entrada confirmada!", description: `Pago de ${money(total)} registrado.`, variant: "success" });
           setLocation(PLAY_ROUTES.pass(match), { replace: true });
         },
         onError: (e) => {
@@ -332,7 +332,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
                   <span className="text-caption font-normal text-night-muted">JPG, PNG o WebP · máx. {RECEIPT_MAX_MB} MB</span>
                 </label>
               )}
-              <p className="text-caption text-night-muted">Tu cupo se mantiene reservado mientras el administrador revisa el comprobante.</p>
+              <p className="text-caption text-night-muted">Tu entrada se mantiene reservada mientras el administrador revisa el comprobante.</p>
             </Step>
           </div>
         )}

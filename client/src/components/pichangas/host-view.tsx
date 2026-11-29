@@ -83,7 +83,7 @@ export function HostView({ userId }: { userId: string }) {
         open={!!toCancel}
         onOpenChange={(o) => !o && setToCancel(null)}
         title="¿Cancelar este partido?"
-        description={toCancel ? `${toCancel.title}. Los jugadores anotados lo verán cancelado.` : undefined}
+        description={toCancel ? `${toCancel.title}. Los jugadores inscritos lo verán cancelado.` : undefined}
         confirmLabel="Cancelar partido"
         cancelLabel="Mantenerlo"
         destructive

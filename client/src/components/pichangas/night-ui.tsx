@@ -18,13 +18,20 @@ const BADGE_TONE: Record<BadgeTone, string> = {
   brand: "bg-brand text-brand-on",
 };
 
-/** Pastilla de estado/dato ("Anotado", "Ultimo cupo", "+2"): una sola fuente. `md` para titulos, `sm` dentro de filas y cabeceras. */
-export function NightBadge({ tone = "plain", size = "md", className, children }: { tone?: BadgeTone; size?: "sm" | "md"; className?: string; children: ReactNode }) {
+/** Pastilla de estado/dato ("Inscrito", "Ultimo cupo", "+2"): una sola fuente. `md` para titulos, `sm` dentro de filas y cabeceras. */
+export function NightBadge({ tone = "plain", size = "md", className, children, ...rest }: { tone?: BadgeTone; size?: "sm" | "md"; className?: string; children: ReactNode; "data-testid"?: string }) {
   return (
-    <span className={cn("rounded-full font-bold", size === "md" ? "px-3 py-1 text-label" : "px-2 py-0.5 text-caption", BADGE_TONE[tone], className)}>
+    <span {...rest} className={cn("rounded-full font-bold", size === "md" ? "px-3 py-1 text-label" : "px-2 py-0.5 text-caption", BADGE_TONE[tone], className)}>
       {children}
     </span>
   );
+}
+
+/** Titulo de pantalla (h1, "Pichangas") o de seccion (h2, "PICHANGAS DISPONIBLES"): un solo origen de tamano y peso. */
+export function NightHeading({ level = 1, className, children }: { level?: 1 | 2; className?: string; children: ReactNode }) {
+  return level === 1
+    ? <h1 className={cn("text-heading font-bold text-night-text", className)}>{children}</h1>
+    : <h2 className={cn("text-body font-extrabold uppercase text-night-text", className)}>{children}</h2>;
 }
 
 interface PillProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {

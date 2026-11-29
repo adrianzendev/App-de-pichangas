@@ -37,6 +37,17 @@ export interface AdminPlayer {
   createdAt: string | null;
   joined: number;
   organized: number;
+  /** Tiene activado su perfil de anfitrion (puede crear partidos). */
+  isHost: boolean;
+}
+
+export interface AdminAdmin {
+  id: string;
+  name: string;
+  email: string;
+  role: string | null;
+  status: string | null;
+  lastSeen: string | null;
 }
 
 export interface AdminReceipt {
@@ -60,6 +71,7 @@ export const reviewReceiptRequest = ({ id, action }: { id: string; action: "appr
 export const useAdminOverview = () => useQuery<AdminOverview>({ queryKey: ["/api/admin/pichangas/overview"] });
 export const useAdminMatches = () => useQuery<AdminMatch[]>({ queryKey: ["/api/admin/pichangas/matches"] });
 export const useAdminVenues = () => useQuery<AdminVenue[]>({ queryKey: ["/api/admin/pichangas/venues"] });
+export const useAdminAdmins = () => useQuery<AdminAdmin[]>({ queryKey: ["/api/admin/pichangas/admins"] });
 export const useAdminPlayers = () => useQuery<AdminPlayer[]>({ queryKey: ["/api/admin/pichangas/players"] });
 
 /** Accion del admin (cancelar, aprobar, suspender): al terminar se refresca el panel y los datos publicos. */
@@ -128,6 +140,8 @@ export interface AdminPlayerInput { name: string; email: string; whatsapp: strin
 export const createPlayerRequest = (data: AdminPlayerInput) => apiRequest("POST", "/api/admin/pichangas/players", data);
 export const updatePlayerRequest = ({ id, data }: { id: string; data: AdminPlayerInput }) => apiRequest("PATCH", `/api/admin/pichangas/players/${id}`, data);
 export const deletePlayerRequest = (id: string) => apiRequest("DELETE", `/api/admin/pichangas/players/${id}`);
+export const setPlayerHostRequest = ({ id, isHost }: { id: string; isHost: boolean }) =>
+  apiRequest("PATCH", `/api/admin/pichangas/players/${id}/host`, { isHost });
 export const setPlayerStatusRequest = ({ id, status }: { id: string; status: "active" | "suspended" }) =>
   apiRequest("PATCH", `/api/admin/pichangas/players/${id}/status`, { status });
 

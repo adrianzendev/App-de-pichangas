@@ -1,6 +1,6 @@
 import { PLAY_ROUTES } from "@/lib/routes";
 
-// "Volver" del detalle de un partido: lleva a la pantalla de lista desde la que se abrio (Explorar, Mis pichangas, Chats o
+// "Volver" del detalle de un partido: lleva a la pantalla de lista desde la que se abrio (Explorar, Mis entradas, Chats o
 // Organizar). Si el detalle se abrio directo (enlace, recarga) no hay origen y vuelve a Explorar, nunca a una pantalla
 // cualquiera del historial del navegador.
 const LIST_ROUTES: readonly string[] = [PLAY_ROUTES.feed, PLAY_ROUTES.mine, PLAY_ROUTES.chats, PLAY_ROUTES.host];
