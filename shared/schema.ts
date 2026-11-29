@@ -888,6 +888,8 @@ export const matchPlayers = pgTable("match_players", {
   receiptUrl: text("receipt_url"),
   receiptStatus: text("receipt_status"),
   receiptAt: timestamp("receipt_at"),
+  // Compra adicional: cupos extra (incluidos en `guests`) que aun no se pagan. 0 = todo pagado.
+  pendingSeats: integer("pending_seats").notNull().default(0),
 }, (table) => ({
   unqMatchUser: uniqueIndex("match_players_match_user_unique").on(table.matchId, table.userId),
 }));

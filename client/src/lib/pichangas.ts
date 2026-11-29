@@ -89,6 +89,8 @@ export interface MatchPlayer {
   holdExpiresAt?: string | null;
   /** Pago manual: "pending" = comprobante enviado, espera al administrador; "rejected" = fue rechazado (hay que volver a enviarlo). */
   receiptStatus?: "pending" | "rejected" | null;
+  /** Compra adicional: cupos extra (incluidos en `guests`) que aun no se pagan. */
+  pendingSeats?: number;
 }
 
 export interface MatchDetail extends MatchSummary {
@@ -244,7 +246,7 @@ export function useJoinLeave(matchId: string) {
     qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
   };
   const join = useMutation({
-    mutationFn: async (input?: { paid?: boolean; guests?: number; guestNames?: string[] }) =>
+    mutationFn: async (input?: { paid?: boolean; guests?: number; guestNames?: string[]; extra?: number }) =>
       (await apiRequest("POST", `/api/matches/${matchId}/join`, input ?? {})).json() as Promise<{ status: "confirmed" | "waitlist"; paid: boolean }>,
     onSuccess: refresh,
   });

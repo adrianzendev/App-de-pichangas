@@ -65,6 +65,7 @@ async function ensureReceiptColumns() {
     await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS receipt_url text`);
     await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS receipt_status text`);
     await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS receipt_at timestamp`);
+    await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS pending_seats integer NOT NULL DEFAULT 0`);
   } catch (error) {
     console.error("[Pichangas] no se pudieron crear las columnas del comprobante:", error);
   }
@@ -227,7 +228,20 @@ export async function releaseExpiredHolds() {
         sql`(select ${matches.startsAt} from ${matches} where ${matches.id} = ${matchPlayers.matchId}) > now()`,
       ))
       .returning({ matchId: matchPlayers.matchId });
-    for (const matchId of new Set(freed.map((f) => f.matchId))) {
+    // Compras adicionales sin pagar a tiempo: se liberan SOLO los cupos extra; los ya pagados siguen intactos.
+    const freedExtra = await db
+      .update(matchPlayers)
+      .set({ guests: sql`${matchPlayers.guests} - ${matchPlayers.pendingSeats}`, pendingSeats: 0, receiptUrl: null, receiptStatus: null })
+      .where(and(
+        eq(matchPlayers.status, "confirmed"),
+        eq(matchPlayers.paid, true),
+        sql`${matchPlayers.pendingSeats} > 0`,
+        sql`${matchPlayers.receiptStatus} IS DISTINCT FROM 'pending'`,
+        sql`coalesce(${matchPlayers.confirmedAt}, ${matchPlayers.joinedAt}) < now() - (${HOLD_MINUTES} * interval '1 minute')`,
+        sql`(select ${matches.startsAt} from ${matches} where ${matches.id} = ${matchPlayers.matchId}) > now()`,
+      ))
+      .returning({ matchId: matchPlayers.matchId });
+    for (const matchId of new Set([...freed, ...freedExtra].map((f) => f.matchId))) {
       await db.transaction(async (tx) => {
         const [match] = await tx.select().from(matches).where(eq(matches.id, matchId)).for("update");
         if (match && match.status !== "cancelled" && match.status !== "finished") await promoteWaitlist(tx, match);
@@ -420,7 +434,7 @@ export function registerPichangas(app: Express) {
       if (!row) return res.status(404).json({ message: "Partido no encontrado" });
 
       const players = await db
-        .select({ userId: matchPlayers.userId, name: users.name, avatar: users.avatar, status: matchPlayers.status, paid: matchPlayers.paid, guests: matchPlayers.guests, guestNames: matchPlayers.guestNames, joinedAt: matchPlayers.joinedAt, confirmedAt: matchPlayers.confirmedAt, receiptStatus: matchPlayers.receiptStatus })
+        .select({ userId: matchPlayers.userId, name: users.name, avatar: users.avatar, status: matchPlayers.status, paid: matchPlayers.paid, guests: matchPlayers.guests, guestNames: matchPlayers.guestNames, joinedAt: matchPlayers.joinedAt, confirmedAt: matchPlayers.confirmedAt, receiptStatus: matchPlayers.receiptStatus, pendingSeats: matchPlayers.pendingSeats })
         .from(matchPlayers)
         .innerJoin(users, eq(matchPlayers.userId, users.id))
         .where(eq(matchPlayers.matchId, row.match.id))
@@ -433,7 +447,7 @@ export function registerPichangas(app: Express) {
         // Cupo reservado sin pagar: hasta cuando se puede pagar antes de perderlo.
         players: players.map(({ confirmedAt, ...p }) => ({
           ...p,
-          holdExpiresAt: p.status === "confirmed" && !p.paid && p.receiptStatus !== "pending" && p.userId !== row.match.organizerId && (confirmedAt ?? p.joinedAt) ? new Date((confirmedAt ?? p.joinedAt)!.getTime() + HOLD_MS).toISOString() : null,
+          holdExpiresAt: p.status === "confirmed" && (!p.paid || (p.pendingSeats ?? 0) > 0) && p.receiptStatus !== "pending" && p.userId !== row.match.organizerId && (confirmedAt ?? p.joinedAt) ? new Date((confirmedAt ?? p.joinedAt)!.getTime() + HOLD_MS).toISOString() : null,
         })),
         confirmedCount: players.filter((p) => p.status === "confirmed" && p.userId !== row.match.organizerId).reduce((n, p) => n + 1 + p.guests, 0),
       });
@@ -486,6 +500,8 @@ export function registerPichangas(app: Express) {
         paid: z.boolean().optional(),
         guests: z.number().int().min(0).max(5).optional(),
         guestNames: z.array(z.string().trim().min(1).max(60)).max(5).optional(),
+        // Compra adicional de quien ya pago: cupos extra pendientes de pago (0 los cancela).
+        extra: z.number().int().min(0).max(5).optional(),
       }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
       const paidNow = parsed.data.paid ?? false;
@@ -511,6 +527,32 @@ export function registerPichangas(app: Express) {
         }
         const [existing] = await tx.select().from(matchPlayers).where(and(eq(matchPlayers.matchId, match.id), eq(matchPlayers.userId, userId)));
         if (existing) {
+          // Compra adicional (como el cine): quien ya pago puede comprar mas cupos sin tocar lo pagado.
+          // `extra` = cupos extra pendientes (0 los cancela); con paid: true se completa su pago.
+          if (existing.paid && existing.status === "confirmed") {
+            if (match.organizerId === userId) return { error: 409 as const, message: "Ya estás anotado en este partido" };
+            const pend = existing.pendingSeats ?? 0;
+            if (parsed.data.extra !== undefined) {
+              const target = parsed.data.extra;
+              const delta = target - pend;
+              if (delta > 0) {
+                if (locked.taken + delta > match.maxPlayers) return { error: 409 as const, message: "No quedan cupos suficientes" };
+                if (1 + existing.guests + delta > 6) return { error: 409 as const, message: "Máximo 6 cupos por persona" };
+              }
+              await tx.update(matchPlayers).set({
+                guests: existing.guests + delta,
+                pendingSeats: target,
+                ...(delta > 0 ? { confirmedAt: new Date() } : {}),
+                ...(delta !== 0 ? { receiptUrl: null, receiptStatus: null } : {}),
+              }).where(eq(matchPlayers.id, existing.id));
+              await tx.update(matches).set({ status: locked.taken + delta >= match.maxPlayers ? "full" : "open" }).where(eq(matches.id, match.id));
+              return { status: existing.status };
+            }
+            if (paidNow && pend > 0) {
+              await tx.update(matchPlayers).set({ pendingSeats: 0, receiptStatus: null }).where(eq(matchPlayers.id, existing.id));
+              return { status: existing.status };
+            }
+          }
           // Primero se paga, luego esta el pase: quien ya estaba anotado sin pagar completa su pago aqui.
           if (paidNow && !existing.paid) {
             // Al pagar puede sumar acompañantes (cupos marcados en la plantilla): tienen que caber.
@@ -570,9 +612,11 @@ export function registerPichangas(app: Express) {
     try {
       const parsed = z.object({ guestNames: z.array(z.string().trim().min(1).max(60)).max(5) }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: "Escribe el nombre de cada acompañante" });
-      const [row] = await db.select({ id: matchPlayers.id, guests: matchPlayers.guests }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
+      const [row] = await db.select({ id: matchPlayers.id, guests: matchPlayers.guests, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
       if (!row) return res.status(404).json({ message: "No estás anotado en este partido" });
-      if (parsed.data.guestNames.length !== row.guests) return res.status(400).json({ message: `Faltan nombres: tienes ${row.guests} acompañante(s)` });
+      // Los cupos extra aun sin pagar (compra adicional) no llevan nombre hasta que se paguen.
+      const named = row.guests - (row.paid ? (row.pendingSeats ?? 0) : 0);
+      if (parsed.data.guestNames.length !== named) return res.status(400).json({ message: `Faltan nombres: tienes ${named} acompañante(s)` });
       await db.update(matchPlayers).set({ guestNames: parsed.data.guestNames }).where(eq(matchPlayers.id, row.id));
       res.json({ guestNames: parsed.data.guestNames });
     } catch (error) {
@@ -612,9 +656,9 @@ export function registerPichangas(app: Express) {
         if (!req.file) return res.status(400).json({ message: "Adjunta la captura de tu pago (JPG, PNG o WebP)" });
         if (await isSuspended(userId)) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
         await releaseExpiredHolds();
-        const [row] = await db.select({ id: matchPlayers.id, status: matchPlayers.status, paid: matchPlayers.paid }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
+        const [row] = await db.select({ id: matchPlayers.id, status: matchPlayers.status, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
         if (!row) return res.status(409).json({ message: "Tu reserva venció. Vuelve al partido e inténtalo de nuevo." });
-        if (row.paid) return res.status(409).json({ message: "Tu pago ya está confirmado" });
+        if (row.paid && (row.pendingSeats ?? 0) === 0) return res.status(409).json({ message: "Tu pago ya está confirmado" });
         if (row.status !== "confirmed") return res.status(409).json({ message: "Pagas cuando te toque un cupo" });
         const buffer = await sharp(req.file.buffer).rotate().resize(1600, 1600, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
         let url: string;

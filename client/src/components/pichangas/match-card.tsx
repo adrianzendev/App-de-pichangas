@@ -2,6 +2,7 @@ import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { HostAvatar } from "@/components/pichangas/host-avatar";
+import { NightBadge } from "@/components/pichangas/night-ui";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
 import { isRecent, useSeenMatches } from "@/lib/seen-matches";
 import { coverPhotos, dayLabel, priceLabel, spotsLeft, timeRange12, type MatchSummary } from "@/lib/pichangas";
@@ -59,6 +60,8 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
           {dayLabel(match.startsAt)}
           <span className="truncate font-bold normal-case">· {timeRange12(match.startsAt, match.durationMinutes)}</span>
         </p>
+        {/* Estado: etiqueta aparte del boton. */}
+        {paid && <NightBadge tone="brand" size="sm" className="mb-2 ml-2 inline-block align-top">Inscrito</NightBadge>}
         <h3 className="truncate text-subheading font-bold text-night-text">{match.title}</h3>
         <p className="truncate text-label text-night-muted">{match.venue.name} · {match.venue.district}</p>
       </header>
@@ -78,22 +81,22 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
         {/* Cuota por jugador. */}
         <p className={cn("shrink-0 text-subheading font-extrabold text-night-text", row && "lg:hidden")}>{priceLabel(match.pricePerPlayer)}</p>
         <Button
-          // Inscrito = accion ya hecha, con relleno; Unirme = accion pendiente, solo borde (tambien cuando esta lleno: entra de suplente).
-          variant={paid ? "pitch" : "pitch-solid"}
+          // "Unirme" siempre esta disponible (aunque ya estes inscrito puedes comprar mas cupos); el estado va en la etiqueta "Inscrito".
+          variant="pitch-solid"
           size="compact"
           className="shrink-0 uppercase"
-          aria-label={`${paid ? "Inscrito en" : "Unirme a"} ${match.title}`}
-          onClick={(e) => { e.stopPropagation(); onOpen(match.id); }}
+          aria-label={`Unirme a ${match.title}`}
+          onClick={(e) => { e.stopPropagation(); (onDetail ?? onOpen)(match.id); }}
         >
-          {paid ? "Inscrito" : "Unirme"}
+          Unirme
         </Button>
         {row && (
           <Button
             variant="night-secondary" size="compact" className="hidden shrink-0 uppercase lg:inline-flex"
-            aria-label={`Ver detalle de ${match.title}`}
-            onClick={(e) => { e.stopPropagation(); (onDetail ?? onOpen)(match.id); }}
+            aria-label={paid ? `Ver mi pase de ${match.title}` : `Ver detalle de ${match.title}`}
+            onClick={(e) => { e.stopPropagation(); (paid ? onOpen : (onDetail ?? onOpen))(match.id); }}
           >
-            Ver detalle
+            {paid ? "Ver mi pase" : "Ver detalle"}
           </Button>
         )}
       </footer>

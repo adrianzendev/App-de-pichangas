@@ -50,7 +50,10 @@ export function SquadList({
       <ul className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
         {players.flatMap((p, i) => {
           // Mis cupos reservados (el mio y los de mis acompañantes) se pagan juntos con los marcados: mismo texto y mismo boton.
-          const mine = !!mineHeld && p.userId === currentUserId;
+          // `mine` = mi fila base esta sin pagar; `pend` = cupos extra de una compra adicional (mi inscripcion ya esta pagada).
+          const isMe = p.userId === currentUserId;
+          const mine = !!mineHeld && isMe && !p.paid;
+          const pend = !!mineHeld && isMe && p.paid ? (p.pendingSeats ?? 0) : 0;
           // Estado de pago de la fila (y de sus acompañantes: pagan juntos): Pagado, o Reservado con la cuenta regresiva del plazo.
           const payBadge = p.paid
             ? <NightBadge tone="brand" size="sm">Inscrito</NightBadge>
@@ -69,23 +72,26 @@ export function SquadList({
               action={mine ? undefined : payBadge}
             />,
             // Cada acompañante ocupa un cupo propio: sin su fila la numeracion saltaria (3 -> 9) y parecerian jugadores perdidos.
-            ...Array.from({ length: p.guests }, (_, g) => (
+            ...Array.from({ length: p.guests }, (_, g) => {
+              const held = mine || (pend > 0 && g >= p.guests - pend);
+              return (
               <PlayerRow
                 key={`${p.userId}-guest-${g}`}
                 name={p.guestNames?.[g]?.trim() || "Invitado"}
                 placeholder
                 guest
                 muted
-                highlight={mine}
-                selected={mine}
-                // Mi reserva sin pagar: un clic en un invitado marcado lo quita (baja la cantidad de cupos y el total).
-                onSelect={mine && onRemoveGuest && !busy ? onRemoveGuest : undefined}
-                title={mine && onRemoveGuest ? "Quitar invitado" : undefined}
+                highlight={held}
+                selected={held}
+                // Mi reserva sin pagar (o los cupos extra de una compra adicional): un clic en un invitado marcado lo quita.
+                onSelect={held && onRemoveGuest && !busy ? onRemoveGuest : undefined}
+                title={held && onRemoveGuest ? "Quitar invitado" : undefined}
                 number={seatOf[i] + g + 1}
                 index={rowIndex(i) + g + 1}
-                action={mine ? undefined : payBadge}
+                action={held ? undefined : payBadge}
               />
-            )),
+              );
+            }),
           ];
         })}
         {/* Todos los cupos libres son iguales: si puedes tomar cupos, cada uno se marca tocando la fila (varios a la vez). */}

@@ -125,7 +125,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     <PitchButton onClick={() => setLocation(to, { replace: true })}>{label}</PitchButton>
   );
   const mine = match.players.find((p) => p.userId === me.id);
-  if (mine && mine.status === "confirmed" && mine.paid) {
+  if (mine && mine.status === "confirmed" && mine.paid && (mine.pendingSeats ?? 0) === 0) {
     return <div className="p-4"><NightEmpty icon={<Check className="size-icon-empty" />} title="Ya tienes tu cupo" description="Tu pago está registrado y tu pase listo." action={back("Ver mi pase", PLAY_ROUTES.pass(match))} /></div>;
   }
   if (mine && mine.status === "confirmed" && mine.receiptStatus === "pending") {
@@ -165,7 +165,9 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   // Cupos de esta inscripcion (?cupos=N desde el detalle): el total es la cuota por persona por cada cupo.
   // Si ya estoy anotado, mi cupo (y los de mis acompañantes) ya no cuentan como libres: se suman al tope.
   const owned = mine?.status === "confirmed" ? 1 + mine.guests : 0;
-  const seats = Math.min(Math.max(Number(new URLSearchParams(window.location.search).get("cupos")) || 1, 1), Math.max(1, spotsLeft(match) + owned), 6);
+  // Compra adicional (ya pagaste tu inscripcion): se pagan solo los cupos extra pendientes.
+  const extraPending = mine?.paid ? (mine.pendingSeats ?? 0) : 0;
+  const seats = extraPending > 0 ? extraPending : Math.min(Math.max(Number(new URLSearchParams(window.location.search).get("cupos")) || 1, 1), Math.max(1, spotsLeft(match) + owned), 6);
   const price = Number(match.pricePerPlayer) * seats;
   const total = price;
   const lock = `${String(Math.floor(lockLeft / 60)).padStart(2, "0")}:${String(lockLeft % 60).padStart(2, "0")}`;
@@ -212,7 +214,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     }
     // Pago simulado: un momento de "procesando" y se marca el cupo como pagado.
     window.setTimeout(() => {
-      join.mutate({ paid: true, guests: seats - 1 }, {
+      join.mutate(extraPending > 0 ? { paid: true } : { paid: true, guests: seats - 1 }, {
         onSuccess: () => {
           toast({ title: "¡Cupo confirmado!", description: `Pago de ${money(total)} registrado.`, variant: "success" });
           setLocation(PLAY_ROUTES.pass(match), { replace: true });

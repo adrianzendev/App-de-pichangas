@@ -87,10 +87,12 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   const { data: match, isLoading, isError, refetch } = useMatch(matchId);
   const minePlayer = match?.players.find((p) => p.userId === me.id);
   const isMember = Boolean(minePlayer) || match?.organizerId === me.id;
+  // Compra adicional: los cupos extra aun sin pagar no cuentan en la entrada ni en los nombres hasta que se paguen.
+  const paidGuests = minePlayer ? minePlayer.guests - (minePlayer.paid ? (minePlayer.pendingSeats ?? 0) : 0) : 0;
   const [rulesOpen, setRulesOpen] = useState(false);
   const [namesDismissed, setNamesDismissed] = useState(false);
   // Ya pago con acompañantes y faltan sus nombres: se piden aqui, despues del pago (primero se paga, luego se completa la plantilla).
-  const needsNames = !!minePlayer && !!minePlayer.paid && minePlayer.guests > 0 && !guestNamesComplete(minePlayer.guestNames, minePlayer.guests);
+  const needsNames = !!minePlayer && !!minePlayer.paid && paidGuests > 0 && !guestNamesComplete(minePlayer.guestNames, paidGuests);
   const saveNames = useMutation({
     mutationFn: async (names: string[]) => (await apiRequest("PUT", `/api/matches/${matchId}/guest-names`, { guestNames: names })).json(),
     onSuccess: () => {
@@ -203,8 +205,8 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
       ? "bg-orchid/15 text-orchid"
       : "bg-night-high text-night-muted";
 
-  const people = 1 + (minePlayer?.guests ?? 0);
-  const guestsPending = !!minePlayer && minePlayer.guests > 0 && !guestNamesComplete(minePlayer.guestNames, minePlayer.guests);
+  const people = 1 + paidGuests;
+  const guestsPending = !!minePlayer && paidGuests > 0 && !guestNamesComplete(minePlayer.guestNames, paidGuests);
   const stateChip = cancelled
     ? <NightBadge tone="muted">Cancelado</NightBadge>
     : finished
@@ -216,10 +218,10 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
           : <NightBadge tone="pitch" className="whitespace-nowrap">Cupo confirmado</NightBadge>;
 
   // Nombres de los acompañantes: si faltan, van ARRIBA de todo (es lo unico que la persona tiene que hacer); si no, al final.
-  const guestsBlock = !!minePlayer && minePlayer.guests > 0 && (
+  const guestsBlock = !!minePlayer && paidGuests > 0 && (
     <section className="space-y-2" aria-label="Acompañantes">
       {guestsPending && <p className="text-label font-bold text-crimson">Falta escribir el nombre de tus acompañantes.</p>}
-      <GuestNamesEditor count={minePlayer.guests} saved={minePlayer.guestNames} saving={saveNames.isPending} onSave={(names) => saveNames.mutate(names)} />
+      <GuestNamesEditor count={paidGuests} saved={minePlayer.guestNames} saving={saveNames.isPending} onSave={(names) => saveNames.mutate(names)} />
     </section>
   );
 
@@ -300,7 +302,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
 
       <GuestNamesDialog
         open={needsNames && !namesDismissed}
-        count={minePlayer?.guests ?? 0}
+        count={paidGuests}
         initial={minePlayer?.guestNames}
         onCancel={() => setNamesDismissed(true)}
         onConfirm={(names) => saveNames.mutate(names)}

@@ -164,7 +164,7 @@ export function registerAdminPichangas(app: Express) {
       const rows = await db
         .select({
           id: matchPlayers.id, receiptUrl: matchPlayers.receiptUrl, receiptStatus: matchPlayers.receiptStatus, receiptAt: matchPlayers.receiptAt,
-          guests: matchPlayers.guests, paid: matchPlayers.paid,
+          guests: matchPlayers.guests, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats,
           playerName: users.name, playerEmail: users.email, playerAvatar: users.avatar,
           matchId: matches.id, matchTitle: matches.title, startsAt: matches.startsAt, pricePerPlayer: matches.pricePerPlayer,
         })
@@ -176,8 +176,9 @@ export function registerAdminPichangas(app: Express) {
         .limit(200);
       res.json(rows.map((r) => ({
         ...r,
-        status: r.paid ? "approved" : r.receiptStatus === "pending" ? "pending" : "rejected",
-        amount: Number(r.pricePerPlayer ?? 0) * (1 + r.guests),
+        // Compra adicional: se cobran solo los cupos extra (pendingSeats); si no, la inscripcion completa.
+        status: r.receiptStatus === "pending" ? "pending" : r.paid && r.pendingSeats === 0 ? "approved" : "rejected",
+        amount: Number(r.pricePerPlayer ?? 0) * (r.pendingSeats > 0 ? r.pendingSeats : 1 + r.guests),
       })));
     } catch (error) {
       console.error("[GET /api/admin/pichangas/receipts] error:", error);
@@ -190,12 +191,12 @@ export function registerAdminPichangas(app: Express) {
     const action = req.params.action;
     if (action !== "approve" && action !== "reject") return res.status(400).json({ message: "Acción inválida" });
     try {
-      const [row] = await db.select({ id: matchPlayers.id, receiptStatus: matchPlayers.receiptStatus, paid: matchPlayers.paid }).from(matchPlayers).where(eq(matchPlayers.id, req.params.id));
+      const [row] = await db.select({ id: matchPlayers.id, receiptStatus: matchPlayers.receiptStatus, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(eq(matchPlayers.id, req.params.id));
       if (!row) return res.status(404).json({ message: "El cupo ya no existe (su reserva venció)" });
-      if (row.paid) return res.status(409).json({ message: "Este pago ya estaba aprobado" });
+      if (row.paid && row.pendingSeats === 0) return res.status(409).json({ message: "Este pago ya estaba aprobado" });
       if (row.receiptStatus !== "pending") return res.status(409).json({ message: "Este comprobante ya fue revisado" });
       if (action === "approve") {
-        await db.update(matchPlayers).set({ paid: true, receiptStatus: null }).where(eq(matchPlayers.id, row.id));
+        await db.update(matchPlayers).set({ paid: true, receiptStatus: null, pendingSeats: 0 }).where(eq(matchPlayers.id, row.id));
       } else {
         await db.update(matchPlayers).set({ receiptStatus: "rejected", confirmedAt: new Date() }).where(eq(matchPlayers.id, row.id));
       }
