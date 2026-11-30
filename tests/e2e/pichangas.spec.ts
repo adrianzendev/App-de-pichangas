@@ -56,14 +56,31 @@ test.describe("Privacidad", () => {
 });
 
 test.describe("Feed y tarjetas", () => {
-  test("con inscripción pagada la tarjeta muestra «Inscrito» y no lleva botones (toda la tarjeta abre el detalle)", async ({ page, context }) => {
+  test("Mis entradas lista las entradas (tickets): partido, cuántas entradas y estado; al tocarla abre la entrada con el QR", async ({ page, context }) => {
     const api = await prepare(page, context);
     await loginApi(api, "luis@pichangas.test");
     await page.goto("/play/mine", { waitUntil: "networkidle" });
+    const ticket = page.locator('[data-testid^="ticket-"]').first();
+    await expect(ticket).toBeVisible();
+    await expect(ticket.getByText(/\d+ entradas?/)).toBeVisible();
+    await expect(ticket.getByText("Inscrito", { exact: true })).toBeVisible();
+    await expect(page.locator('[data-testid^="match-card-"]')).toHaveCount(0); // ya no son tarjetas de partido
+    await ticket.click();
+    await expect(page).toHaveURL(/\/pass$/);
+    // La entrada trae un acceso a los detalles del partido
+    await expect(page.getByAltText("Código QR de tu entrada")).toBeVisible();
+    // si la entrada abre el aviso de nombres de invitados, se cierra
+    if (await page.getByRole("dialog").isVisible()) { await page.keyboard.press("Escape"); await expect(page.getByRole("dialog")).toBeHidden(); }
+    await page.getByRole("button", { name: "Detalles" }).click();
+    await expect(page).not.toHaveURL(/\/pass$/);
+  });
+
+  test("las tarjetas del feed no llevan botones: toda la tarjeta abre el detalle", async ({ page, context }) => {
+    const api = await prepare(page, context);
+    await loginApi(api, "luis@pichangas.test");
+    await page.goto("/play", { waitUntil: "networkidle" });
     const card = page.locator('[data-testid^="match-card-"]').first();
     await expect(card).toBeVisible();
-    await expect(card.getByText("Inscrito", { exact: true }).locator("visible=true")).toHaveCount(1); // uno por tamaño de pantalla
-    await expect(card.getByRole("button", { name: /^Unirme a/ })).toBeHidden();
     await expect(card.getByRole("button")).toHaveCount(0);
   });
 
@@ -89,7 +106,7 @@ test.describe("Feed y tarjetas", () => {
     const paid = mine.find((m) => m.playerPaid);
     test.skip(!paid, "Valeria no tiene un partido pagado");
     await page.goto(`/play/${paid!.id}/pass`, { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "Tu entrada" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Tu entrada" })).toBeVisible();
     await expect(page.getByAltText("Código QR de tu entrada")).toBeVisible();
     await expect(page.getByRole("timer").first()).toBeVisible();
   });

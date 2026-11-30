@@ -4,6 +4,7 @@ import { HoldCountdown } from "@/components/pichangas/hold-countdown";
 import { PlayerRow } from "@/components/pichangas/player-row";
 import { cn } from "@/lib/utils";
 import type { MatchPlayer } from "@/lib/pichangas";
+import { pendingExtra } from "@/lib/squad";
 
 export interface SquadListProps {
   /** Jugadores confirmados, sin el organizador (tiene su propia ficha). */
@@ -46,6 +47,7 @@ export function SquadList({
   const freeCount = cancelled ? 0 : left;
   // Posicion de cada fila en la lista (para escalonar la animacion): los acompañantes tambien cuentan.
   const rowIndex = (i: number) => seatOf[i] - 1;
+  const baseTotal = players.reduce((n, p) => n + 1 + p.guests - pendingExtra(p), 0);
   const iAmIn = players.some((p) => p.userId === currentUserId);
   return (
     <section className={cn("space-y-4", className)} aria-label="Plantilla">
@@ -59,12 +61,14 @@ export function SquadList({
           // `mine` = mi fila base esta sin pagar; `pend` = entradas extra de una compra adicional (mi inscripcion ya esta pagada).
           const isMe = p.userId === currentUserId;
           const mine = !!mineHeld && isMe && !p.paid;
-          const pend = !!mineHeld && isMe && p.paid ? (p.pendingSeats ?? 0) : 0;
           // Estado de pago de la fila (y de sus acompañantes: pagan juntos): Pagado, o Reservado con la cuenta regresiva del plazo.
           const payBadge = p.paid
             ? <NightBadge tone="brand" size="sm">Inscrito</NightBadge>
             : p.receiptStatus === "pending" ? <NightBadge tone="muted" size="sm">En verificación</NightBadge>
             : p.holdExpiresAt ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
+          // Entradas reservadas sin pagar (mias o de mis acompañantes): vuelven a mostrar el plazo al regresar del pago.
+          const heldIso = p.holdExpiresAt ?? selectionDeadline ?? null;
+          const heldBadge = heldIso ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={heldIso} /></NightBadge> : undefined;
           return [
             <PlayerRow
               key={p.userId}
@@ -76,11 +80,11 @@ export function SquadList({
               index={rowIndex(i)}
               highlight={mine}
               selected={mine}
-              action={mine ? undefined : payBadge}
+              action={mine ? heldBadge : payBadge}
             />,
             // Cada acompañante ocupa un cupo propio: sin su fila la numeracion saltaria (3 -> 9) y parecerian jugadores perdidos.
-            ...Array.from({ length: p.guests }, (_, g) => {
-              const held = mine || (pend > 0 && g >= p.guests - pend);
+            ...Array.from({ length: p.guests - pendingExtra(p) }, (_, g) => {
+              const held = mine;
               return (
               <PlayerRow
                 key={`${p.userId}-guest-${g}`}
@@ -95,11 +99,35 @@ export function SquadList({
                 title={held && onRemoveGuest ? "Quitar invitado" : undefined}
                 number={seatOf[i] + g + 1}
                 index={rowIndex(i) + g + 1}
-                action={held ? undefined : payBadge}
+                action={held ? heldBadge : payBadge}
               />
               );
             }),
           ];
+        })}
+        {/* Entradas extra reservadas sin pagar: van al final de la plantilla (se compraron despues), sin mover a los demas. */}
+        {players.flatMap((p) => {
+          const n = pendingExtra(p);
+          if (n === 0) return [];
+          const held = !!mineHeld && p.userId === currentUserId;
+          const before = players.slice(0, players.indexOf(p)).reduce((t, q) => t + pendingExtra(q), 0);
+          const badge = p.holdExpiresAt ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
+          return Array.from({ length: n }, (_, g) => (
+            <PlayerRow
+              key={`${p.userId}-extra-${g}`}
+              name={p.guestNames?.[p.guests - n + g]?.trim() || "Invitado"}
+              placeholder
+              guest
+              muted
+              highlight={held}
+              selected={held}
+              onSelect={held && onRemoveGuest && !busy ? onRemoveGuest : undefined}
+              title={held && onRemoveGuest ? "Quitar invitado" : undefined}
+              number={baseTotal + before + g + 1}
+              index={baseTotal + before + g}
+              action={badge}
+            />
+          ));
         })}
         {/* Todos los cupos libres son iguales: si puedes tomar cupos, cada uno se marca tocando la fila (varios a la vez). */}
         {Array.from({ length: freeCount }, (_, i) => {

@@ -8,6 +8,7 @@ import { PageLoader } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { MatchCard, MatchCardSkeleton } from "@/components/pichangas/match-card";
+import { TicketRow } from "@/components/pichangas/ticket-row";
 import { MatchDetailView } from "@/components/pichangas/match-detail";
 import { MatchCheckoutView } from "@/components/pichangas/match-checkout";
 import { ChatsView } from "@/components/pichangas/chats-view";
@@ -330,21 +331,15 @@ function MineView() {
         <NightEmpty
           icon={tab === "upcoming" ? <NoMatchesIcon /> : <Ticket className="size-icon-empty" />}
           fill
-          title={tab === "upcoming" ? "No tienes partidos próximos" : "Aún no jugaste ninguna pichanga"}
-          description={tab === "upcoming" ? "Busca una pichanga e inscríbete." : undefined}
+          title={tab === "upcoming" ? "No tienes entradas próximas" : "Aún no tienes entradas pasadas"}
+          description={tab === "upcoming" ? "Busca una pichanga y compra tu entrada." : undefined}
           action={tab === "upcoming" ? <PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton> : undefined}
         />
       ) : (
         <ul className="grid grid-cols-1 gap-3">
           {list.map((m) => (
             <li key={m.id}>
-              <MatchCard
-                row
-                match={m}
-                paid={m.playerPaid}
-                onDetail={() => setLocation(PLAY_ROUTES.match(m))}
-                onOpen={() => setLocation(m.playerStatus === "confirmed" && m.playerPaid ? PLAY_ROUTES.pass(m) : PLAY_ROUTES.match(m))}
-              />
+              <TicketRow match={m} onOpen={() => setLocation(PLAY_ROUTES.pass(m))} />
             </li>
           ))}
         </ul>

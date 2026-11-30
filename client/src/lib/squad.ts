@@ -12,14 +12,21 @@ export interface Squad {
   nextSeat: number;
 }
 
+/** Entradas extra reservadas sin pagar de quien ya pago: se muestran al final de la plantilla. */
+export function pendingExtra(p: Pick<MatchPlayer, "paid" | "pendingSeats">): number {
+  return p.paid ? (p.pendingSeats ?? 0) : 0;
+}
+
 export function squadOf(match: { organizerId: string; players: MatchPlayer[] }): Squad {
   const players = match.players.filter((p) => p.status === "confirmed" && p.userId !== match.organizerId);
+  // Las entradas extra aun sin pagar van al final de la plantilla (se compraron despues): el orden de los demas no cambia.
   let nextSeat = 1;
   const seatOf = players.map((p) => {
     const start = nextSeat;
-    nextSeat += 1 + p.guests;
+    nextSeat += 1 + p.guests - pendingExtra(p);
     return start;
   });
+  nextSeat += players.reduce((n, p) => n + pendingExtra(p), 0);
   return { players, seatOf, nextSeat };
 }
 

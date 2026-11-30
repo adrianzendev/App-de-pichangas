@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { apiRequest } from "@/lib/queryClient";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { markMatchSeen } from "@/lib/seen-matches";
 import { surfaceClass } from "@/components/pichangas/surface";
@@ -17,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { SeatStepper } from "@/components/pichangas/seat-stepper";
 import { HoldCountdown, useSecondsLeft } from "@/components/pichangas/hold-countdown";
 import { SquadList } from "@/components/pichangas/squad-list";
+import { InfoRow, MatchInfo } from "@/components/pichangas/match-info";
 import { NightBadge, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -31,19 +33,6 @@ interface MatchDetailViewProps {
   currentUserId?: string;
 }
 
-
-function InfoRow({ icon: Icon, title, children, action, className }: { icon: typeof MapPin; title: string; children: ReactNode; /** Boton a la derecha de la fila (p. ej. "Cómo llegar"). */ action?: ReactNode; className?: string }) {
-  return (
-    <div className={cn("flex items-center gap-3", className)}>
-      <Icon className="size-5 shrink-0 self-start text-aqua" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <InfoTitle>{title}</InfoTitle>
-        <InfoValue>{children}</InfoValue>
-      </div>
-      {action}
-    </div>
-  );
-}
 
 // Detalle de una pichanga (tema Pichanga Black): quien va, cuanto falta y la accion principal (anotarme / bajarme) siempre a mano.
 /**
@@ -76,6 +65,9 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   // Compra adicional (quien ya pago): cuantos entradas extra quiere agregar.
   const [extraCount, setExtraCount] = useState(1);
   // El plazo de pago corre desde que SELECCIONO entradas (no desde que abro la pantalla). Quien ya pago marca extras con el selector o las filas.
+  // Cola de cambios de entradas reservadas (+/-): una peticion a la vez, en orden. Van aqui arriba: los hooks no pueden ir despues de un return.
+  const heldQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const heldInflight = useRef(0);
   const [extraTouched, setExtraTouched] = useState(false);
   const [selDeadline, setSelDeadline] = useState<string | null>(null);
   const selecting = (match?.players.find((p) => p.userId === currentUserId)?.paid ? extraTouched : picked.length > 0);
@@ -152,29 +144,32 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     if (limitReached) return;
     pickFirst(picks.length + 1);
   };
-  // Quitar un invitado de mi reserva sin pagar: el servidor acepta cambiar la cantidad mientras corre el plazo.
-  // Actualizacion optimista: la fila desaparece al instante (sin esperar al servidor) y se restaura si el servidor la rechaza.
-  const removeHeldGuest = () => {
+  // Sumar o quitar una entrada de mi reserva sin pagar (o de mis entradas extra pendientes): la plantilla cambia AL INSTANTE
+  // (actualizacion optimista desde la copia guardada, asi varios clics seguidos se acumulan) y al servidor se envia el total en una
+  // cola (una peticion a la vez, en orden). La lista se revalida una sola vez, cuando ya no quedan peticiones pendientes.
+  const changeHeld = (delta: 1 | -1) => {
     const cached = qc.getQueryData<MatchDetail>(matchKey);
-    const mineNow = cached?.players.find((p) => p.userId === currentUserId) ?? me;
-    if (!cached || !mineNow || mineNow.guests <= 0) return;
+    const mineNow = cached?.players.find((p) => p.userId === currentUserId);
+    if (!cached || !mineNow) return;
     const pendingNow = mineNow.paid ? (mineNow.pendingSeats ?? 0) : 0;
-    // Pagada: solo se pueden quitar los entradas extra pendientes. Sin pagar: cualquier invitado.
-    const input = mineNow.paid ? (pendingNow > 0 ? { extra: pendingNow - 1 } : null) : { paid: false, guests: mineNow.guests - 1 };
-    if (!input) return;
+    const target = (mineNow.paid ? pendingNow : mineNow.guests) + delta;
+    if (target < 0 || (delta > 0 && (spotsLeft(cached) <= 0 || 2 + mineNow.guests > 6))) return;
+    const input = mineNow.paid ? { extra: target } : { paid: false, guests: target };
     qc.setQueryData<MatchDetail>(matchKey, {
       ...cached,
-      confirmedCount: Math.max(0, cached.confirmedCount - 1),
-      players: cached.players.map((p) => p.userId !== currentUserId ? p : { ...p, guests: Math.max(0, p.guests - 1), pendingSeats: p.paid ? Math.max(0, (p.pendingSeats ?? 0) - 1) : p.pendingSeats }),
+      confirmedCount: Math.max(0, cached.confirmedCount + delta),
+      players: cached.players.map((p) => p.userId !== currentUserId ? p : { ...p, guests: Math.max(0, p.guests + delta), pendingSeats: p.paid ? target : p.pendingSeats }),
     });
-    join.mutate(input, {
-      onError: (e) => {
-        qc.setQueryData<MatchDetail>(matchKey, cached);
-        toast({ variant: "destructive", title: "No pudimos quitar el invitado", description: e instanceof Error ? e.message : undefined });
-      },
-    });
+    heldInflight.current += 1;
+    heldQueue.current = heldQueue.current
+      .then(() => apiRequest("POST", `/api/matches/${match.id}/join`, input))
+      .catch((e) => toast({ variant: "destructive", title: delta > 0 ? "No pudimos agregar la entrada" : "No pudimos quitar la entrada", description: e instanceof Error ? e.message : undefined }))
+      .finally(() => {
+        heldInflight.current -= 1;
+        if (heldInflight.current === 0) void qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
+      });
   };
-  const removeSeat = () => (picks.length > 0 ? setPicked(picks.slice(0, -1)) : removeHeldGuest());
+  const removeSeat = () => (picks.length > 0 ? setPicked(picks.slice(0, -1)) : changeHeld(-1));
   const busy = join.isPending || leave.isPending;
 
   // Primero se paga, luego esta el ticket: solo quien ya pago (o el partido es gratis) abre el pase digital.
@@ -241,6 +236,13 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
       // Entradas extra reservados: se pagan aparte, sin tocar lo que ya pagaste.
       cta = (
         <div className="space-y-2 lg:contents">
+          {(pending > 1 || extraMax > 0) && (
+            <SeatStepper
+              className="lg:ml-auto lg:shrink-0" label="Entradas" value={pending} min={1} max={pending + extraMax}
+              onAdd={() => changeHeld(1)}
+              onRemove={() => changeHeld(-1)}
+            />
+          )}
           <PitchButton className="w-full uppercase lg:basis-full" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pending === 1 ? "Comprar entrada" : "Comprar entradas"}</PitchButton>
         </div>
       );
@@ -320,34 +322,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className="h-full w-full" />
         </div>
 
-        <section aria-label="Datos del partido">
-          {/* Dos columnas: los datos cortos se emparejan y los largos (fecha, direccion) ocupan toda la fila. */}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-            <InfoRow icon={CalendarDays} title="Fecha">
-              {new Date(match.startsAt).toLocaleDateString("es-PE", { timeZone: "America/Lima", weekday: "long", day: "numeric", month: "long" })}
-            </InfoRow>
-            <InfoRow icon={Clock} title="Hora">
-              {timeRange12(match.startsAt, match.durationMinutes)}
-            </InfoRow>
-            <InfoRow icon={Timer} title="Duración">
-              {match.durationMinutes} minutos
-            </InfoRow>
-            <InfoRow icon={Users} title="Formato">
-              {FORMAT_LABEL[match.format] ?? match.format}
-            </InfoRow>
-            <InfoRow icon={Layers} title="Superficie" className="col-span-2">
-              {SURFACE_LABEL[match.venue.surface] ?? match.venue.surface}
-            </InfoRow>
-            <InfoRow icon={MapPin} title="Dirección" action={<DirectionsButton venue={match.venue} />} className="col-span-2">
-              {match.venue.name}
-              <br />
-              {match.venue.address ? `${match.venue.address}, ` : ""}{match.venue.district}
-            </InfoRow>
-          </div>
-
-          {/* El organizador vive dentro de la tarjeta de datos del partido, debajo de la direccion. */}
-          <OrganizerCard name={organizerName} avatar={organizerAvatar} bio={match.organizerBio} isMe={isOrganizer} className="mt-4 border-t border-night-high pt-4" />
-        </section>
+        <MatchInfo match={match} organizer={{ name: organizerName, avatar: organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
 
         </div>
 
@@ -368,7 +343,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           mineHeld={!!me && me.status === "confirmed" && !isOrganizer && (!me.paid || pending > 0)}
           limitReached={seatsLimitReached}
           onToggle={toggleSeat}
-          onRemoveGuest={removeHeldGuest}
+          onRemoveGuest={() => changeHeld(-1)}
           busy={busy}
         />
 
