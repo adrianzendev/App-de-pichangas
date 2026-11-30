@@ -1,16 +1,14 @@
-import express, { type Request, Response, NextFunction } from "express";
+import express, { type Request, Response } from "express";
 import compression from "compression";
 import session from "express-session";
 import { Pool } from "@neondatabase/serverless";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { seedDatabase } from "./seed-data";
 import { retryOnDeadConnection, queryTimeoutContext, DB_TIMEOUTS, keepWarm, markActivity } from "./db";
 import { CachedPgStore } from "./session-store";
 import { errorCapture, errorHandler, installProcessErrorLogging } from "./middleware/error-logger";
 import { logSideEffectsStatus } from "./side-effects";
-import { IS_VERCEL, RUN_MIGRATIONS } from "./runtime";
-import { universityAcronymBackfillSql, universityExtraSql, universitySeedSql } from "./university-seed";
+import { IS_VERCEL } from "./runtime";
 
 // Extend session data type
 declare module 'express-session' {
@@ -140,49 +138,6 @@ app.use((req, res, next) => {
 
 // `ready` se resuelve cuando todas las rutas estan registradas: la funcion de Vercel espera a que esto termine.
 export const ready = (async () => {
-  // Safe idempotent migrations — add missing columns that may not exist in older prod DBs.
-  // Un solo viaje a la base (pg ejecuta varias sentencias sin parametros en un query()).
-  // En Vercel solo con RUN_MIGRATIONS=1 (ver server/runtime.ts).
-  if (RUN_MIGRATIONS) try {
-    await sessionPool.query(`
-      ALTER TABLE tasks ADD COLUMN IF NOT EXISTS invited_tutor_ids text[] DEFAULT '{}'::text[];
-      ALTER TABLE tasks ADD COLUMN IF NOT EXISTS attachment_names text[] DEFAULT '{}'::text[];
-      ALTER TABLE tasks ADD COLUMN IF NOT EXISTS attachment_sizes integer[] DEFAULT '{}'::integer[];
-      ALTER TABLE tasks ADD COLUMN IF NOT EXISTS deadline_reminder_sent_at timestamp;
-      ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS attachment_names text[];
-      ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS attachment_sizes integer[];
-      ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS attachment_dims jsonb;
-      ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS reply_to_id varchar REFERENCES chat_messages(id) ON DELETE SET NULL;
-      ALTER TABLE tutors ADD COLUMN IF NOT EXISTS language text;
-      CREATE TABLE IF NOT EXISTS tutor_profile_views (
-        id varchar PRIMARY KEY DEFAULT gen_random_uuid(),
-        tutor_id varchar NOT NULL REFERENCES tutors(id) ON DELETE CASCADE,
-        viewer_id varchar REFERENCES users(id) ON DELETE SET NULL,
-        viewed_at timestamp NOT NULL DEFAULT now()
-      );
-      CREATE INDEX IF NOT EXISTS tutor_profile_views_tutor_idx ON tutor_profile_views (tutor_id, viewed_at DESC);
-      CREATE TABLE IF NOT EXISTS universities (
-        id varchar PRIMARY KEY DEFAULT gen_random_uuid(),
-        name text NOT NULL,
-        country text,
-        created_at timestamp NOT NULL DEFAULT now()
-      );
-      CREATE UNIQUE INDEX IF NOT EXISTS universities_name_unique ON universities (lower(name));
-      ALTER TABLE universities ADD COLUMN IF NOT EXISTS acronym text;
-      ALTER TABLE universities ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'approved';
-      ALTER TABLE universities ADD COLUMN IF NOT EXISTS suggested_by varchar;
-    `);
-    console.log('[MIGRATION] tasks/chat_messages/tutors columns ensured');
-    // Catalogo de universidades: lista inicial solo si la tabla esta vacia (despues la mantiene el admin).
-    const seeded = await sessionPool.query(universitySeedSql());
-    if (seeded.rowCount) console.log(`[SEED] ${seeded.rowCount} universidades cargadas`);
-    await sessionPool.query(universityAcronymBackfillSql());
-    const extra = await sessionPool.query(universityExtraSql());
-    if (extra.rowCount) console.log(`[SEED] ${extra.rowCount} universidades adicionales cargadas`);
-  } catch (err: any) {
-    console.warn('[MIGRATION] Could not apply migration:', err.message);
-  }
-
   const server = await registerRoutes(app);
   
   // Initialize NEW presence system
@@ -194,15 +149,8 @@ export const ready = (async () => {
   // Manejador global de Express (next(err)): responde igual que antes y deja el Error para error_logs.
   app.use(errorHandler);
 
-  // Seed data enabled - create test users for presence testing
+  // Pichangas: usuarios, canchas y partidos de prueba (solo desarrollo, idempotente).
   if (app.get("env") === "development") {
-    try {
-      await seedDatabase();
-      console.log("✅ Test users created for presence testing");
-    } catch (error) {
-      console.log("Database already seeded or error occurred");
-    }
-    // Pichangas: usuarios, canchas y partidos de prueba (solo desarrollo, idempotente).
     try {
       const { seedMockPichangas } = await import("./mock-pichangas");
       await seedMockPichangas();

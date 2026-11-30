@@ -17,10 +17,7 @@
     "db:push": "drizzle-kit push",
     "test:unit": "tsx --test tests/contact-filter.test.ts",
     "load:ws": "artillery run load-tests/ws-presence.yml",
-    "test:e2e:perf": "playwright test tests/e2e/performance.spec.ts",
-    "test:e2e:profile": "playwright test tests/e2e/profile.spec.ts",
-    "test:e2e:account": "playwright test tests/e2e/account.spec.ts",
-    "test:e2e:impersonation": "node tests/e2e/impersonation.cjs"
+    "test:e2e:perf": "playwright test tests/e2e/performance.spec.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1062.0",

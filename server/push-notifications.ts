@@ -212,74 +212,6 @@ export async function sendWebPush(
   return { success, failed };
 }
 
-export async function sendNewMessageNotification(
-  recipientId: string,
-  senderName: string,
-  messagePreview: string,
-  taskId: string,
-  senderId: string
-): Promise<void> {
-  const payload: PushNotificationPayload = {
-    title: `Nuevo mensaje de ${senderName}`,
-    body: messagePreview.length > 100 ? messagePreview.substring(0, 97) + '...' : messagePreview,
-    tag: `message-${taskId}-${senderId}`,
-    data: {
-      url: '/messages',
-      taskId,
-      senderId,
-      type: 'message',
-    },
-    actions: [
-      { action: 'reply', title: 'Responder' },
-      { action: 'view', title: 'Ver' },
-    ],
-  };
-
-  await sendPushNotification(recipientId, payload);
-}
-
-export async function sendTaskApplicationNotification(
-  studentId: string,
-  tutorName: string,
-  taskTitle: string,
-  taskId: string
-): Promise<void> {
-  const payload: PushNotificationPayload = {
-    title: 'Nueva aplicación a tu pedido',
-    body: `${tutorName} quiere ayudarte con "${taskTitle}"`,
-    tag: `application-${taskId}`,
-    data: {
-      url: `/orders/${taskId}`,
-      taskId,
-      type: 'task',
-    },
-    actions: [
-      { action: 'view', title: 'Ver candidatos' },
-    ],
-  };
-
-  await sendPushNotification(studentId, payload);
-}
-
-export async function sendPaymentConfirmationNotification(
-  tutorId: string,
-  taskTitle: string,
-  taskId: string
-): Promise<void> {
-  const payload: PushNotificationPayload = {
-    title: 'Pago confirmado',
-    body: `Tu pago por "${taskTitle}" ha sido verificado`,
-    tag: `payment-${taskId}`,
-    data: {
-      url: `/orders/${taskId}`,
-      taskId,
-      type: 'payment',
-    },
-  };
-
-  await sendPushNotification(tutorId, payload);
-}
-
 export async function sendNewUserNotification(
   userName: string,
   userEmail: string,
@@ -306,53 +238,6 @@ export async function sendNewUserNotification(
   await sendPushNotification(ADMIN_USER_ID, payload);
 }
 
-export async function sendNewPedidoNotification(
-  studentName: string,
-  taskTitle: string,
-  taskId: string
-): Promise<void> {
-  const ADMIN_USER_ID = 'admin-001';
-  const payload: PushNotificationPayload = {
-    title: '📋 Nuevo pedido publicado',
-    body: `${studentName} publicó: "${taskTitle}"`,
-    tag: `new-pedido-${taskId}`,
-    requireInteraction: true,
-    data: {
-      url: '/dashboard',
-      taskId,
-      type: 'task',
-    },
-    actions: [
-      { action: 'view', title: 'Ver pedido' },
-    ],
-  };
-
-  await sendPushNotification(ADMIN_USER_ID, payload);
-}
-
 export function getVapidPublicKey(): string | undefined {
   return VAPID_PUBLIC_KEY;
-}
-
-// Aviso de vencimiento (worker en routes.ts). El pedido ya fue marcado por
-// storage.claimDueDeadlineReminders(), asi que aqui solo se notifica.
-// active -> el alumno (aun sin tutor); in_progress -> tutor asignado y alumno.
-export async function sendDeadlineReminders(): Promise<number> {
-  const due = await storage.claimDueDeadlineReminders();
-  for (const t of due) {
-    const hours = Math.max(1, Math.round((t.deadline.getTime() - Date.now()) / 3_600_000));
-    const when = hours >= 24 ? 'en menos de 24 horas' : `en unas ${hours} h`;
-    const payload = (body: string): PushNotificationPayload => ({
-      title: 'Tu pedido está por vencer',
-      body,
-      tag: `deadline-${t.id}`,
-      data: { url: '/orders', taskId: t.id, type: 'task' },
-    });
-    const sends = [sendPushNotification(t.userId, payload(`"${t.title}" vence ${when}`))];
-    if (t.status === 'in_progress' && t.assignedTutorId) {
-      sends.push(sendPushNotification(t.assignedTutorId, payload(`Debes entregar "${t.title}" ${when}`)));
-    }
-    await Promise.allSettled(sends);
-  }
-  return due.length;
 }

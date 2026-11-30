@@ -63,5 +63,3 @@ export const requestActivationAccountLimiter = rateLimit({ ...common, windowMs: 
 export const requestActivationIpLimiter = rateLimit({ ...common, windowMs: ONE_HOUR, limit: 20 });
 export const activateLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MIN, limit: 10 });
 export const changePasswordLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MIN, limit: 10, keyGenerator: (req) => (req as any).session?.user?.id ?? req.ip ?? "anon" });
-/** Avisos de fallos del cliente (adjuntos): 20 por usuario cada 15 min, para que un bucle del navegador no llene el panel Errores. */
-export const clientErrorLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MIN, limit: 20, keyGenerator: (req) => (req as any).session?.user?.id ?? req.ip ?? "anon" });

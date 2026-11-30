@@ -91,113 +91,6 @@ async function sendEmail(to: string, subject: string, html: string): Promise<voi
   if (error) throw new Error(`Resend error: ${error.message}`);
 }
 
-// ── 1. Nueva tarea disponible → array de emails de tutores relevantes ─────────
-export async function sendNewTaskEmail(
-  tutorEmails: string[],
-  taskTitle: string,
-  studyArea: string | null | undefined,
-  taskId: string
-): Promise<void> {
-  if (tutorEmails.length === 0) return;
-  const subject = `¡Hay una nueva tarea${studyArea ? ` de ${studyArea}` : ''} disponible!`;
-  const html = BaseEmailLayout(
-    '¡Nueva tarea disponible!',
-    `Se publicó una nueva tarea: <strong>${taskTitle}</strong>${studyArea ? ` (${studyArea})` : ''}. Entra a Pelota Amarilla para ver los detalles y postularte.`,
-    'Ver tarea',
-    `${BASE_URL}/home/${taskId}`
-  );
-  await Promise.all(tutorEmails.map(to => sendEmail(to, subject, html)));
-}
-
-// ── 2. Nuevo postulante → alumno ──────────────────────────────────────────────
-export async function sendNewApplicantEmail(
-  to: string,
-  taskTitle: string,
-  taskId: string
-): Promise<void> {
-  const subject = '¡Tienes un nuevo postulante en tu tarea!';
-  const html = BaseEmailLayout(
-    '¡Tienes un nuevo postulante!',
-    `Un tutor envió una propuesta para tu tarea <strong>${taskTitle}</strong>. Entra a Pelota Amarilla para ver su perfil y precio.`,
-    'Ver postulante',
-    `${BASE_URL}/orders/${taskId}`
-  );
-  await sendEmail(to, subject, html);
-}
-
-// ── 3. Nuevo mensaje → destinatario (sirve para ambas direcciones) ────────────
-export async function sendNewMessageEmail(
-  to: string,
-  recipientName: string,
-  senderName: string,
-  taskTitle: string,
-  taskId: string,
-  receiverType: 'student' | 'tutor'
-): Promise<void> {
-  const chatUrl = receiverType === 'tutor'
-    ? `${BASE_URL}/home/${taskId}`
-    : `${BASE_URL}/orders/${taskId}`;
-  const subject = 'Tienes un nuevo mensaje en Pelota Amarilla';
-  const html = BaseEmailLayout(
-    `Hola ${recipientName}, tienes un mensaje nuevo`,
-    `<strong>${senderName}</strong> te escribió en la tarea <strong>${taskTitle}</strong>. Entra para leer y responder.`,
-    'Ver mensaje',
-    chatUrl
-  );
-  await sendEmail(to, subject, html);
-}
-
-// ── 4. Pago confirmado → tutor seleccionado ───────────────────────────────────
-export async function sendPaymentApprovedTutor(
-  to: string,
-  tutorName: string,
-  taskTitle: string,
-  taskId: string
-): Promise<void> {
-  const subject = '¡Felicidades! Fuiste seleccionado y el pago fue confirmado, ya puedes empezar';
-  const html = BaseEmailLayout(
-    `¡Felicidades, ${tutorName}!`,
-    `El pago para la tarea <strong>${taskTitle}</strong> fue verificado. Ya puedes iniciar el trabajo con el alumno.`,
-    'Ver tarea',
-    `${BASE_URL}/home/${taskId}`
-  );
-  await sendEmail(to, subject, html);
-}
-
-// ── 5. Pago confirmado → alumno ───────────────────────────────────────────────
-export async function sendPaymentApprovedStudent(
-  to: string,
-  studentName: string,
-  taskTitle: string,
-  taskId: string
-): Promise<void> {
-  const subject = 'Tu pago fue confirmado, el tutor ya puede comenzar';
-  const html = BaseEmailLayout(
-    `¡Listo, ${studentName}!`,
-    `Tu pago para la tarea <strong>${taskTitle}</strong> fue verificado. El tutor ya fue notificado y puede comenzar.`,
-    'Ver tarea',
-    `${BASE_URL}/orders/${taskId}`
-  );
-  await sendEmail(to, subject, html);
-}
-
-// ── 6. Nueva reseña → tutor ───────────────────────────────────────────────────
-export async function sendNewReviewEmail(
-  to: string,
-  tutorName: string,
-  taskTitle: string,
-  taskId: string
-): Promise<void> {
-  const subject = 'El alumno te dejó una reseña';
-  const html = BaseEmailLayout(
-    `Nueva reseña para ti, ${tutorName}`,
-    `El alumno calificó tu trabajo en la tarea <strong>${taskTitle}</strong>. Entra a Pelota Amarilla para ver la puntuación y comentario.`,
-    'Ver reseña',
-    `${BASE_URL}/home/${taskId}`
-  );
-  await sendEmail(to, subject, html);
-}
-
 // ── 0. Bienvenida → nuevo alumno ─────────────────────────────────────────────
 export async function sendWelcomeStudentEmail(
   to: string,
@@ -228,23 +121,6 @@ export async function sendActivationEmail(to: string, name: string, token: strin
       ' El enlace sirve una sola vez y vence en 24 horas. Si no lo pediste, ignora este correo: tu cuenta sigue igual.',
     isNew ? 'Activar mi cuenta' : 'Restablecer mi contraseña',
     link
-  );
-  await sendEmail(to, subject, html);
-}
-
-// ── 7. Pedir reseña → alumno (cuando tutor marca completada) ─────────────────
-export async function sendRequestReviewEmail(
-  to: string,
-  studentName: string,
-  taskTitle: string,
-  taskId: string
-): Promise<void> {
-  const subject = '¿Cómo te fue? Califica a tu tutor';
-  const html = BaseEmailLayout(
-    `¿Cómo fue tu experiencia, ${studentName}?`,
-    `El tutor marcó como completada la tarea <strong>${taskTitle}</strong>. Tu opinión ayuda a otros alumnos a elegir bien. ¡Toma solo un momento!`,
-    'Dejar reseña',
-    `${BASE_URL}/orders/${taskId}`
   );
   await sendEmail(to, subject, html);
 }

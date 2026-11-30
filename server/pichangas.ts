@@ -117,6 +117,8 @@ function chatPostedTooFast(userId: string): boolean {
  * Si el filtro falla, el mensaje pasa (no se bloquea el chat) y el fallo queda en el log.
  */
 let chatFilterCache: { blacklist: FilterRule[]; whitelist: FilterRule[]; loadedAt: number } | null = null;
+/** El admin edito las reglas del filtro: la proxima vez se vuelven a leer de la base. */
+export function invalidateChatFilterRules() { chatFilterCache = null; }
 async function censorOpenChatText(body: string): Promise<{ text: string; censored: boolean }> {
   try {
     const now = Date.now();
