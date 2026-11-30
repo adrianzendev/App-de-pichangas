@@ -60,7 +60,7 @@ export const HIRING_STATE_MAP: Record<BackendHiringStatus, HiringStateConfig> = 
     badge: "DISPONIBLE",
     label: "Disponible",
     chatBehavior: "open_message",
-    systemMessage: "⏳ Validando pago...",
+    systemMessage: "⏳ Validando pago…",
     phase: 1
   },
   TUTOR_SELECTED: {
@@ -101,7 +101,7 @@ export const HIRING_STATE_MAP: Record<BackendHiringStatus, HiringStateConfig> = 
     badge: "EN_PROGRESO",
     label: "En progreso",
     chatBehavior: "open_message",
-    systemMessage: "Validando pago adicional...",
+    systemMessage: "Validando pago adicional…",
     phase: 2
   },
   DELIVERED: {
@@ -140,7 +140,7 @@ export const HIRING_STATE_MAP: Record<BackendHiringStatus, HiringStateConfig> = 
     badge: "FINALIZADO",
     label: "Finalizado",
     chatBehavior: "open_message",
-    systemMessage: "⏳ Validando propina...",
+    systemMessage: "⏳ Validando propina…",
     phase: 3
   },
   CANCELLED: {
@@ -177,30 +177,30 @@ export const BADGE_STYLES: Record<FrontendBadgeType, {
   EN_PROGRESO: {
     bg: "bg-gray-100",
     text: "text-success-fg",
-    border: "border-success",
+    border: "border-success-fg",
     icon: ""
   },
   FINALIZADO: {
     bg: "bg-gray-100",
     text: "text-success-fg",
-    border: "border-success",
+    border: "border-success-fg",
     icon: ""
   },
   CERRADO: {
     bg: "bg-gray-100",
-    text: "text-gray-500",
+    text: "text-gray-700",
     border: "border-gray-200",
     icon: ""
   },
   CANCELADO: {
     bg: "bg-gray-100",
-    text: "text-gray-500",
+    text: "text-gray-700",
     border: "border-gray-200",
     icon: ""
   },
   VENCIDO: {
     bg: "bg-gray-100",
-    text: "text-gray-500",
+    text: "text-gray-700",
     border: "border-gray-200",
     icon: ""
   }
@@ -310,7 +310,7 @@ export function getUnifiedBadge(task: TaskStatusInfo, viewerTutorId?: string): U
     if (assignedStatuses.includes(effectiveStatus)) {
       return {
         text: "Cerrado",
-        textColor: "text-gray-500",
+        textColor: "text-gray-700",
         bgColor: "bg-gray-100",
         borderColor: "border-gray-200"
       };

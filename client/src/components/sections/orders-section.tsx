@@ -735,7 +735,7 @@ export default function OrdersSection() {
 
           <div className="space-y-3">
             {/* Option 1: Extend Deadline */}
-            <button
+            <button type="button"
               onClick={() => {
                 setShowEditModal(false);
                 setExtensionDeadline(selectedTask?.deadline ? new Date(selectedTask.deadline).toISOString().slice(0, 16) : "");
@@ -753,7 +753,7 @@ export default function OrdersSection() {
             </button>
 
             {/* Option 2: Add Files */}
-            <button
+            <button type="button"
               onClick={() => {
                 setShowEditModal(false);
                 setSelectedFiles([]);

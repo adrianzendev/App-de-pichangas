@@ -32,7 +32,7 @@ export function HostMatchPage() {
   const wrap = "space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6";
   const header = (
     <div className="space-y-2">
-      <NightBackLink label="Volver a Mis partidos" onClick={back} />
+      <NightBackLink label="Volver a mis partidos" onClick={back} />
       <NightHeading>Nuevo partido</NightHeading>
     </div>
   );

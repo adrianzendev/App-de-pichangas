@@ -10,6 +10,8 @@ import { db } from "./db";
 import { ObjectStorageService } from "./object_storage";
 import { venueDistrictCodes } from "@shared/peru-geo";
 import { IS_VERCEL, RUN_MIGRATIONS } from "./runtime";
+import { storage } from "./storage";
+import { compileFilterRule, maskContact, scanContact, type FilterRule } from "@shared/contact-filter";
 import {
   venues, matches, matchPlayers, matchMessages, openMessages, users, playerProfiles, bankAccounts,
   PLAYER_POSITIONS, PLAYER_AGE_MIN, PLAYER_AGE_MAX, playerProfileFields,
@@ -100,6 +102,41 @@ async function ensureOpenMessagesTable() {
 const OPEN_CHAT_GAP_MS = 1500;
 const lastOpenPost = new Map<string, number>();
 
+/** Limite de ritmo de los chats (uno por usuario, compartido entre el chat del equipo y los abiertos). Se anota ANTES de cualquier await para que peticiones en paralelo no se lo salten. */
+function chatPostedTooFast(userId: string): boolean {
+  const now = Date.now();
+  if (now - (lastOpenPost.get(userId) ?? 0) < OPEN_CHAT_GAP_MS) return true;
+  lastOpenPost.set(userId, now);
+  if (lastOpenPost.size > 5000) for (const [id, t] of lastOpenPost) if (now - t > OPEN_CHAT_GAP_MS) lastOpenPost.delete(id);
+  return false;
+}
+
+/**
+ * Chats abiertos (general y preguntas): entre desconocidos, asi que un telefono, enlace o correo se censura antes de guardar
+ * (mismo motor que el chat de pedidos). El chat del equipo NO se filtra: son personas con entrada pagada que coordinan la llegada.
+ * Si el filtro falla, el mensaje pasa (no se bloquea el chat) y el fallo queda en el log.
+ */
+let chatFilterCache: { blacklist: FilterRule[]; whitelist: FilterRule[]; loadedAt: number } | null = null;
+async function censorOpenChatText(body: string): Promise<{ text: string; censored: boolean }> {
+  try {
+    const now = Date.now();
+    if (!chatFilterCache || now - chatFilterCache.loadedAt > 5 * 60 * 1000) {
+      const rules = await storage.getFilterRules();
+      chatFilterCache = {
+        blacklist: rules.filter((r) => r.type === "blacklist").map((r) => compileFilterRule(r.value)),
+        whitelist: rules.filter((r) => r.type === "whitelist").map((r) => compileFilterRule(r.value)),
+        loadedAt: now,
+      };
+    }
+    if (scanContact(body, chatFilterCache).severity !== "high") return { text: body, censored: false };
+    const text = maskContact(body, chatFilterCache);
+    return { text, censored: text !== body };
+  } catch (error) {
+    console.error("[CONTACT_FILTER] chat abierto: se entrega sin filtrar:", error);
+    return { text: body, censored: false };
+  }
+}
+
 /**
  * Chat abierto en `path`: cualquier jugador con sesion lo lee y escribe. `resolve` devuelve el partido al que pertenece
  * (null = chat general; undefined = no existe). Moderacion minima: limite de ritmo, 500 caracteres y las cuentas suspendidas no escriben.
@@ -131,19 +168,16 @@ function registerOpenChat(app: Express, path: string, resolve: (req: Request) =>
     try {
       const parsed = z.object({ body: z.string().trim().min(1).max(500) }).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Escribe un mensaje de hasta 500 caracteres" });
-      // El ritmo se comprueba y se anota ANTES de cualquier await: varias peticiones en paralelo no se lo saltan.
-      const now = Date.now();
-      if (now - (lastOpenPost.get(userId) ?? 0) < OPEN_CHAT_GAP_MS) return res.status(429).json({ message: "Espera un momento antes de enviar otro mensaje" });
-      lastOpenPost.set(userId, now);
-      if (lastOpenPost.size > 5000) for (const [id, t] of lastOpenPost) if (now - t > OPEN_CHAT_GAP_MS) lastOpenPost.delete(id);
+      if (chatPostedTooFast(userId)) return res.status(429).json({ message: "Espera un momento antes de enviar otro mensaje" });
 
       const matchId = await resolve(req);
       if (matchId === undefined) return res.status(404).json({ message: "Partido no encontrado" });
       const [user] = await db.select({ name: users.name, avatar: users.avatar, status: users.status }).from(users).where(eq(users.id, userId));
       if (user?.status && user.status !== "active") return res.status(403).json({ message: "Tu cuenta no puede escribir en el chat" });
 
-      const [message] = await db.insert(openMessages).values({ matchId, userId, body: parsed.data.body }).returning();
-      res.status(201).json({ ...message, name: user?.name ?? "", avatar: user?.avatar ?? null });
+      const { text, censored } = await censorOpenChatText(parsed.data.body);
+      const [message] = await db.insert(openMessages).values({ matchId, userId, body: text }).returning();
+      res.status(201).json({ ...message, name: user?.name ?? "", avatar: user?.avatar ?? null, censored });
     } catch (error) {
       console.error(`[POST ${path}] error:`, error);
       res.status(500).json({ message: "No se pudo enviar el mensaje" });
@@ -856,6 +890,7 @@ export function registerPichangas(app: Express) {
     try {
       const parsed = z.object({ body: z.string().trim().min(1).max(500) }).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Escribe un mensaje de hasta 500 caracteres" });
+      if (chatPostedTooFast(userId)) return res.status(429).json({ message: "Espera un momento antes de enviar otro mensaje" });
       if (!(await isMatchMember(req.params.id, userId))) return res.status(403).json({ message: "Solo quienes tienen entrada escriben en este chat" });
 
       const [user] = await db.select({ name: users.name, avatar: users.avatar, status: users.status }).from(users).where(eq(users.id, userId));

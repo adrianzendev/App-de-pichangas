@@ -37,7 +37,7 @@ export async function downloadTicketImage(t: TicketImage): Promise<void> {
   const measure = document.createElement("canvas").getContext("2d")!;
   measure.font = `800 44px ${font}`;
   const titleLines = wrap(measure, t.title.toUpperCase(), W - PAD * 2);
-  const H = 120 + titleLines.length * 54 + 150 + 480 + 190;
+  const H = 120 + titleLines.length * 54 + 150 + 480 + 226;
 
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
@@ -67,7 +67,8 @@ export async function downloadTicketImage(t: TicketImage): Promise<void> {
   ctx.textAlign = "center"; ctx.fillStyle = ink; ctx.font = `800 36px ${font}`;
   ctx.fillText(t.name, W / 2, y);
   ctx.fillStyle = muted; ctx.font = `500 26px ${font}`;
-  y += 42; ctx.fillText(`${t.people} · Entrada #${t.number}`, W / 2, y);
+  y += 42; ctx.fillText(t.people, W / 2, y);
+  y += 36; ctx.fillText(`Entrada #${t.number}`, W / 2, y);
 
   const jpeg = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.95));
   if (!jpeg) throw new Error("No se pudo generar la imagen");

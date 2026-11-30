@@ -442,7 +442,7 @@ export default function TutorWorkSection() {
           {/* Search Bar */}
           <SearchField
             wrapperClassName="mb-3"
-            placeholder="Buscar pedidos..."
+            placeholder="Buscar pedidos…"
             aria-label="Buscar pedidos"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -601,7 +601,7 @@ export default function TutorWorkSection() {
           return (
             <Button
               onClick={() => handleApply(selectedTask)}
-              className={`w-full py-3 font-semibold ${isUnavailable ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700 text-white'}`}
+              className={`w-full py-3 font-semibold ${isUnavailable ? 'bg-gray-300 text-gray-700 cursor-not-allowed' : 'bg-primary-600 hover:bg-primary-700 text-white'}`}
               disabled={isUnavailable}
               data-testid="button-apply-task"
             >
@@ -627,8 +627,8 @@ export default function TutorWorkSection() {
                   id="message"
                   value={applicationMessage}
                   onChange={(e) => setApplicationMessage(e.target.value)}
-                  placeholder="Explica brevemente al estudiante tu experiencia en este tema y cómo le ayudarás a resolver la tarea..."
-                  className="min-h-panel border-field rounded-control focus:border-primary "
+                  placeholder="Explica brevemente al estudiante tu experiencia en este tema y cómo le ayudarás a resolver la tarea…"
+                  className="min-h-panel border-field rounded-control focus:border-primary-600 "
                 />
               </OutlinedControl>
             </div>
@@ -643,7 +643,7 @@ export default function TutorWorkSection() {
                     onChange={(e) => setProposedPrice(e.target.value)}
                     placeholder="0"
                     min="1"
-                    className="border-field rounded-control focus:border-primary pr-28 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className="border-field rounded-control focus:border-primary-600 pr-28 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                   {/* Equivalente aproximado en USD (se recalcula al escribir): el tutor ve cuanto esta pujando */}
                   {(() => {
@@ -676,7 +676,7 @@ export default function TutorWorkSection() {
               disabled={applyToTaskMutation.isPending}
               className="flex-1 bg-primary-600 hover:bg-primary-700 text-white"
             >
-              {applyToTaskMutation.isPending ? "Enviando..." : "Enviar"}
+              {applyToTaskMutation.isPending ? "Enviando…" : "Enviar"}
             </Button>
           </DialogFooter>
         </DialogContent>

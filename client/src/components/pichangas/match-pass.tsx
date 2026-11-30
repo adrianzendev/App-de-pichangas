@@ -208,7 +208,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     downloadTicketImage({
       title: match.title,
       venue: `${match.venue.name} · ${match.venue.district}`,
-      when: `${dayLabel(match.startsAt)} · ${timeRange12(match.startsAt, match.durationMinutes)}`,
+      when: `${dayLabel(match.startsAt)} ${timeRange12(match.startsAt, match.durationMinutes)}`,
       name: me.name,
       people: people === 1 ? "Entra 1 persona" : `Entran ${people} personas`,
       number,
@@ -273,7 +273,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
             </p>
             <p className="flex items-center gap-1 text-label font-bold text-night-text">
               <CalendarDays className="size-icon-sm shrink-0 text-night-muted" aria-hidden />
-              {dayLabel(match.startsAt)} · {timeRange12(match.startsAt, match.durationMinutes)}
+              {dayLabel(match.startsAt)} {timeRange12(match.startsAt, match.durationMinutes)}
             </p>
           </div>
 
@@ -293,7 +293,8 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
                 <div className="space-y-1">
                   <p className="text-subheading font-bold text-night-text">{me.name}</p>
                   <p className="text-label text-night-muted">
-                    {people === 1 ? "Entra 1 persona" : `Entran ${people} personas (tú + ${people - 1})`} · Entrada #{number}
+                    {people === 1 ? "Entra 1 persona" : `Entran ${people} personas (tú + ${people - 1})`}
+                    <span className="block">Entrada #{number}</span>
                   </p>
                 </div>
                 <p className="max-w-xs text-label text-night-muted">Muestra este código en la entrada de {match.venue.name} para recibir tu chaleco.</p>
@@ -304,7 +305,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
           {/* Datos del partido y anfitrion dentro del ticket: el mismo componente del detalle */}
           {perforation}
           <div className="px-5 pb-6 pt-5">
-            <MatchInfo match={match} organizer={{ name: match.organizerName, avatar: match.organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
+            <MatchInfo hideWhen match={match} organizer={{ name: match.organizerName, avatar: match.organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
           </div>
         </section>
 
@@ -314,7 +315,15 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
         {!guestsPending && guestsBlock}
 
         {/* 4. Acciones */}
-        <section className="grid grid-cols-2 gap-2 lg:grid-cols-3" aria-label="Acciones del partido">
+        <section
+          className={cn(
+            // Sin celdas vacias: en movil (2 columnas) una fila impar ocupa todo el ancho; en escritorio (6 columnas, 2 por accion)
+            // la ultima fila queda centrada.
+            "grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-6 lg:[&>*]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2",
+            !cancelled && !finished && !waitlist ? "lg:[&>*:nth-child(4)]:col-start-2" : "lg:[&>*:nth-child(4)]:col-start-3",
+          )}
+          aria-label="Acciones del partido"
+        >
           {!cancelled && !finished && !waitlist && <NightTile icon={<Download className="size-icon-lg" />} label="Descargar" onClick={download} />}
           <NightTile icon={<Info className="size-icon-lg" />} label="Detalles" onClick={() => setLocation(PLAY_ROUTES.match(match))} />
           <NightTile icon={<CalendarPlus className="size-icon-lg" />} label="Calendario" href={googleCalendarUrl(match)} />

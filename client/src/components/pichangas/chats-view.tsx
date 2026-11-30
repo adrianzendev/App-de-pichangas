@@ -8,6 +8,7 @@ import { ChatRowSkeleton, LoadError } from "@/components/pichangas/night-states"
 import { MobileSubHeader } from "@/components/pichangas/mobile-sub-header";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
+import { LIMA_TZ, fmtDateShort } from "@/lib/date-format";
 import { coverOf, coverPhotos, dayLabel, hasEnded, time12Label, useChatPreviews, useMyMatches, type ChatPreview, type MatchSummary } from "@/lib/pichangas";
 
 interface ChatsViewProps {
@@ -65,7 +66,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
         const on = selected?.id === m.id;
         return (
           <li key={m.id}>
-            <NightListRow active={on} icon={<img src={coverPhotos(m)[0] || coverOf(m.venue)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />} title={m.title} subtitle={previewText(previews?.matches[m.id], me.id, "Aún sin mensajes")} meta={`${dayLabel(m.startsAt)} · ${time12Label(m.startsAt)}`} metaBottom={previewTime(previews?.matches[m.id])} onClick={() => setLocation(PLAY_ROUTES.chat(m))} />
+            <NightListRow active={on} icon={<img src={coverPhotos(m)[0] || coverOf(m.venue)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />} title={m.title} subtitle={previewText(previews?.matches[m.id], me.id, "Aún sin mensajes")} meta={`${hasEnded(m) ? fmtDateShort(m.startsAt, LIMA_TZ) : dayLabel(m.startsAt)} ${time12Label(m.startsAt)}`} metaBottom={previewTime(previews?.matches[m.id])} onClick={() => setLocation(PLAY_ROUTES.chat(m))} />
           </li>
         );
       })}
@@ -101,7 +102,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   } else if (isDesktop) {
     body = (
       <div className="flex min-h-0 flex-1 gap-6">
-        <div className="w-80 shrink-0 overflow-y-auto">{list}</div>
+        <div className="scrollbar-on-scroll w-80 shrink-0 overflow-y-auto">{list}</div>
         <div className="min-w-0 flex-1">{chat}</div>
       </div>
     );

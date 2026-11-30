@@ -22,8 +22,8 @@
    1. COLORES
       ✓ Marca = primary: bg-primary, bg-primary-600, text-primary-700, border-primary, ring-primary.
         Éxito = success / success-bg / success-fg. Neutros: text-gray-700, etc.
-        primary-* es la marca (negro); success-* es el unico verde (estados de exito) (gráficos, avatares); nunca para marca ni estados nuevos.
-        Texto verde sobre fondo claro: text-primary-600 (>=4.5:1); text-primary (500) solo íconos.
+        primary-* es la marca (negro/gris); el unico acento cromatico es brand (amarillo, solo relleno del CTA). success-* = estados de exito (color de marca, no verde).
+        Texto de acento sobre fondo claro: text-primary-600 (>=4.5:1); text-primary (500) solo íconos.
       ✗ Nunca: style={{ color: '#59BC7A' }}, bg-[#F5F7F4], text-[hsl(149,38%,49%)]
 
    2. ANCHOS FIJOS
@@ -170,10 +170,10 @@
   --gray-800: hsl(0, 0%, 25%);
   --gray-900: hsl(0, 0%, 11%);       /* Primary text */
   
-  /* === 1.5 COLORES - ESTADOS: salen del sistema F7 (morado, orquidea, aqua, crimson); no hay verde, coral, amarillo ni azul === */
+  /* === 1.5 COLORES - ESTADOS: salen de la escala de marca (negro/gris) y crimson para error; no hay verde, morado, coral ni azul === */
 
   /* === 1.5a COLORES SEMÁNTICOS DE ESTADO (alias; -bg = fondo suave, -fg = texto sobre -bg) === */
-  --success: var(--primary-500);    /* exito / en linea: el morado de marca */
+  --success: var(--primary-500);    /* exito / en linea: el color de marca (negro) */
   --success-bg: var(--primary-100);
   --success-fg: var(--primary-700);
   --warning: var(--orchid);
@@ -209,7 +209,7 @@
   --chat-pdf-cover-height: 9rem;        /* portada del PDF (144px) */
   --scrim: hsl(0, 0%, 0%);              /* velo: usar con opacidad (bg-scrim/50) sobre imagenes, visores y citas */
 
-  /* ---- F7: tokens del jugador y del panel (/play y /admin/play). Un solo tema, claro y morado (ya no hay tema oscuro).
+  /* ---- F7: tokens del jugador y del panel (/play y /admin/play). Un solo tema, claro (no hay modo oscuro). Los nombres night-* son legado: significan "superficie del jugador", no oscuro.
      Texto sobre fondos: >=4.5:1. Excepcion acotada a esa zona: aqui hay brillo de acento. Usar solo desde PlayerShell. ---- */
   /* Los grises de esta zona NO tienen valores propios: son alias de la escala unica --gray-* (1.4). Para cambiar un tono, cambiar la escala. */
   --night: var(--gray-0);               /* fondo de la app */
@@ -222,7 +222,7 @@
   --night-text: var(--gray-900);        /* texto principal (>=4.5:1 sobre --night) */
   --night-muted: var(--gray-700);       /* texto secundario (>=4.5:1 sobre --night-container) */
   --night-outline: var(--gray-700);     /* texto terciario, solo tamaños >=12px sobre --night */
-  --pitch: var(--gray-900);                     /* morado de acento: acciones, estados activos, cifras clave */
+  --pitch: var(--gray-900);                     /* acento de marca (negro): acciones, estados activos, cifras clave */
   --pitch-strong: var(--black);              /* relleno del segmento activo */
   --on-pitch: var(--gray-0);                  /* texto sobre --pitch (>=4.5:1) */
   --brand: #ffd60a;                     /* amarillo del logo: relleno de la accion principal (CTA). Con texto --brand-on: 14:1. Nunca como color de texto sobre blanco. */
@@ -234,7 +234,7 @@
   --crimson: #b3261e;                   /* urgencia: ultimo cupo, pago pendiente */
   --on-crimson: var(--gray-0);                /* texto sobre --crimson */
   --crimson-container: #fde4e1;
-  --poster: var(--gray-900);                    /* morado oscuro: etiquetas sobre fotos y fondo del tema poster */
+  --poster: var(--gray-900);                    /* gris oscuro: etiquetas sobre fotos y fondo del tema poster */
   --shadow-night-card: none;
   --shadow-night-bar: 0 4px 24px rgba(10, 10, 10, 0.10);
   --shadow-night-nav: 0 -4px 24px rgba(10, 10, 10, 0.10);
@@ -538,7 +538,7 @@
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-700);      /* hover del primario (mas oscuro) */
   --color-primary-dark: var(--primary-600);       /* = config primary-dark; texto blanco >=4.5:1 */
-  --color-primary-text: var(--primary-600);       /* texto verde sobre superficies claras (>=4.5:1) */
+  --color-primary-text: var(--primary-600);       /* texto de acento sobre superficies claras (>=4.5:1) */
   --color-text: var(--gray-900);
   --color-text-muted: var(--gray-700);
   --color-text-placeholder: var(--gray-500); /* Placeholder: tres pasos mas claro que el texto escrito (gray-900); 2.05:1 sobre blanco, decision de diseno */
@@ -924,7 +924,7 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
    9. ACCESIBILIDAD Y MOVIMIENTO
    ============================================================ */
 
-/* Foco visible de teclado en botones, links, tabs, etc. (los inputs usan borde verde en :focus). */
+/* Foco visible de teclado en botones, links, tabs, etc. (los inputs usan borde primary en :focus). */
 :focus-visible {
   outline: 2px solid var(--color-primary-dark);
   outline-offset: 2px;
@@ -999,69 +999,6 @@ html[data-nav="back"]::view-transition-new(root) { z-index: 1; animation: nav-in
   @media (max-width: 1023px) {
     .page-slide-in { animation: nav-in-right var(--duration-base) var(--ease-standard) backwards; }
   }
-}
-
-/* ============================================================
-   10. DARK MODE
-   ============================================================ */
-
-.dark {
-  --primary-300: #d4d4d4;
-  --primary-400: #e5e5e5;
-  --primary-500: #fafafa;
-  --primary-700: #ffffff;
-  --background: var(--gray-900);
-  --foreground: var(--gray-100);
-  --muted: var(--gray-800);
-  --muted-foreground: var(--gray-400);
-  --popover: var(--gray-800);
-  --popover-foreground: var(--gray-100);
-  --card: var(--gray-800);
-  --card-foreground: var(--gray-100);
-  --border: var(--gray-700);
-  --input: var(--gray-800);
-  --primary: var(--primary-500);
-  --primary-foreground: var(--gray-900);
-  --secondary: var(--gray-800);
-  --secondary-foreground: var(--primary-400);
-  --accent: var(--primary-800);
-  --accent-foreground: var(--primary-200);
-  --destructive: var(--crimson);
-  --destructive-foreground: var(--gray-0);
-  --ring: transparent;
-
-  /* Aliases --color-* y borde de campos: se redefinen aquí porque var() se resuelve en :root. */
-  --color-primary: var(--primary);
-  --color-text: var(--foreground);
-  --color-text-muted: var(--muted-foreground);
-  --color-text-placeholder: var(--muted-foreground);
-  --color-text-hint: var(--gray-500);
-  --color-background: var(--background);
-  --color-surface: var(--card);
-  --color-border: var(--border);
-  --color-border-strong: var(--gray-700);
-  --border-field: var(--gray-700);
-  /* Foco y texto de marca: aclarar sobre fondo oscuro (primary-600/700 pierden contraste) */
-  --color-primary-dark: var(--primary-400);
-  --color-primary-hover: var(--primary-300);
-  --color-primary-text: var(--primary-400);
-  --ring: var(--primary-400);
-  --chat-bubble-own: hsl(0, 0%, 25%);
-
-  /* Estados: fondos translúcidos y texto claro sobre fondo oscuro */
-  --success-bg: color-mix(in srgb, var(--primary-500) 20%, transparent);
-  --success-fg: var(--primary-200);
-  --warning-bg: color-mix(in srgb, var(--orchid) 20%, transparent);
-  --warning-fg: var(--primary-200);
-  --error: var(--crimson-container);
-  --error-bg: color-mix(in srgb, var(--crimson) 30%, transparent);
-  --error-fg: var(--crimson-container);
-  --error-strong: var(--crimson-container);
-  --info-bg: color-mix(in srgb, var(--aqua) 20%, transparent);
-  --info-fg: var(--primary-200);
-
-  /* Scrollbars y controles nativos oscuros */
-  color-scheme: dark;
 }
 
 /* Shell de escritorio de home.tsx (grid de 12 columnas, `px-6` + `gap-6`, estilo X): la columna central lleva lineas a los

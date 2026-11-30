@@ -3,7 +3,6 @@ import { surfaceClass } from "@/components/pichangas/surface";
 import { Redirect, useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpDown, Search, SlidersHorizontal, Ticket, X } from "lucide-react";
-import { PageLoader } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { MatchCard, MatchCardSkeleton } from "@/components/pichangas/match-card";
@@ -13,7 +12,7 @@ import { MatchCheckoutView } from "@/components/pichangas/match-checkout";
 import { ChatsView } from "@/components/pichangas/chats-view";
 import { MatchPassView } from "@/components/pichangas/match-pass";
 import { CitySelect, NightBadge, NightEmpty, NightHeading, NightMenu, PitchButton, QuickPill } from "@/components/pichangas/night-ui";
-import { LoadError, NightSkeleton, TicketRowSkeleton } from "@/components/pichangas/night-states";
+import { DetailSkeleton, LoadError, NightSkeleton, TicketRowSkeleton } from "@/components/pichangas/night-states";
 import { pluralizeEs } from "@/lib/pluralize";
 import { NightBackLink, NightIconButton, NightInput, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
 import { PlayerShell } from "@/components/pichangas/player-shell";
@@ -183,7 +182,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
       <div className="space-y-2">
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-icon-lg -translate-y-1/2 text-night-muted" aria-hidden />
-          <NightInput shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cancha, distrito o nivel..." aria-label="Buscar partidos" className="pl-11 pr-14" />
+          <NightInput shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cancha, distrito o nivel…" aria-label="Buscar partidos" className="pl-11 pr-14" />
           <NightIconButton
             size="sm"
             aria-label={activeFilters.length > 0 ? `Filtros (${activeFilters.length} activos)` : "Filtros"}
@@ -415,9 +414,10 @@ function PayPage({ matchId, user }: { matchId: string; user: CurrentUser }) {
 
 function PassPage({ matchId, user }: { matchId: string; user: CurrentUser }) {
   const [, setLocation] = useLocation();
+  const { data: hostProfile } = usePlayerProfile();
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
-      <MobileSubHeader title="Mi entrada" onBack={() => setLocation(PLAY_ROUTES.mine)} />
+      <MobileSubHeader title="Mi entrada" onBack={() => setLocation(hostProfile?.isHost ? PLAY_ROUTES.host : PLAY_ROUTES.mine)} />
       <div className="flex-1"><MatchPassView matchId={matchId} me={user} /></div>
     </div>
   );
@@ -444,7 +444,8 @@ export default function PlayPage() {
     else if (user.userType === "admin") setLocation(ADMIN_ROUTES.overview, { replace: true });
   }, [isLoading, user, setLocation]);
 
-  if (isLoading || !user || user.userType === "admin") return <PageLoader />;
+  // Mismo esqueleto que las pantallas de detalle: la sesion y el contenido cargan sin cambiar de aspecto (antes: spinner y luego esqueleto).
+  if (isLoading || !user || user.userType === "admin") return <div className="min-h-dvh bg-night px-page-h py-6"><DetailSkeleton className={PAGE_NARROW} /></div>;
 
   // El segmento de la URL es `slug-id8`; las pantallas trabajan con el id corto (el servidor lo resuelve).
   const reserved = (PLAY_RESERVED as readonly string[]).includes(matchParams?.id ?? "");
@@ -472,10 +473,14 @@ export default function PlayPage() {
   if (passId && !isDesktop) return <PassPage matchId={passId} user={user} />;
   if (passId) {
     return (
-      <PlayerShell active="mine">
+      <PlayerShell active={hostProfile?.isHost ? "host" : "mine"}>
         <div className={cn(PAGE_NARROW, "space-y-3 py-6")}>
           <h1 className="sr-only">Mi entrada</h1>
-          <NightBackLink label="Volver a mis entradas" onClick={() => setLocation(PLAY_ROUTES.mine)} />
+          {/* Un anfitrion no tiene "Mis entradas": su panel es "Mis partidos" (ver el redirect de PLAY_ROUTES.mine). */}
+          <NightBackLink
+            label={hostProfile?.isHost ? "Volver a mis partidos" : "Volver a mis entradas"}
+            onClick={() => setLocation(hostProfile?.isHost ? PLAY_ROUTES.host : PLAY_ROUTES.mine)}
+          />
           <MatchPassView matchId={passId} me={user} />
         </div>
       </PlayerShell>

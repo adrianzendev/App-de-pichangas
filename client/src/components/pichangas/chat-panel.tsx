@@ -49,6 +49,9 @@ export function ChatPanel({
     if (!body || send.isPending) return;
     setDraft("");
     send.mutate(body, {
+      onSuccess: (message) => {
+        if (message.censored) toast({ title: "Ocultamos tus datos de contacto", description: "En los chats abiertos no se pueden compartir teléfonos, enlaces ni correos." });
+      },
       onError: (error) => {
         setDraft((d) => d || body); // no se pierde lo escrito si el envio falla (limite de ritmo, sin permiso, red)
         toast({ variant: "destructive", title: "No se pudo enviar", description: error instanceof Error ? error.message : undefined });

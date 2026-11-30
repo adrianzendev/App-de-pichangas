@@ -12,6 +12,10 @@ interface DateTimeFieldProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Titulo del dialogo (por defecto el de los pedidos). */
+  title?: string;
+  /** Oculta los plazos rapidos del selector (solo valen para plazos de entrega). */
+  hideQuick?: boolean;
   className?: string;
   id?: string;
 }
@@ -19,12 +23,12 @@ interface DateTimeFieldProps {
 // Campo de fecha y hora unico (Pedidos, Inicio, invitar tutor, admin): un boton con la apariencia de los campos
 // que abre el MISMO selector que Publicar (`InlineDateTimePicker`: calendario + horas cada 15 min + plazos rapidos)
 // dentro de un Dialog. Lo elegido se guarda al pulsar "Listo"; cerrar el dialogo lo descarta.
-export function DateTimeField({ value, onChange, placeholder = "Seleccionar fecha y hora", className, id }: DateTimeFieldProps) {
+export function DateTimeField({ value, onChange, placeholder = "Seleccionar fecha y hora", title = "Fecha y hora de entrega", hideQuick, className, id }: DateTimeFieldProps) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(value);
 
   const parsed = value ? new Date(value) : null;
-  const label = parsed && !isNaN(parsed.getTime()) ? format(parsed, "d 'de' MMMM · hh:mm a", { locale: es }) : "";
+  const label = parsed && !isNaN(parsed.getTime()) ? format(parsed, "d 'de' MMMM hh:mm a", { locale: es }) : "";
 
   const handleOpenChange = (next: boolean) => {
     if (next) setDraft(value);
@@ -51,9 +55,9 @@ export function DateTimeField({ value, onChange, placeholder = "Seleccionar fech
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Fecha y hora de entrega</DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
-          <InlineDateTimePicker value={draft} onChange={setDraft} />
+          <InlineDateTimePicker value={draft} onChange={setDraft} hideQuick={hideQuick} />
           <Button
             size="lg"
             type="button"

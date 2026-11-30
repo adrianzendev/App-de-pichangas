@@ -23,7 +23,6 @@ const state = (name: string) => ({
 });
 
 export default {
-  darkMode: ["class"],
   content: ["./client/index.html", "./client/src/**/*.{js,jsx,ts,tsx}"],
   theme: {
     /* ============================================================
@@ -44,7 +43,7 @@ export default {
       "primary-dark": tok("--color-primary-dark"),   /* primary-600: texto blanco >=4.5:1 */
       "primary-hover": tok("--color-primary-hover"), /* primary-700 */
       "primary-light": tok("--primary-400"),
-      "primary-text": tok("--color-primary-text"),   /* texto verde sobre superficies claras */
+      "primary-text": tok("--color-primary-text"),   /* texto de acento sobre superficies claras */
       gray: scale("--gray", [0, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
       /* Escalas de estado */
       /* Estados semanticos: bg-success, bg-success-bg, text-success-fg, etc. */
@@ -60,7 +59,7 @@ export default {
       "bubble-own": tok("--chat-bubble-own"),
       "bubble-other": tok("--chat-bubble-other"),
       scrim: tok("--scrim"),
-      /* Pichanga Black (tema oscuro del jugador) */
+      /* Pichanga Black (superficies del jugador; tema claro, nombres night-* heredados) */
       night: {
         DEFAULT: tok("--night"), lowest: tok("--night-lowest"), low: tok("--night-low"), container: tok("--night-container"),
         high: tok("--night-high"), highest: tok("--night-highest"), border: tok("--night-border"), text: tok("--night-text"), muted: tok("--night-muted"), outline: tok("--night-outline"),

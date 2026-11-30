@@ -146,8 +146,29 @@ literales de ruta en componentes. El id de pestana de `home.tsx`/`BottomNavigati
 
 A partir de ahora TODA la interfaz va por el estilo de WhatsApp: sobrio, limpio, con poco
 "chrome" decorativo. Aplica a mobile, tablet y escritorio y a todos los roles (alumno, tutor,
-admin). Ante cualquier conflicto con las reglas Bento de abajo, manda WhatsApp; Bento queda solo
-como base de layout (canvas gris + tarjetas blancas sin sombra).
+admin). Es la unica direccion de diseno: las reglas de tarjetas de mas abajo (antes llamadas "Bento")
+son solo base de layout (canvas gris + tarjetas blancas sin sombra) y no compiten con ella.
+
+### Reglas de diseno vigentes (decididas el 2026-11-30)
+
+- **Paleta**: la marca es negro/gris (`primary-*`, `gray-*`). El unico acento cromatico es `brand` (amarillo `#ffd60a`),
+  solo como relleno de la accion principal con `brand-on`; nunca como texto sobre blanco. Exito/en linea = color de marca
+  (`success-*`); error = crimson (`error`, `error-fg`). No hay verde, morado, coral ni azul. En comentarios y docs citar el
+  token, no un color ("el morado", "el verde").
+- **Tipografia**: Manrope en toda la app. `font-satoshi` solo dentro de las superficies `night` (`PlayerShell`, `play.tsx`,
+  `AuthShell` en modo night, `ErrorBoundary`); no va en pantallas generales.
+- **Tema**: un solo tema, claro. No hay modo oscuro: no escribir `dark:` ni reintroducir `.dark`/`darkMode`. Los tokens
+  `night-*` son legado de nombre: significan "superficie del jugador" y son claros.
+- **Controles `night-controls.tsx` vs `Button`/`Input` base**:
+  - En `/play`, `/admin/play`, `login` y `components/auth` usar SOLO las primitivas de
+    `components/pichangas/night-controls.tsx` (`NightInput`, `PitchButton`, etc.). No escribir `<button>`/`<input>` a mano
+    (`check:field-rules` lo vigila); los `<button>`/`<input>` dentro de `night-controls.tsx` SON las primitivas.
+  - En el resto de la app (secciones, perfil, admin, publicar) usar `Button`/`Input` de `components/ui`, sin pasar radio ni
+    tamano por `className`.
+  - Un elemento con rol propio (pestana, chip, opcion, `aria-pressed`/`aria-selected`) puede ser `<button>` crudo, con foco
+    visible, `aria-label` si solo lleva icono y alto tactil minimo de 40px.
+  - No mezclar: no usar `Button` base dentro de superficies `night` ni primitivas `night` fuera de ellas. Los variantes
+    `pitch*`/`night-secondary` de `Button` son por compatibilidad; en `night` la primera opcion son las primitivas.
 
 Reglas ya decididas (extender con el mismo criterio a pantallas nuevas):
 - **Perfil / cuenta**: en el sidebar de escritorio el trigger es avatar `sm` + nombre truncado en una linea
@@ -163,7 +184,7 @@ Reglas ya decididas (extender con el mismo criterio a pantallas nuevas):
   `components/chat/chat-bubble-styles.ts` (chat y vistas de solo lectura, ej. admin).
 - **Imagen con texto**: la burbuja mide el ancho de la imagen y el texto se ajusta a ese ancho
   (no ensancha la burbuja).
-- **Lista de conversaciones**: filas a todo el ancho (sin tarjeta, esquinas ni divisor), avatar `mdl` (48px) + nombre + hora + ultimo mensaje en una linea, contador morado
+- **Lista de conversaciones**: filas a todo el ancho (sin tarjeta, esquinas ni divisor), avatar `mdl` (48px) + nombre + hora + ultimo mensaje en una linea, contador de marca
   (`UnreadBadge`) a la derecha; fila abierta en gris suave (`bg-gray-50`, el mismo color del hover). Alto ~72px.
 - **Radio de filas de lista (hover/seleccion)**: `rounded-md` (12px), no `rounded-xl`; no aplica a la lista de conversaciones (filas a ancho completo, sin radio). Una fila baja
   (~70px) con 24px de radio casi se vuelve capsula al resaltarse. El sistema no definia radio para
@@ -171,10 +192,10 @@ Reglas ya decididas (extender con el mismo criterio a pantallas nuevas):
 - **Contadores sobre iconos**: `UnreadBadge size="icon"`, siempre arriba a la derecha del icono.
 - **Menos adornos**: sin bordes, sombras ni chevrons decorativos donde el color de fondo y el
   espacio ya separan; sin etiquetas redundantes. Iconos simples de una sola linea.
-- **Color de marca**: morado (F7) solo como acento (acciones, contadores, estados activos), no como
+- **Color de marca**: negro/gris con acento `brand` solo como acento (acciones, contadores, estados activos), no como
   fondo de grandes superficies.
 
-## Sistema de Diseno: Estilo Bento Grid UI
+## Sistema de tarjetas y tokens (base de layout; antes "Bento")
 
 Toda vista o tarjeta nueva sigue metodologia Bento Grid: modulos
 encapsulados independientes sobre canvas neutro, no bloques pegados con
@@ -252,7 +273,7 @@ Reglas unicas para `Input`, `Textarea`, selectores de fecha y cualquier campo nu
   en texto (ni en placeholders ni en estados vacios).
 - **Foco de campos:** borde `primary-600` + halo `ring-2 ring-primary-100`. **Foco de botones, chips y enlaces:**
   `focus-visible:ring-2 ring-ring ring-offset-2`. Nunca `outline` del navegador.
-- **Hover de superficies clicables blancas**: **todas** (chips, selector de fecha y campos que se abren al tocarlos) `hover:bg-gray-50`: el morado se reserva para estados (seleccionado, campo completo con borde morado). `gray-50` y no `gray-100`, que es el color del canvas.
+- **Hover de superficies clicables blancas**: **todas** (chips, selector de fecha y campos que se abren al tocarlos) `hover:bg-gray-50`: el color de marca se reserva para estados (seleccionado, campo completo con borde de marca). `gray-50` y no `gray-100`, que es el color del canvas.
   `gray-100` solo sobre fondos de color o botones `ghost`.
 - **Error:** un solo rojo (coral-700): borde `border-error` y mensaje `text-error-fg`; en Publicar, borde de 2px con `FIELD_ERROR` de `ui/input.tsx`, que manda sobre `FIELD_COMPLETE`. Texto sobre `bg-error-bg`: `text-error-strong`. (tokens `--error` / `--error-fg`), no `coral-*` suelto.
   Se muestran tras el primer intento de envio; el minimo de caracteres puede validarse en vivo.
@@ -287,14 +308,14 @@ la hoja `-mt-7 rounded-t-xl bg-white shadow-float` (ver `AuthShell`, `StudentHom
 
 ### Paleta oficial de tokens
 
-La escala `gray-*` es 100% neutra (saturacion 0, sin matiz verdoso): el color de marca (morado) vive en `primary-*`; no hay verde, coral, amarillo ni azul: exito y en linea = morado (`success-*`), error = crimson, aviso = orquidea, info = aqua.
+La escala `gray-*` es 100% neutra (saturacion 0, sin matiz verdoso): el color de marca (negro/gris) vive en `primary-*`; no hay verde, morado, coral ni azul: exito y en linea = color de marca (`success-*`), error = crimson, aviso = orquidea, info = aqua.
 
 - Canvas / fondo global: `bg-gray-100` (neutro Bento).
 - Tarjetas/modulos: `bg-white` + `rounded-lg` (16px), sin sombra.
 - Bordes de inputs/selects/textareas: `border-field` (token `--border-field`, = gray-300); no `border-gray-300` suelto.
 - Bordes: `border-gray-200` (o `border-slate-200/60` para tarjetas Bento
   con padding holgado, ver tarjetas de campo en `/publish` y `/tutors`).
-- Morado de marca (primary): `primary-500` (base) / `primary-600` (primary-dark,
+- Marca (primary, negro): `primary-500` (base) / `primary-600` (primary-dark,
   estados activos/seleccionados).
 - Textos: `gray-900` (titulos) / `gray-700` (cuerpo, muted).
 
@@ -366,7 +387,7 @@ No armar a mano lo que ya tiene componente (ver ejemplos vivos en `/styleguide`)
 - **Calificacion (solo lectura)**: `RatingStars` (`components/ui/rating-stars.tsx`): 5 estrellas con media estrella, o `compact` ("★ 4.8") para filas densas.
   Para ELEGIR una nota esta `StarRating` (selector). No repetir el `clipPath` ni usar `fill-primary`: las llenas son `yellow-500`.
 - **Chips / atajos**: `Chip` (`components/ui/chip.tsx`, `rounded-full` h-10; `compact` solo en el formulario de Publicar: `rounded-chip` 6px, h-7, `text-caption`). Con `active` es seleccionable (`aria-pressed`); sin `active` es una accion.
-  Los filtros de estado son `FilterPills` (chips sueltos con `Chip`; todo `Chip active`, tambien en Publicar, es borde morado y texto en negrita sobre blanco). No armar `<button className="rounded-full border …">` sueltos.
+  Los filtros de estado son `FilterPills` (chips sueltos con `Chip`; todo `Chip active`, tambien en Publicar, es borde de marca y texto en negrita sobre blanco). No armar `<button className="rounded-full border …">` sueltos.
 - **Papelera**: `DeleteIconButton` (solo icono) y `DeleteButton` (con texto, modales) en `components/ui/delete-button.tsx`; rojo fijo (`text-error-fg`). `check:field-rules` falla con un `<Trash2>` fuera de ese archivo, en todo `client/src`.
 - **Columna País de tablas admin**: `AdminCountryTd` (`admin-table.tsx`). Acepta codigo o nombre y muestra siempre el nombre, sin bandera (Windows las pinta como letras); sin pais, "—".
 - **Columna Acciones de tablas admin**: `AdminActionsTh` + `AdminActionsTd` (`admin-table.tsx`), al final y alineada a la derecha; dentro, `AdminRowAction` (icono, `label`, `tone`, siempre con tooltip), `AdminDeleteButton` o `RowActions` (`components/admin/row-actions.tsx`). Si la fila termina en texto o `Badge`: `endsWithIcon={false}`. `check:field-rules` falla con `<AdminTh>Acciones` a mano.
@@ -375,7 +396,7 @@ No armar a mano lo que ya tiene componente (ver ejemplos vivos en `/styleguide`)
 - **Avisos (toast y push)**: un solo componente, `toast()` de `hooks/use-toast.ts` (se pinta en `<Toaster />`; piezas en
   `components/ui/toast.tsx`). No armar tarjetas flotantes propias con `fixed`/`z-toast`. Tarjeta blanca `rounded-lg` con `shadow-modal`
   y circulo de icono segun el estado: `variant` omitido = informativo (`primary-50`), `"success"` = exito, `"destructive"` = error.
-  `icon` cambia el icono (p. ej. `Bell`). Si el aviso pide una decision: `action` = `<ToastAction altText="…">` (boton morado, `altText`
+  `icon` cambia el icono (p. ej. `Bell`). Si el aviso pide una decision: `action` = `<ToastAction altText="…">` (boton de marca, `altText`
   obligatorio) y `cancel` = `<ToastCancel>` (secundario, solo cierra). Sin `action` no hay botones: los avisos de "ya paso" solo llevan
   la X. Sale uno a la vez (`TOAST_LIMIT = 1`); un aviso con decision usa `duration: Infinity` para quedarse hasta que el usuario decida
   (ejemplo vivo: `components/modals/push-notification-modal.tsx`). Posicion: movil sobre la barra inferior, escritorio abajo a la derecha.

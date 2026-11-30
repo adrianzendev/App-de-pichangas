@@ -133,8 +133,11 @@ export function EnhancedFileDisplay({ files, names, sizes, title = "Archivos adj
               >
                 {/* Icon/Thumbnail */}
                 {tryAsImage ? (
-                  <div
-                    className="w-10 h-10 rounded-md overflow-hidden flex-shrink-0 cursor-pointer bg-gray-200"
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    aria-label={`Ver ${friendlyName}`}
+                    className="w-10 h-10 rounded-thumb overflow-hidden flex-shrink-0 cursor-pointer bg-gray-200"
                     onClick={() => handleView(file, friendlyName)}
                   >
                     <img
@@ -145,9 +148,13 @@ export function EnhancedFileDisplay({ files, names, sizes, title = "Archivos adj
                       className="w-full h-full object-cover"
                       onError={() => setFailedImages((prev) => new Set(prev).add(file))}
                     />
-                  </div>
+                  </button>
+                ) : isPdf ? (
+                  <button type="button" tabIndex={-1} aria-label={`Ver ${friendlyName}`} className="cursor-pointer" onClick={() => handleView(file, friendlyName)}>
+                    <FileTypeBadge url={getFileUrl(file)} filename={filename} />
+                  </button>
                 ) : (
-                  <div className={isPdf ? "cursor-pointer" : undefined} onClick={isPdf ? () => handleView(file, friendlyName) : undefined}>
+                  <div>
                     <FileTypeBadge url={getFileUrl(file)} filename={filename} />
                   </div>
                 )}

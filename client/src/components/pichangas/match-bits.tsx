@@ -6,16 +6,17 @@ import { dayLabel, priceLabel, timeRange12, type MatchSummary } from "@/lib/pich
 type MatchTimes = Pick<MatchSummary, "startsAt" | "durationMinutes">;
 
 /**
- * Cuando se juega: "HOY · 1:00 PM - 2:00 PM". Una sola fuente para tarjeta, chat y entrada.
- * `strong` (tarjeta) pone el dia en mayusculas y negrita; sin `strong` es un texto corrido que hereda el estilo del padre.
+ * Cuando se juega: "HOY 1:00 PM - 2:00 PM". Una sola fuente para tarjeta, chat y entrada.
+ * `strong` (tarjeta) pone el dia en mayusculas y negrita, sin punto separador (solo el espacio del gap); sin `strong` es un
+ * texto corrido (dia y hora separados por un espacio) que hereda el estilo del padre.
  */
 export function MatchWhen({ match, strong, className }: { match: MatchTimes; strong?: boolean; className?: string }) {
   const range = timeRange12(match.startsAt, match.durationMinutes);
-  if (!strong) return <span className={className}>{dayLabel(match.startsAt)} · {range}</span>;
+  if (!strong) return <span className={className}>{dayLabel(match.startsAt)} {range}</span>;
   return (
     <p className={cn("inline-flex max-w-full items-center gap-2 text-label font-bold uppercase text-night-text", className)}>
       {dayLabel(match.startsAt)}
-      <span className="truncate font-bold normal-case">· {range}</span>
+      <span className="truncate font-bold normal-case">{range}</span>
     </p>
   );
 }

@@ -59,7 +59,7 @@ export function AdminPaymentsView() {
             {rows.map((r) => (
               <AdminTr key={r.id} data-testid={`admin-receipt-${r.id}`}>
                 <AdminTd tone="primary">{r.playerName}<AdminSub>{r.playerEmail}</AdminSub></AdminTd>
-                <AdminTd>{r.matchTitle}<AdminSub>{dayLabel(r.startsAt)} · {time12Label(r.startsAt)}</AdminSub></AdminTd>
+                <AdminTd>{r.matchTitle}<AdminSub>{dayLabel(r.startsAt)} {time12Label(r.startsAt)}</AdminSub></AdminTd>
                 <AdminTd align="right" tone="primary">{priceLabel(r.amount)}<AdminSub>{1 + r.guests} {pluralizeEs(1 + r.guests, "entrada")}</AdminSub></AdminTd>
                 <AdminTd>
                   <a href={r.receiptUrl} target="_blank" rel="noreferrer" className={cn("inline-block rounded-thumb", RING)} aria-label={`Abrir el comprobante de ${r.playerName}`}>

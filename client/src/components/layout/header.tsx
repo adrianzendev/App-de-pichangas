@@ -92,6 +92,7 @@ export default function Header({
               {/* Mismo pill que ProfileMenuButton (profile-menu-button.tsx:38)
                   — unico trigger del drawer, ya no hay boton duplicado. */}
               <button
+                type="button"
                 onClick={onOpenMobileMenu}
                 className="flex items-center gap-2 pl-1 pr-2 py-1 bg-transparent border border-gray-200 rounded-full active:scale-95 hover:bg-gray-100/80 transition-colors cursor-pointer"
                 aria-label="Abrir menú"

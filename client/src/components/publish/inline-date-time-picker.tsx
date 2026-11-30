@@ -6,7 +6,8 @@ import { Chip } from "@/components/ui/chip";
 import { DAYS_ES, MONTHS_ES, TIME_SLOTS, parseTimeSlot, formatTimeSlot, roundUpToQuarterHour, minAllowedNow, DEADLINE_QUICK } from "./deadline-utils";
 
 /* ─── Inline Date+Time picker ─── */
-export function InlineDateTimePicker({ value, onChange }: { value: string; onChange: (val: string) => void }) {
+/** `hideQuick`: oculta los plazos rapidos ("3 horas", "24 horas", "7 dias"), que solo tienen sentido en plazos de entrega, no al programar un partido. */
+export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: string; onChange: (val: string) => void; hideQuick?: boolean }) {
   const parsed = value ? new Date(value) : null;
   // Sin value todavia (primera apertura): default a HOY + la primera hora
   // valida (ahora + redondeada a cuarto de hora) en vez de
@@ -158,13 +159,13 @@ export function InlineDateTimePicker({ value, onChange }: { value: string; onCha
           </div>
         </div>
       </Card>
-      <div className="grid grid-cols-3 gap-x-1 gap-y-3">
+      {!hideQuick && <div className="grid grid-cols-3 gap-x-1 gap-y-3">
         {QUICK.map((qd) => (
           <Chip compact key={qd.hours} active={activeQuickDuration === qd.hours} onClick={() => handleQuickDuration(qd.hours)}>
             {qd.label}
           </Chip>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

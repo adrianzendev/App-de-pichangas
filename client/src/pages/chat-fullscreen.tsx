@@ -1940,6 +1940,7 @@ export default function ChatFullscreenWorking({ overrideParams, embedded = false
                         Tu reseña ({existingReview.rating} {pluralizeEs(existingReview.rating, "estrella")}) se publicará al terminar la garantía
                       </span>
                       <button
+                        type="button"
                         onClick={openEditReview}
                         className="min-h-10 text-caption text-primary-600 font-medium hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md px-2"
                       >
@@ -1959,6 +1960,7 @@ export default function ChatFullscreenWorking({ overrideParams, embedded = false
               {isStudentUser && taskIsCompleted && isChattingWithAssignedTutor && !existingReview && !reviewLoading && (
                 <div className="flex items-center justify-center px-4 py-2 bg-gray-100">
                   <button
+                    type="button"
                     onClick={() => setShowReviewModal(true)}
                     className="min-h-10 text-caption text-primary-600 font-medium hover:text-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md px-2"
                   >

@@ -242,7 +242,7 @@ export function NightListRow({ active, icon, title, subtitle, meta, metaBottom, 
       {icon && <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-night-high text-pitch" aria-hidden>{icon}</span>}
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-body font-bold text-night-text">{title}</span>
+          <span className="line-clamp-2 break-words text-body font-bold text-night-text" title={title}>{title}</span>
           {meta && <span className="shrink-0 text-caption text-night-muted">{meta}</span>}
         </span>
         <span className="flex items-baseline justify-between gap-2">

@@ -230,7 +230,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     cta = <StatusBlock>Eres el anfitrión de este partido</StatusBlock>;
   } else if (started && !me?.paid) {
     statusOnly = true;
-    cta = <StatusBlock>Inscripciones cerradas · el partido ya empezó</StatusBlock>;
+    cta = <StatusBlock>Inscripciones cerradas: el partido ya empezó</StatusBlock>;
   } else if (me) {
     if (me.status === "waitlist") {
       cta = (
@@ -399,7 +399,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Se acabó el tiempo</DialogTitle>
-            <DialogDescription>No pagaste a tiempo y liberamos tus entradas para los demás jugadores. Si todavía quedan lugares, puedes volver a comprarlas.</DialogDescription>
+            <DialogDescription>No pagaste a tiempo y liberamos tus entradas para los demás jugadores. Si todavía quedan entradas, puedes volver a comprarlas.</DialogDescription>
           </DialogHeader>
           <PitchButton className="w-full" onClick={() => setExpiredOpen(false)}>Entendido</PitchButton>
         </DialogContent>

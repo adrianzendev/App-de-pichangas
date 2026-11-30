@@ -2089,7 +2089,7 @@ export default function AdminDashboard() {
                                 {hasPhoneAlert && (
                                   <UiTooltip>
                                     <TooltipTrigger asChild>
-                                      <button aria-label="Número de teléfono detectado — clic para editar"
+                                      <button type="button" aria-label="Número de teléfono detectado — clic para editar"
                                         onClick={() => {
                                           setViewingTask(t);
                                           setTaskEditForm({

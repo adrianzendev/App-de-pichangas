@@ -156,7 +156,7 @@ export function ThreeColumnLayout({
       {!listIsFull && (
       <div
         className={cn(
-          "flex-col scrollbar-none bg-white dark:bg-gray-900", scrollBp,
+          "flex-col scrollbar-none bg-white", scrollBp,
           // Solo el chat lleva linea entre lista y conversacion; en el resto separa la separacion del grid (gap-6).
           detail && preset === "chat-heavy" && "border-l border-gray-100",
           colspan[spans.detail],

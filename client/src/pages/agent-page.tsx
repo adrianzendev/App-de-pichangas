@@ -19,7 +19,7 @@ import type { TaskWithCandidates, User as UserType } from "@shared/schema";
 import { EmptyState } from "@/components/ui/empty-state";
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  active:           { label: "Buscando...",   color: "bg-primary-100 text-primary-700" },
+  active:           { label: "Buscando…",   color: "bg-primary-100 text-primary-700" },
   in_progress:      { label: "En progreso",   color: "bg-info-bg text-info-fg" },
   payment_pending:  { label: "Pago pendiente",color: "bg-gray-100 text-gray-700" },
   payment_rejected: { label: "Pago rechazado",color: "bg-gray-100 text-gray-700" },
@@ -84,7 +84,7 @@ export default function AgentPage() {
   if (isLoadingUser) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
-        <Loader2 className="w-6 h-6 animate-spin text-gray-500" />
+        <Loader2 className="w-6 h-6 animate-spin text-gray-700" />
       </div>
     );
   }
@@ -110,6 +110,7 @@ export default function AgentPage() {
             <span className="text-label text-gray-700 hidden sm:block">{currentUser.name}</span>
             <Badge variant="info">Agente</Badge>
             <button
+              type="button"
               onClick={handleLogout}
               className="flex items-center gap-1.5 text-label text-gray-700 hover:text-gray-900 transition-colors"
             >
@@ -122,12 +123,15 @@ export default function AgentPage() {
 
       {/* Tabs */}
       <div className="bg-white border-b border-gray-200">
-        <div className="max-w-container mx-auto px-4 flex gap-1">
+        <div role="tablist" aria-label="Secciones del agente" className="max-w-container mx-auto px-4 flex gap-1">
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "pedidos"}
             onClick={() => setActiveTab("pedidos")}
             className={`flex items-center gap-2 px-4 py-3 text-label font-medium border-b-2 transition-colors ${
               activeTab === "pedidos"
-                ? "border-primary text-primary-600"
+                ? "border-primary-600 text-primary-600"
                 : "border-transparent text-gray-700 hover:text-gray-900"
             }`}
           >
@@ -135,10 +139,13 @@ export default function AgentPage() {
             Pedidos
           </button>
           <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "agregar"}
             onClick={() => setActiveTab("agregar")}
             className={`flex items-center gap-2 px-4 py-3 text-label font-medium border-b-2 transition-colors ${
               activeTab === "agregar"
-                ? "border-primary text-primary-600"
+                ? "border-primary-600 text-primary-600"
                 : "border-transparent text-gray-700 hover:text-gray-900"
             }`}
           >
@@ -163,7 +170,7 @@ export default function AgentPage() {
             <SearchField
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="Buscar por título, materia..."
+              placeholder="Buscar por título, materia…"
               aria-label="Buscar por título o materia"
             />
 
@@ -284,7 +291,7 @@ export default function AgentPage() {
                   className="w-full bg-primary-600 hover:bg-primary-700 text-white"
                 >
                   {createTutorMutation.isPending ? (
-                    <><Loader2 className="w-4 h-4 animate-spin mr-2" />Creando tutor...</>
+                    <><Loader2 className="w-4 h-4 animate-spin mr-2" />Creando tutor…</>
                   ) : (
                     "Crear Tutor"
                   )}

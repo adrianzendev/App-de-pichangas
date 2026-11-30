@@ -10,7 +10,7 @@ con `tailwind.config.ts` e `client/src/index.css`.
 
 ## 1. Tipografía
 
-**Manrope** para todo: cuerpo, UI, etiquetas y títulos (tokens `2xs`–`5xl`). Se carga desde
+**Manrope** para toda la app (Satoshi solo en las superficies `night`: jugador, host y auth; clase `font-satoshi`): cuerpo, UI, etiquetas y títulos (tokens `2xs`–`5xl`). Se carga desde
 Google Fonts en `client/index.html` (pesos 400 a 800, `display=swap`) y se declara una sola vez
 como `--font-family` en `index.css`; `tailwind.config.ts` la lee con `var(--font-family)`.
 
@@ -73,10 +73,12 @@ sueltos — usar `var(--fw-bold)`, `var(--ls-tighter)`, etc.
 
 Escalas reales en `index.css`, como HSL (no hex sueltos).
 
-- **Marca:** `primary-50`…`primary-900` (hoy apuntan a `green-*`). `bg-primary` = 500;
+- **Marca:** `primary-50`…`primary-900` (negro/gris, sobre la escala `gray-*`). `bg-primary` = 500;
   botones con texto blanco usan `bg-primary-600` (>=4.5:1), hover `primary-700`.
-  Texto verde sobre fondo claro: `text-primary-600`; `text-primary` (500) solo en íconos.
-  `green-*` queda para uso decorativo o datos.
+  Texto de acento sobre fondo claro: `text-primary-600`; `text-primary` (500) solo en íconos.
+  Único acento cromático: `brand` (amarillo `#ffd60a`), solo como relleno de la acción principal con `brand-on`. No hay verde, morado, coral ni azul.
+- **Tema:** uno solo, claro. No hay modo oscuro (no usar `dark:`). Los tokens `night-*` son legado de nombre: superficie del jugador, en claro.
+- **Controles:** en `/play`, `/admin/play`, login y `components/auth` solo las primitivas de `components/pichangas/night-controls.tsx`; en el resto, `Button`/`Input` de `components/ui`. Ver `CLAUDE.md` > "Reglas de diseno vigentes".
 - **Éxito y estados:** `success`, `warning`, `error`, `info`, cada uno con `-bg` y `-fg`
   (`bg-success`, `bg-success-bg`, `text-success-fg`).
 - **Gris (texto/superficie):** `gray-0`…`gray-900`.
@@ -228,7 +230,7 @@ usar su mismo tamaño.
 ## 11. Navegación
 
 - **Mobile / tablet (<1024px):** barra fija abajo, `BottomNavigation`
-  (ícono + label apilado, activo en verde).
+  (ícono + label apilado, activo en negrita, color de marca).
 - **Desktop (≥1024px):** barra lateral izquierda, ancho `256px`
   (`w-64`) — mismo valor en alumno/tutor y en admin (antes admin tenía
   224px, se unificó).
@@ -278,8 +280,8 @@ mantiene el scroll normal de la página, sin este límite.
 
 | Estado | Regla |
 |---|---|
-| Hover | un tono más oscuro del propio color (`hover:bg-green-700`, etc.) |
-| Focus visible | `focus-visible:ring-2 focus-visible:ring-green-500` — nunca `outline-none` sin reemplazo |
+| Hover | un tono más oscuro del propio color (`hover:bg-primary-700`, etc.) |
+| Focus visible | `focus-visible:ring-2 focus-visible:ring-ring` — nunca `outline-none` sin reemplazo |
 | Disabled | `disabled:opacity-50 disabled:cursor-not-allowed` |
 | Loading | mismo spinner (`Loader2` + `animate-spin`), vía prop `isLoading` de `Button` |
 | Error (inputs) | `FormMessage` cambia a `text-coral-700` solo cuando hay error (antes quedaba gris siempre, error no se distinguía de un hint) |
@@ -288,7 +290,7 @@ mantiene el scroll normal de la página, sin este límite.
 
 ## 13. Reglas rápidas (checklist antes de commitear)
 
-- [ ] Colores: tokens (`bg-green-500`, `text-gray-700`), nunca hex suelto.
+- [ ] Colores: tokens (`bg-primary-600`, `text-gray-700`), nunca hex suelto.
 - [ ] Anchos: `--content-width` / `--modal-width` / `--form-width`, nunca `max-w-[Npx]` inventado.
 - [ ] Tipografía: escala `2xs`–`5xl` ya definida, nunca `text-[13px]`.
 - [ ] Radios: `rounded-xl` (24px) para cards/modales, no `rounded-2xl` (no existe más) ni valores sueltos.

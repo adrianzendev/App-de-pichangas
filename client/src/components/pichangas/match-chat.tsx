@@ -41,6 +41,7 @@ export function MatchChat({ matchId, me, fill }: MatchChatProps) {
       organizerId={match.organizerId}
       fill={fill}
       ariaLabel="Chat del equipo"
+      placeholder="Escribe al equipo…"
       emptyHint="Saluda al equipo y coordinen la llegada."
       header={
         <>

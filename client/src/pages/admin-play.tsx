@@ -226,7 +226,7 @@ function MatchesView() {
                 <AdminTr key={m.id} data-testid={`admin-match-${m.id}`} onOpen={() => setForm(m)}>
                   <AdminTd tone="primary">
                     {m.title}
-                    <AdminSub>{dayLabel(m.startsAt)} · {time12Label(m.startsAt)} · {FORMAT_LABEL[m.format] ?? m.format}</AdminSub>
+                    <AdminSub>{dayLabel(m.startsAt)} {time12Label(m.startsAt)} {FORMAT_LABEL[m.format] ?? m.format}</AdminSub>
                     <AdminSub>ID {m.id.slice(0, 8)}</AdminSub>
                   </AdminTd>
                   <AdminTd tone="secondary">{m.venue.name}<AdminSub>{m.venue.district}, {m.venue.city}</AdminSub></AdminTd>

@@ -163,6 +163,8 @@ export interface MatchMessage {
   createdAt: string;
   /** Optimista: aun no confirmado por el servidor. */
   pending?: boolean;
+  /** El servidor censuro un telefono, enlace o correo del mensaje (solo en la respuesta al enviar, chats abiertos). */
+  censored?: boolean;
 }
 
 export const FORMAT_LABEL: Record<string, string> = {

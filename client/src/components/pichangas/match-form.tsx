@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { DateTimeField } from "@/components/ui/datetime-field";
 import { AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas/admin-ui";
 import { MatchCoverField } from "@/components/pichangas/match-cover-field";
 import { NightField, NightTextarea } from "@/components/pichangas/night-controls";
@@ -78,13 +79,13 @@ function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatch
   return (
     <>
       <NightField label="Título" required error={err("title") && "Mínimo 3 caracteres."}>
-        {(c) => <AdminInput {...c} value={f.title} maxLength={100} onChange={(e) => set("title", e.target.value)} />}
+        {(c) => <AdminInput {...c} value={f.title} maxLength={100} placeholder="Ej.: Pichanga del martes en Miraflores" onChange={(e) => set("title", e.target.value)} />}
       </NightField>
       <NightField label="Cancha" required error={err("venueId") && "Elige una cancha."}>
         {(c) => <AdminSelect id={c.id} options={venueOptions} value={f.venueId} onChange={(e) => set("venueId", e.target.value)} placeholder="Elige una cancha" />}
       </NightField>
       <NightField label="Fecha y hora (Lima)" required error={err("startsAt") && "Indica la fecha y la hora."}>
-        {(c) => <AdminInput {...c} type="datetime-local" value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} />}
+        {(c) => <DateTimeField id={c.id} title="Fecha y hora del partido" hideQuick value={f.startsAt} onChange={(v) => set("startsAt", v)} />}
       </NightField>
       <div className="grid grid-cols-2 gap-field-gap">
         <NightField label="Formato" required>{(c) => <AdminSelect id={c.id} options={FORMATS} value={f.format} onChange={(e) => set("format", e.target.value)} />}</NightField>
