@@ -8,13 +8,13 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { BANK_ACCOUNT_TYPES } from "@/lib/options";
+import { errorText } from "@/lib/mutation-toasts";
 
 // Cuentas donde los jugadores transfieren el pago manual (se muestran en "Transfiere" al pagar). Usa los mismos endpoints
 // /api/bank-accounts que ya existian (solo administrador). Aqui solo se manejan cuentas de Perú.
 
 const TYPE_OPTIONS = BANK_ACCOUNT_TYPES.map((o) => ({ value: o.value, label: o.label }));
 const TYPE_LABEL = Object.fromEntries(TYPE_OPTIONS.map((o) => [o.value, o.label]));
-const errorText = (e: unknown) => (e instanceof Error ? e.message : undefined);
 
 interface AccountState { bankName: string; accountHolder: string; accountNumber: string; accountType: string }
 const EMPTY: AccountState = { bankName: "", accountHolder: "", accountNumber: "", accountType: "billetera" };

@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 import { useAccountActions, type AccountAction } from "@/components/account/use-account-actions";
 
 // Trigger de la cuenta: SOLO el avatar (estilo WhatsApp). Un solo montaje por tamaño de pantalla (useMediaQuery):
-//  - movil/tablet (<lg): el avatar abre la pantalla /account (AccountSection).
-//  - escritorio (>=lg): el avatar abre un popover blanco con las mismas acciones (use-account-actions).
+//  - con `actions` propias (PlayerShell, panel admin): el avatar abre ese menu en cualquier tamano.
+//  - sin `actions`: popover blanco con las acciones por defecto (use-account-actions).
 interface ProfileMenuButtonProps {
   className?: string;
   align?: "left" | "right";

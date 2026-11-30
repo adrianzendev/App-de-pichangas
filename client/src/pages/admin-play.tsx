@@ -35,6 +35,7 @@ import {
 import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, priceLabel, time12Label } from "@/lib/pichangas";
 import { getTimeAgo } from "@/lib/connection-utils";
 import { pluralizeEs } from "@/lib/pluralize";
+import { errorText, formNotices, resultToasts } from "@/lib/mutation-toasts";
 
 const NAV: ShellItem[] = [
   { id: "overview", label: "Resumen", icon: LayoutDashboard, path: ADMIN_ROUTES.overview },
@@ -59,7 +60,6 @@ const NAV: ShellItem[] = [
 // El admin solo tiene "Cerrar sesión": no hay perfil editable en este panel.
 const ACCOUNT_ACTIONS = [LOGOUT_ACTION];
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : undefined);
 
 // ───────────── Resumen ─────────────
 
@@ -154,18 +154,14 @@ function MatchesView() {
   const [query, setQuery] = useState("");
 
   const save = (input: AdminMatchInput) => {
-    const done = (title: string) => () => { toast({ title, description: input.title, variant: "success" }); setForm(undefined); };
-    const fail = (title: string) => (e: unknown) => toast({ variant: "destructive", title, description: errorText(e) });
+    const { done, fail } = formNotices(input.title, () => setForm(undefined));
     if (form) update.mutate({ id: form.id, data: input }, { onSuccess: done("Partido actualizado"), onError: fail("No pudimos guardar el partido") });
     else create.mutate(input, { onSuccess: done("Partido creado"), onError: fail("No pudimos crear el partido") });
   };
 
   const confirmDelete = () => {
     if (!toDelete) return;
-    remove.mutate(toDelete.id, {
-      onSuccess: () => toast({ title: "Partido eliminado", description: toDelete.title }),
-      onError: (e) => toast({ variant: "destructive", title: "No pudimos eliminar el partido", description: errorText(e) }),
-    });
+    remove.mutate(toDelete.id, resultToasts("Partido eliminado", toDelete.title, "No pudimos eliminar el partido"));
   };
 
   const rows = useMemo(() => {
@@ -183,10 +179,7 @@ function MatchesView() {
 
   const confirmCancel = () => {
     if (!target) return;
-    cancel.mutate(target.id, {
-      onSuccess: () => toast({ title: "Partido cancelado", description: target.title }),
-      onError: (e) => toast({ variant: "destructive", title: "No pudimos cancelar el partido", description: errorText(e) }),
-    });
+    cancel.mutate(target.id, resultToasts("Partido cancelado", target.title, "No pudimos cancelar el partido"));
   };
 
   if (form !== undefined) {
@@ -287,14 +280,10 @@ function VenuesView() {
   const [toDelete, setToDelete] = useState<AdminVenue | null>(null);
 
   const setActive = (v: AdminVenue, isActive: boolean) =>
-    toggle.mutate({ id: v.id, isActive }, {
-      onSuccess: () => toast({ title: isActive ? "Cancha aprobada" : "Cancha desactivada", description: v.name, variant: isActive ? "success" : undefined }),
-      onError: (e) => toast({ variant: "destructive", title: "No pudimos actualizar la cancha", description: errorText(e) }),
-    });
+    toggle.mutate({ id: v.id, isActive }, resultToasts(isActive ? "Cancha aprobada" : "Cancha desactivada", v.name, "No pudimos actualizar la cancha", isActive ? "success" : undefined));
 
   const save = (input: AdminVenueInput) => {
-    const done = (title: string) => () => { toast({ title, description: input.name, variant: "success" }); setForm(undefined); };
-    const fail = (title: string) => (e: unknown) => toast({ variant: "destructive", title, description: errorText(e) });
+    const { done, fail } = formNotices(input.name, () => setForm(undefined));
     if (form) update.mutate({ id: form.id, data: input }, { onSuccess: done("Cancha actualizada"), onError: fail("No pudimos guardar la cancha") });
     else create.mutate(input, { onSuccess: done("Cancha creada"), onError: fail("No pudimos crear la cancha") });
   };
@@ -386,14 +375,10 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" | "goa
   };
 
   const apply = (p: AdminPlayer, status: "active" | "suspended") =>
-    setStatus.mutate({ id: p.id, status }, {
-      onSuccess: () => toast({ title: status === "suspended" ? "Jugador suspendido" : "Jugador reactivado", description: p.name }),
-      onError: (e) => toast({ variant: "destructive", title: "No pudimos actualizar al jugador", description: errorText(e) }),
-    });
+    setStatus.mutate({ id: p.id, status }, resultToasts(status === "suspended" ? "Jugador suspendido" : "Jugador reactivado", p.name, "No pudimos actualizar al jugador"));
 
   const save = (input: AdminPlayerInput) => {
-    const done = (title: string) => () => { toast({ title, description: input.name, variant: "success" }); setForm(undefined); };
-    const fail = (title: string) => (e: unknown) => toast({ variant: "destructive", title, description: errorText(e) });
+    const { done, fail } = formNotices(input.name, () => setForm(undefined));
     if (form) update.mutate({ id: form.id, data: input }, { onSuccess: done("Jugador actualizado"), onError: fail("No pudimos guardar al jugador") });
     else create.mutate(input, { onSuccess: done("Jugador creado"), onError: fail("No pudimos crear al jugador") });
   };

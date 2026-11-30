@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { walkFiles } from "./_lib.mjs";
 
 const dir = mkdtempSync(join(tmpdir(), "tw-"));
 const out = join(dir, "out.css");
@@ -46,13 +47,7 @@ try {
   const PREFIXES = "w|h|size|min-w|min-h|max-w|max-h|p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y|space-x|space-y|inset|inset-x|inset-y|top|right|bottom|left|text|bg|border|rounded|shadow|opacity|z|ring|fill|stroke|font|leading|tracking|translate-x|translate-y|scale|rotate|origin|grid-cols|col-span|duration|ease|animate|line-clamp|basis|divide|from|to|via|outline|backdrop-blur|blur";
   const TOKEN = new RegExp(`^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)*!?-?(?:${PREFIXES})-[A-Za-z0-9./%-]+$`);
   const dead = new Map();
-  const walk = function* (d) {
-    for (const f of readdirSync(d)) {
-      const p = join(d, f);
-      if (statSync(p).isDirectory()) yield* walk(p);
-      else if (f.endsWith(".tsx")) yield p;
-    }
-  };
+  const walk = (d) => walkFiles(d, /.tsx$/);
   for (const p of walk("client/src")) {
     readFileSync(p, "utf8").split("\n").forEach((line, n) => {
       if (/testid|TestId/i.test(line)) return; // data-testid="text-x" no es una clase

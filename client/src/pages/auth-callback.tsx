@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ADMIN_ROUTES, AUTH_ROUTES, ROUTES } from "@/lib/routes";
 import { completeAuthFromUrl } from '@/lib/auth-session';
-import { clearAuthIntent, readAuthIntent } from '@/lib/auth-intent';
 import { useLocation, useSearch } from 'wouter';
 import { Loader2, MailCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -12,8 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 
 type ServerLogin = { ok: boolean; userType?: string; message?: string; isNewUser?: boolean; code?: string; user?: unknown };
 
-// `intent`: pestaña activa en /login al pulsar Google. Con 'tutor' el servidor no crea cuenta si no hay perfil de tutor.
-async function loginWithServer(accessToken: string, intent: 'student' | 'tutor' = 'student'): Promise<ServerLogin> {
+async function loginWithServer(accessToken: string): Promise<ServerLogin> {
   try {
     const response = await fetch('/api/auth/social-login', {
       method: 'POST',
@@ -22,7 +20,7 @@ async function loginWithServer(accessToken: string, intent: 'student' | 'tutor' 
         'Authorization': `Bearer ${accessToken}`,
       },
       credentials: 'include',
-      body: JSON.stringify({ intent }),
+      body: JSON.stringify({}),
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
@@ -59,18 +57,8 @@ export default function AuthCallback() {
     let timeoutId: ReturnType<typeof setTimeout>;
     let unsubscribe: (() => void) | null = null;
 
-    // Se lee antes de cualquier await (StrictMode corre el efecto dos veces) y se borra al terminar.
-    const intent = readAuthIntent();
-
-    // Resultado del login con Google. Tutor sin postulacion/activacion: sin sesion, aviso y a la postulacion.
+    // Resultado del login con Google.
     async function finishOAuth(result: ServerLogin, onError: () => void) {
-      clearAuthIntent();
-      if (result.code === 'TUTOR_NOT_ACTIVE') {
-        await supabase.auth.signOut();
-        toast({ title: 'Cuenta de tutor no activa', description: result.message, variant: 'destructive' });
-        setLocation('/register?role=tutor');
-        return;
-      }
       if (!result.ok) {
         setError(result.message || 'Error al iniciar sesión.');
         onError();
@@ -156,7 +144,7 @@ export default function AuthCallback() {
         // Case A: Supabase already exchanged the code before this effect ran
         const { data: { session: existingSession } } = await supabase.auth.getSession();
         if (existingSession?.access_token) {
-          const result = await loginWithServer(existingSession.access_token, intent);
+          const result = await loginWithServer(existingSession.access_token);
           await finishOAuth(result, () => { timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000); });
           return;
         }
@@ -166,7 +154,7 @@ export default function AuthCallback() {
           if (event === 'SIGNED_IN' && session?.access_token) {
             clearTimeout(timeoutId);
             unsubscribe?.();
-            const result = await loginWithServer(session.access_token, intent);
+            const result = await loginWithServer(session.access_token);
             await finishOAuth(result, () => { setTimeout(() => setLocation(ROUTES.login), 3000); });
           }
         });

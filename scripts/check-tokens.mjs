@@ -2,6 +2,7 @@
 // Excepcion puntual: comentario `token-ok: motivo` en la misma linea o archivo en ALLOW_FILES.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { walkFiles } from "./_lib.mjs";
 
 const ROOT = "client/src";
 const ALLOW_FILES = new Set([
@@ -24,7 +25,6 @@ const RULES = [
 // text-label 14 (botones, chips, estados, etiquetas, descripciones de modal), text-caption 12. text-base solo en campos.
 const TYPE_EXEMPT = new Set([
   "components/ui/user-avatar.tsx", // iniciales proporcionales al tamano del avatar
-  "pages/styleguide.tsx", // muestra la escala fija a proposito
 ]);
 const TYPE_RULES = [
   [/(?<![\w-])(?:[\w[\]&>*:.=-]+:)*text-(?:xs|sm|2xs|lg)(?![\w-])/, "tamano de texto fijo (usar text-caption 12, text-label 14 o text-body 16; text-base solo en campos)"],
@@ -130,13 +130,7 @@ const STRICT_RULES = [
   [/\btext-(?:xs|sm)\b/, "tamano de texto fijo (usar text-body / text-caption)"],
 ];
 
-function* walk(dir) {
-  for (const f of readdirSync(dir)) {
-    const p = join(dir, f);
-    if (statSync(p).isDirectory()) yield* walk(p);
-    else if (/\.(tsx?|jsx?)$/.test(f)) yield p;
-  }
-}
+const walk = (dir) => walkFiles(dir, /.(tsx?|jsx?)$/);
 
 let bad = 0;
 for (const file of walk(ROOT)) {

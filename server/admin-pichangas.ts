@@ -11,6 +11,7 @@ import { RUN_MIGRATIONS } from "./runtime";
 import multer from "multer";
 import sharp from "sharp";
 import { ObjectStorageService } from "./object_storage";
+import { requireAdminUser } from "./auth-guards";
 
 // Portadas de partido: se reciben en memoria (max 8 MB), se recortan a 16:9 y se guardan en el almacenamiento de objetos
 // cuando esta configurado (R2/GCS, produccion); sin el (desarrollo local) se escriben en uploads/pichangas/.
@@ -25,13 +26,7 @@ const hasObjectStorage = () => !!(process.env.R2_ACCESS_KEY_ID || process.env.PR
 const adminMatchSchema = insertMatchSchema.extend({ startsAt: z.coerce.date() });
 
 // Panel de administracion de Pichangas. Todo cuelga de /api/admin/*: el RBAC central de routes.ts ya responde 401/403 a quien
-// no es administrador; aqui se vuelve a comprobar por si el orden de registro cambia.
-export function requireAdmin(req: Request, res: Response): boolean {
-  const user = (req as any).session?.user;
-  if (!user) { res.status(401).json({ message: "Inicia sesión para continuar" }); return false; }
-  if (user.userType !== "admin") { res.status(403).json({ message: "Acceso restringido al administrador" }); return false; }
-  return true;
-}
+// no es administrador; aqui se vuelve a comprobar (requireAdminUser) por si el orden de registro cambia.
 
 /** Distritos del Peru activados por el administrador (solo se guardan los activos). Aditiva e idempotente. */
 async function ensureGeoTable() {
@@ -76,7 +71,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Enciende o apaga UNA opcion de filtro (cuando, format, level, gender).
   app.put("/api/admin/pichangas/filter-options", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     const parsed = z.object({
       kind: z.enum(["when", "format", "level", "gender"]),
       value: z.string().regex(/^[a-z0-9_]{1,30}$/),
@@ -96,7 +91,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Geografia: que departamentos, provincias y distritos del Peru estan activos.
   app.get("/api/admin/pichangas/geo", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       res.json({ active: await activeDistrictCodes() });
     } catch (error) {
@@ -107,7 +102,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Guarda la lista completa de distritos activos (el panel edita un borrador y lo confirma con un boton).
   app.put("/api/admin/pichangas/geo", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     const parsed = z.object({ active: z.array(z.string().regex(/^[0-9]{6}$/)).max(5000) }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Lista de zonas no válida" });
     const valid = new Set(districtCodesUnder(""));
@@ -158,7 +153,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Foto de perfil de un jugador (la cambia el administrador): se recorta a 400x400 y se guarda igual que las portadas.
   app.post("/api/admin/pichangas/players/:id/photo", (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     coverUpload.single("photo")(req, res, async (uploadError) => {
       try {
         if (uploadError) return res.status(400).json({ message: "La imagen pesa más de 8 MB o no es válida" });
@@ -190,7 +185,7 @@ export function registerAdminPichangas(app: Express) {
   // Pagos manuales: comprobantes que subieron los jugadores. Aprobar marca el cupo como pagado; rechazar reinicia el plazo de
   // 10 min para que el jugador vuelva a enviarlo (si no lo hace, la entrada se libera solo).
   app.get("/api/admin/pichangas/receipts", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const rows = await db
         .select({
@@ -218,7 +213,7 @@ export function registerAdminPichangas(app: Express) {
   });
 
   app.post("/api/admin/pichangas/receipts/:id/:action", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     const action = req.params.action;
     if (action !== "approve" && action !== "reject") return res.status(400).json({ message: "Acción inválida" });
     try {
@@ -240,7 +235,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Resumen: cifras clave y partidos por ciudad.
   app.get("/api/admin/pichangas/overview", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const now = new Date();
       const [players] = await db.select({ n: sql<number>`count(*)::int` }).from(users).where(sql`${users.email} <> 'admin@miltareas.com'`);
@@ -295,7 +290,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Todos los partidos (cualquier estado), los proximos primero.
   app.get("/api/admin/pichangas/matches", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const rows = await db
         .select({
@@ -319,7 +314,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Crear (el admin queda como organizador; no ocupa cupo), editar y eliminar partidos.
   app.post("/api/admin/pichangas/matches", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const parsed = adminMatchSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
@@ -340,7 +335,7 @@ export function registerAdminPichangas(app: Express) {
   });
 
   app.patch("/api/admin/pichangas/matches/:id", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const parsed = adminMatchSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
@@ -366,7 +361,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Eliminar es definitivo: borra tambien sus jugadores y mensajes (ON DELETE CASCADE).
   app.delete("/api/admin/pichangas/matches/:id", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const [deleted] = await db.delete(matches).where(eq(matches.id, req.params.id)).returning({ id: matches.id });
       if (!deleted) return res.status(404).json({ message: "Partido no encontrado" });
@@ -378,7 +373,7 @@ export function registerAdminPichangas(app: Express) {
   });
 
   app.post("/api/admin/pichangas/matches/:id/cancel", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const [updated] = await db
         .update(matches)
@@ -395,7 +390,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Canchas (activas y pendientes de revision) con su cantidad de partidos.
   app.get("/api/admin/pichangas/venues", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const rows = await db
         .select({ venue: venues, matchCount: sql<number>`count(${matches.id})::int`, creatorName: users.name })
@@ -413,7 +408,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Crear, editar y eliminar canchas. El PATCH acepta solo { isActive } (aprobar/desactivar) o la cancha completa.
   app.post("/api/admin/pichangas/venues", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     const parsed = insertVenueSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
     try {
@@ -426,7 +421,7 @@ export function registerAdminPichangas(app: Express) {
   });
 
   app.patch("/api/admin/pichangas/venues/:id", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     const onlyActive = z.object({ isActive: z.boolean() }).safeParse(req.body);
     const full = onlyActive.success ? null : insertVenueSchema.safeParse(req.body);
     if (!onlyActive.success && !full?.success) return res.status(400).json({ message: "Datos inválidos" });
@@ -443,7 +438,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Una cancha con partidos no se elimina (se desactiva): los partidos dependen de ella.
   app.delete("/api/admin/pichangas/venues/:id", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(matches).where(eq(matches.venueId, req.params.id));
       if (n > 0) return res.status(409).json({ message: `Tiene ${n} partido(s). Elimínalos primero o desactiva la cancha.` });
@@ -458,7 +453,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Jugadores con su actividad.
   app.get("/api/admin/pichangas/players", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const rows = await db
         .select({
@@ -492,7 +487,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Anfitriones: activar o quitar el perfil de host de un jugador.
   app.patch("/api/admin/pichangas/players/:id/host", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     const parsed = z.object({ isHost: z.boolean() }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
     try {
@@ -508,7 +503,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Administradores: la cuenta principal y las cuentas con rol de agente.
   app.get("/api/admin/pichangas/admins", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const rows = await db
         .select({ id: users.id, name: users.name, email: users.email, role: users.role, status: users.status, lastSeen: users.lastSeen })
@@ -523,7 +518,7 @@ export function registerAdminPichangas(app: Express) {
   });
 
   app.patch("/api/admin/pichangas/players/:id/status", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     const parsed = z.object({ status: z.enum(["active", "suspended"]) }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
     try {
@@ -563,7 +558,7 @@ export function registerAdminPichangas(app: Express) {
   const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "23505";
 
   app.post("/api/admin/pichangas/players", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     const parsed = playerSchema.safeParse(req.body);
     const profile = profileSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
@@ -580,7 +575,7 @@ export function registerAdminPichangas(app: Express) {
   });
 
   app.patch("/api/admin/pichangas/players/:id", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     const parsed = playerSchema.safeParse(req.body);
     const profile = profileSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
@@ -599,7 +594,7 @@ export function registerAdminPichangas(app: Express) {
 
   // Elimina la cuenta con sus inscripciones y partidos organizados (cascada). Si tiene datos de otras secciones de la app, la BD lo impide.
   app.delete("/api/admin/pichangas/players/:id", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     if (req.params.id === (req as any).session.user.id) return res.status(400).json({ message: "No puedes eliminar tu propia cuenta" });
     try {
       const [target] = await db.select({ email: users.email }).from(users).where(eq(users.id, req.params.id));

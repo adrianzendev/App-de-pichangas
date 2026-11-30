@@ -14,7 +14,7 @@ Revisado: `index.html`, `manifest.json`, `index.css`, `design_guidelines.md`, `p
 5. Texto de 12px como dato principal en `MatchCard` (hora, «Cupos», sede).
 6. `<article onClick>` en la tarjeta: no es accesible por teclado; usar enlace real.
 7. `WelcomeBanner` rebota con hover/tap aun con «reducir movimiento»; falta `MotionConfig reducedMotion="user"`.
-8. Deuda de «Mil Tareas»: rutas/páginas de tutor, `chat-fullscreen.tsx` (2.109 líneas), `admin-dashboard.tsx` (4.728).
+8. Deuda de «Mil Tareas»: rutas/páginas de tutor, `chat-fullscreen.tsx` (2.109 líneas), `admin-dashboard.tsx` (4.728). **Resuelto 2026-11-30:** código de tutorías eliminado; `chat-fullscreen` y `admin-dashboard` ya no existen.
 
 ## Medio
 9. Documentación/tokens desfasados (comentarios «morado», nombres `night` en tema claro).
@@ -41,7 +41,7 @@ Tokens atómicos + scripts `check:*` en CI; `viewport-fit=cover`; campo 48px/16p
 | 0 | Revocar/borrar cookies, historial git, rotar claves (1) | 1–2 h |
 | 1 | Consentimiento Pixel (2), borde 3:1 (3), táctil 44px (4), `MotionConfig` (7) | 1–2 d |
 | 2 | Tarjeta como enlace (6), tamaños de texto (5), filtros en URL (12), `aria-live` (14) | 2–3 d |
-| 3 | Retirar código de tutor (8), renombrar tokens (9), acento amarillo (11) | 3–5 d |
+| 3 | Retirar código de tutor (8, resuelto 2026-11-30), renombrar tokens (9), acento amarillo (11) | 3–5 d |
 | 4 | Modo oscuro (10), fuente propia (18), skeletons (16), pruebas axe | 3–4 d |
 
 ## Avance

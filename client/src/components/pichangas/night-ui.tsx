@@ -43,44 +43,40 @@ interface PillProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"
   pin?: boolean;
 }
 
-/** Chip del tema (posicion, filtro...): redondo; el activo va relleno en negro. `pin` agrega el punto de ubicacion (solo chips de distrito). */
-export function NightChip({ active, pin = false, className, children, ...props }: PillProps) {
+// Base unica de las pastillas del tema: mismo estado activo (negro) e inactivo (gris) en las dos escalas.
+const PILL_SIZE = {
+  md: "h-10 gap-2 px-4 text-label font-bold",
+  sm: "relative h-8 gap-2 px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0 font-bold uppercase",
+} as const;
+
+function Pill({ size, active, pin = false, className, children, ...props }: PillProps & { size: keyof typeof PILL_SIZE }) {
   return (
     <button
       type="button"
       aria-pressed={active}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-label font-bold transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
+        "inline-flex shrink-0 items-center whitespace-nowrap rounded-full border transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
+        PILL_SIZE[size],
         RING,
         active ? "border-transparent bg-pitch text-pitch-on" : "border-transparent bg-night-high text-night-text hover:bg-night-highest",
         className,
       )}
       {...props}
     >
-      {active && pin && <MapPin className="size-icon-md text-brand" aria-hidden />}
+      {active && pin && (size === "md" ? <MapPin className="size-icon-md text-brand" aria-hidden /> : <span className="size-2 rounded-full bg-brand" aria-hidden />)}
       {children}
     </button>
   );
 }
 
+/** Chip del tema (posicion, filtro...): redondo; el activo va relleno en negro. `pin` agrega el punto de ubicacion (solo chips de distrito). */
+export function NightChip(props: PillProps) {
+  return <Pill size="md" {...props} />;
+}
+
 /** Filtro rapido (Hoy, Mañana, Fútbol 7...): pastilla chica en mayusculas; tambien es la del filtro activo (con X). `pin` solo en distrito. */
-export function QuickPill({ active, pin = false, className, children, ...props }: PillProps) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      className={cn(
-        "relative inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0 font-bold uppercase transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
-        RING,
-        active ? "border-transparent bg-pitch text-pitch-on" : "border-transparent bg-night-high text-night-text hover:bg-night-highest",
-        className,
-      )}
-      {...props}
-    >
-      {active && pin && <span className="size-2 rounded-full bg-brand" aria-hidden />}
-      {children}
-    </button>
-  );
+export function QuickPill(props: PillProps) {
+  return <Pill size="sm" {...props} />;
 }
 
 /** Portada de una pichanga: UNA foto de la cancha (la primera) o, si no hay o no carga, la portada por defecto. Es `VenueGallery` con una sola foto: un solo origen para fallback y encuadre. */

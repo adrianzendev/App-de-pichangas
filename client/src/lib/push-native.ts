@@ -17,12 +17,14 @@ let pendingToken: ((token: string) => void) | null = null;
 const readToken = (): string | null => {
   try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
 };
-const writeToken = (token: string | null) => {
+// Guarda (o borra, con null) un valor en localStorage; si el almacenamiento esta bloqueado no hace nada.
+const writeStored = (key: string, value: string | null) => {
   try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
   } catch { /* storage bloqueado */ }
 };
+const writeToken = (token: string | null) => writeStored(TOKEN_KEY, token);
 
 function nativePlatform(): "ios" | "android" {
   const platform = (window as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.();
@@ -37,12 +39,7 @@ function isInternalPath(url: unknown): url is string {
 const readPendingDeletion = (): string | null => {
   try { return localStorage.getItem(PENDING_DELETION_KEY); } catch { return null; }
 };
-const writePendingDeletion = (token: string | null) => {
-  try {
-    if (token) localStorage.setItem(PENDING_DELETION_KEY, token);
-    else localStorage.removeItem(PENDING_DELETION_KEY);
-  } catch { /* storage bloqueado */ }
-};
+const writePendingDeletion = (token: string | null) => writeStored(PENDING_DELETION_KEY, token);
 
 /** true = el servidor ya no tiene el token (o nunca lo tuvo). false = no se pudo saber: hay que reintentar. */
 async function deleteTokenOnServer(token: string): Promise<boolean> {

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, date, numeric, integer, boolean, jsonb, uniqueIndex, index, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, date, numeric, integer, boolean, jsonb, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -41,257 +41,8 @@ export type UserWithType = typeof users.$inferSelect & {
   userType: "student" | "tutor" | "admin" | "agent";
 };
 
-export const tasks = pgTable("tasks", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  title: text("title").notNull(),
-  description: text("description").notNull(),
-  subject: text("subject").notNull(),
-  studyArea: text("study_area").notNull(), // Nuevo campo para área de estudio
-  requestType: text("request_type").notNull().default("tarea"),
-  assignmentType: text("assignment_type"),
-  service: text("service"),
-  academicLevel: text("academic_level"),
-  budget: numeric("budget", { precision: 10, scale: 2 }).notNull(),
-  currency: text("currency").default("PEN"), // ISO currency code: PEN, MXN, COP, USD, EUR
-  currentPrice: numeric("current_price", { precision: 10, scale: 2 }), // UNIFIED PRICE - Single source of truth
-  priceLastUpdated: timestamp("price_last_updated"), // Track when price was last changed
-  deadline: timestamp("deadline").notNull(),
-  attachments: text("attachments").array().default([]),
-  // Nombre original de cada adjunto (mismo orden que `attachments`); vacio en pedidos antiguos.
-  attachmentNames: text("attachment_names").array().default([]),
-  // Peso en bytes de cada adjunto (mismo orden); vacio en pedidos antiguos.
-  attachmentSizes: integer("attachment_sizes").array().default([]),
-  status: text("status").notNull().default("active"), // active, payment_pending, payment_rejected, in_progress, completed, expired
-  assignedTutorId: varchar("assigned_tutor_id").references(() => users.id, { onDelete: "set null" }), // Tutor assigned when contracted
-  invitedTutorId: varchar("invited_tutor_id").references(() => users.id, { onDelete: "set null" }), // Tutor specifically invited (optional)
-  invitedTutorIds: text("invited_tutor_ids").array().default([]), // Multiple tutors invited by student
-  candidateCount: integer("candidate_count").default(0),
-  taskNumber: integer("task_number"), // Sequential task number for display (e.g., 213)
-  deliveredAt: timestamp("delivered_at"), // When task was marked as delivered by tutor
-  comment: text("comment"), // Additional comment or notes from student
-  proposalsViewedAt: timestamp("proposals_viewed_at"), // When student first viewed the proposals
-  deadlineReminderSentAt: timestamp("deadline_reminder_sent_at"), // Aviso de vencimiento ya enviado (NULL = pendiente); se limpia si cambia el plazo
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const candidates = pgTable("candidates", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
-  tutorId: varchar("tutor_id").notNull().references(() => users.id),
-  message: text("message").notNull(),
-  proposedPrice: numeric("proposed_price", { precision: 10, scale: 2 }),
-  isActive: boolean("is_active").default(true), // false = tutor was from previous round (task republished)
-  createdAt: timestamp("created_at").defaultNow(),
-}, (table) => ({
-  unqTaskTutor: uniqueIndex("candidates_task_tutor_unique").on(table.taskId, table.tutorId),
-}));
-
-export const tutors = pgTable("tutors", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  user_id: varchar("user_id").notNull().references(() => users.id),
-  specialties: text("specialties").array(),
-  profession: text("profession"), // e.g. "Ingeniero Civil", "Psicólogo"
-  bio: text("bio"),
-  rating: numeric("rating", { precision: 3, scale: 2 }).default("0.00"),
-  isVerified: boolean("is_verified").default(false),
-  hasGeneralAccess: boolean("has_general_access").default(false), // If true, tutor sees ALL tasks
-  soundEnabled: boolean("sound_enabled").default(true), // Notification sounds preference
-  studyAreaIds: text("study_area_ids").array().default([]), // Academic areas (informational only, no access effect)
-  // URL amigable del perfil (/tutor/olga-perez). Se genera al crear el tutor y no cambia si luego se edita el nombre
-  // (los enlaces compartidos no se rompen). NULL = aun sin slug: el perfil sigue abriendo por id. Ver migrations/022.
-  slug: varchar("slug").unique(),
-  // Idioma principal (nativo): "Español", "Inglés"... Ver shared/tutor-language.ts y migrations/026. NULL = sin indicar.
-  language: text("language"),
-});
-
-export const favorites = pgTable("favorites", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  tutorId: varchar("tutor_id").notNull().references(() => tutors.id),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const reviews = pgTable("reviews", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  taskId: varchar("task_id").notNull().references(() => tasks.id),
-  tutorId: varchar("tutor_id").notNull().references(() => tutors.id),
-  studentId: varchar("student_id").notNull().references(() => users.id),
-  rating: integer("rating").notNull(), // 1-5 stars
-  comment: text("comment"),
-  published: boolean("published").default(false).notNull(),
-  publishedAt: timestamp("published_at"),
-  updatedAt: timestamp("updated_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Hilo continuo de chat por par estudiante-tutor, independiente del pedido.
-// Ver migrations/009_add_chat_threads.sql. task_id en chat_messages se mantiene
-// intacto durante toda la migracion (paso "expand"); no se borra en esta fase.
-export const chatThreads = pgTable("chat_threads", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  studentId: varchar("student_id").notNull().references(() => users.id),
-  tutorId: varchar("tutor_id").notNull().references(() => users.id),
-  pairKey: varchar("pair_key").notNull().unique(),
-  lastMessage: text("last_message"),
-  lastMessageAt: timestamp("last_message_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const chatMessages = pgTable("chat_messages", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  taskId: varchar("task_id").references(() => tasks.id),
-  threadId: varchar("thread_id").references(() => chatThreads.id, { onDelete: "cascade" }),
-  senderId: varchar("sender_id").notNull().references(() => users.id),
-  receiverId: varchar("receiver_id").notNull().references(() => users.id),
-  message: text("message").notNull(),
-  attachments: text("attachments").array(),
-  // Nombre original de cada adjunto (mismo orden que `attachments`); '' si no se conoce.
-  attachmentNames: text("attachment_names").array(),
-  // Peso en bytes de cada adjunto (mismo orden); 0 si no se conoce.
-  attachmentSizes: integer("attachment_sizes").array(),
-  // Dimensiones en px de cada adjunto (mismo orden); null si no es imagen o se desconoce.
-  // Permite reservar la caja de la imagen en el chat antes de que cargue (sin salto de layout).
-  attachmentDims: jsonb("attachment_dims").$type<Array<{ w: number; h: number } | null>>(),
-  // Mensaje al que responde (cita estilo WhatsApp). SET NULL si el original se borra.
-  replyToId: varchar("reply_to_id").references((): AnyPgColumn => chatMessages.id, { onDelete: "set null" }),
-  readBy: text("read_by").array().default([]), // Array of user IDs who have read this message
-  deliveredAt: timestamp("delivered_at"), // When message was delivered to recipient
-  readAt: timestamp("read_at"), // When message was read by recipient
-  fileDownloadedAt: timestamp("file_downloaded_at"), // When recipient downloaded file attachments
-  fileDownloadedBy: varchar("file_downloaded_by"), // User ID who downloaded the file
-  // Moderacion de contacto privado: 'masked' = el servidor sustituyo telefono/enlace/email por asteriscos antes de
-  // guardar; 'hidden' = el admin oculto el mensaje. `message` ya trae el texto censurado. El texto original NO vive aqui
-  // (estas filas viajan a los usuarios por API y WebSocket): se guarda en admin_alerts.original_message.
-  moderationStatus: text("moderation_status"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const chatRooms = pgTable("chat_rooms", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
-  studentId: varchar("student_id").notNull().references(() => users.id),
-  tutorId: varchar("tutor_id").notNull().references(() => users.id),
-  lastMessage: text("last_message"),
-  lastMessageAt: timestamp("last_message_at").defaultNow(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertTaskSchema = createInsertSchema(tasks).omit({
-  id: true,
-  userId: true,
-  candidateCount: true,
-  createdAt: true,
-  status: true,
-}).extend({
-  budget: z.union([z.string(), z.number()]).transform((val) => Number(val)),
-  deadline: z.union([z.string(), z.date()]).transform((val) => typeof val === 'string' ? new Date(val) : val),
-});
-
-export const insertCandidateSchema = createInsertSchema(candidates).omit({
-  id: true,
-  createdAt: true,
-}).extend({
-  proposedPrice: z.union([z.string(), z.number()]).transform((val) => String(val)),
-});
-
-export const insertTutorSchema = createInsertSchema(tutors).omit({
-  id: true,
-});
-
-export const insertFavoriteSchema = createInsertSchema(favorites).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertReviewSchema = createInsertSchema(reviews).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertChatThreadSchema = createInsertSchema(chatThreads).omit({
-  id: true,
-  createdAt: true,
-  lastMessage: true,
-  lastMessageAt: true,
-});
-
-export const insertChatRoomSchema = createInsertSchema(chatRooms).omit({
-  id: true,
-  createdAt: true,
-  lastMessageAt: true,
-});
-
-// Payment tracking for admin verification
-export const paymentVerifications = pgTable("payment_verifications", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  taskId: varchar("task_id").notNull().references(() => tasks.id),
-  studentId: varchar("student_id").notNull().references(() => users.id),
-  tutorId: varchar("tutor_id").notNull().references(() => users.id),
-  paymentMethod: text("payment_method").notNull(), // transferencia, yape
-  amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
-  receiptUrl: text("receipt_url").notNull(),
-  status: text("status").notNull().default("pending"), // pending, approved, rejected
-  adminNotes: text("admin_notes"),
-  createdAt: timestamp("created_at").defaultNow(),
-  verifiedAt: timestamp("verified_at"),
-  verifiedBy: varchar("verified_by").references(() => users.id, { onDelete: "set null" }),
-});
-
-// User payment history for fraud detection
-export const userPaymentHistory = pgTable("user_payment_history", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  taskId: varchar("task_id").notNull().references(() => tasks.id),
-  action: text("action").notNull(), // payment_submitted, payment_approved, payment_rejected
-  details: text("details"), // reason for rejection, etc.
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Admin alerts for monitoring inappropriate content
-export const adminAlerts = pgTable("admin_alerts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  type: text("type").notNull(), // "personal_contact", "inappropriate_content"
-  messageId: varchar("message_id").references(() => chatMessages.id, { onDelete: "set null" }),
-  taskId: varchar("task_id").references(() => tasks.id),
-  tutorId: varchar("tutor_id").references(() => users.id),
-  studentId: varchar("student_id").notNull().references(() => users.id),
-  detectedContent: text("detected_content").notNull(), // The flagged content
-  status: text("status").notNull().default("pending"), // pending, reviewed, dismissed
-  // Gravedad calculada al crear la alerta ("high" | "medium"); null en alertas antiguas (se deduce con severityFor).
-  severity: text("severity"),
-  // Texto original del mensaje marcado, antes de censurarlo u ocultarlo. Solo lo ve el admin.
-  originalMessage: text("original_message"),
-  // Accion de moderacion tomada desde la tarjeta: "message_hidden" | "warned" | "suspended".
-  actionTaken: text("action_taken"),
-  reviewedBy: varchar("reviewed_by").references(() => users.id, { onDelete: "set null" }),
-  reviewedAt: timestamp("reviewed_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const insertPaymentVerificationSchema = createInsertSchema(paymentVerifications).omit({
-  id: true,
-  createdAt: true,
-  verifiedAt: true,
-});
-
-export const insertUserPaymentHistorySchema = createInsertSchema(userPaymentHistory).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertAdminAlertSchema = createInsertSchema(adminAlerts).omit({
   id: true,
   createdAt: true,
 });
@@ -299,7 +50,6 @@ export const insertAdminAlertSchema = createInsertSchema(adminAlerts).omit({
 // Registro de errores del servidor (panel de admin > Errores). Lo llena server/middleware/error-logger.ts;
 // la ruta se guarda SIN query string y el mensaje/stack pasan por redact() (correos, tokens, telefonos). Ver migrations/023.
 export const ERROR_LOG_LEVELS = ["error", "warning", "critical"] as const;
-export const ERROR_LOG_STATUSES = ["pending", "resolved"] as const;
 export const errorLogs = pgTable("error_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").references(() => users.id, { onDelete: "set null" }),
@@ -323,7 +73,6 @@ export const insertErrorLogSchema = createInsertSchema(errorLogs).omit({
 
 // Auditoria del super admin y de la impersonacion (ver migrations/025 y server/superadmin.ts).
 export const SUPERADMIN_AUDIT_ACTIONS = ["impersonate_start", "impersonate_end", "request", "read"] as const;
-export type SuperadminAuditAction = (typeof SUPERADMIN_AUDIT_ACTIONS)[number];
 
 export const superadminAuditLog = pgTable("superadmin_audit_log", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -333,59 +82,6 @@ export const superadminAuditLog = pgTable("superadmin_audit_log", {
   detail: jsonb("detail"),
   ip: text("ip"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
-// Tareas vistas por tutores (para sistema de notificaciones)
-export const tutorViewedTasks = pgTable("tutor_viewed_tasks", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tutorId: varchar("tutor_id").notNull().references(() => users.id),
-  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
-  viewedAt: timestamp("viewed_at").defaultNow(),
-});
-
-// Vistas del perfil de un tutor (ver migrations/027): una fila por persona y tutor cada 6 h.
-export const tutorProfileViews = pgTable("tutor_profile_views", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tutorId: varchar("tutor_id").notNull().references(() => tutors.id, { onDelete: "cascade" }),
-  viewerId: varchar("viewer_id").references(() => users.id, { onDelete: "set null" }),
-  viewedAt: timestamp("viewed_at").notNull().defaultNow(),
-});
-
-/** Estadisticas del propio tutor (GET /api/tutor/stats): lo que ve en su perfil. */
-export type TutorOwnStats = {
-  days: number;
-  views: number;
-  viewers: number;
-  completed: number;
-  rating: number;
-  reviews: number;
-  favorites: number;
-  /** Horas promedio desde que se aprueba el pago hasta que entrega; null si aun no tiene entregas. */
-  avgDeliveryHours: number | null;
-  /** Vistas por dia (hora de Lima) de los ultimos `days` dias, sin huecos: un elemento por dia. */
-  daily: { day: string; views: number }[];
-};
-
-// Catalogo de universidades (ver migrations/028): el usuario elige de aqui, el admin la mantiene.
-export const universities = pgTable("universities", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  name: text("name").notNull(),
-  country: text("country"), // codigo de pais (PE, VE…); opcional
-  acronym: text("acronym"), // siglas (PUCP, UNMSM…); opcional
-  status: text("status").notNull().default("approved"), // 'approved' | 'pending' (sugerida por un usuario, espera al admin)
-  suggestedBy: varchar("suggested_by"), // id del usuario que la sugirio (solo si estuvo pendiente)
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-});
-
-export type University = typeof universities.$inferSelect;
-/** Fila del panel admin: la universidad + cuantas cuentas la tienen elegida. */
-export type UniversityWithUsage = University & { userCount: number };
-
-export type TutorProfileViewStats = { tutorId: string; views: number; viewers: number };
-
-export const insertTutorViewedTaskSchema = createInsertSchema(tutorViewedTasks).omit({
-  id: true,
-  viewedAt: true,
 });
 
 // Sistema de control de IDs para administración
@@ -406,59 +102,6 @@ export const insertSystemIdSchema = createInsertSchema(systemIds).omit({
   updatedAt: true,
 });
 
-// Tabla de áreas de estudio (carreras/cursos/materias)
-export const studyAreas = pgTable("study_areas", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  value: text("value").notNull().unique(),
-  label: text("label").notNull(),
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Tabla para asignar cursos/materias a tutores (admin asigna)
-export const tutorCourses = pgTable("tutor_courses", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tutorId: varchar("tutor_id").notNull().references(() => tutors.id, { onDelete: "cascade" }),
-  courseId: varchar("course_id").notNull().references(() => studyAreas.id),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Tabla de tipos de trabajo académico
-export const requestTypes = pgTable("request_types", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  value: text("value").notNull().unique(),
-  label: text("label").notNull(),
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const insertStudyAreaSchema = createInsertSchema(studyAreas).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertRequestTypeSchema = createInsertSchema(requestTypes).omit({
-  id: true,
-  createdAt: true,
-});
-
-export type StudyArea = typeof studyAreas.$inferSelect;
-export type InsertStudyArea = z.infer<typeof insertStudyAreaSchema>;
-export type RequestType = typeof requestTypes.$inferSelect;
-export type InsertRequestType = z.infer<typeof insertRequestTypeSchema>;
-
-// Tabla de especialidades de profesores
-export const careers = pgTable("careers", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  name: text("name").notNull().unique(),
-  category: text("category").notNull(),
-  description: text("description"),
-  isActive: boolean("is_active").default(true),
-  tutorCount: integer("tutor_count").default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
 // Tabla de países disponibles
 export const countries = pgTable("countries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -470,173 +113,21 @@ export const countries = pgTable("countries", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Tabla de relación entre tutores y carreras (many-to-many)
-export const tutorCareers = pgTable("tutor_careers", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tutorId: varchar("tutor_id").notNull().references(() => tutors.id, { onDelete: "cascade" }),
-  specialtyId: varchar("specialty_id").notNull().references(() => careers.id),
-  experienceLevel: text("experience_level").default("intermediate"),
-  yearsExperience: integer("years_experience").default(0),
-  certificationUrl: text("certification_url"),
-  isVerified: boolean("is_verified").default(false),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Tabla de certificaciones de tutores
-export const tutorCertifications = pgTable("tutor_certifications", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  tutorId: varchar("tutor_id").notNull().references(() => tutors.id, { onDelete: "cascade" }),
-  title: text("title").notNull(), // Título del certificado/diploma
-  institution: text("institution").notNull(), // Institución que otorga
-  issueDate: timestamp("issue_date").notNull(),
-  expiryDate: timestamp("expiry_date"), // Para certificaciones que expiran
-  credentialId: text("credential_id"), // ID del certificado
-  verificationUrl: text("verification_url"), // URL para verificar
-  documentUrl: text("document_url"), // URL del documento
-  isVerified: boolean("is_verified").default(false),
-  verifiedBy: varchar("verified_by").references(() => users.id, { onDelete: "set null" }),
-  verifiedAt: timestamp("verified_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-// Sistema de entrega y confirmación de tareas
-export const taskDeliveries = pgTable("task_deliveries", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: "cascade" }),
-  tutorId: varchar("tutor_id").notNull().references(() => users.id),
-  studentId: varchar("student_id").notNull().references(() => users.id),
-  deliveryMessage: text("delivery_message").notNull(), // Mensaje del tutor con la entrega
-  deliveryFiles: text("delivery_files").array().default([]), // Archivos adjuntos
-  status: text("status").notNull().default("delivered"), // delivered, confirmed, disputed
-  studentConfirmedAt: timestamp("student_confirmed_at"), // Cuándo el estudiante confirmó
-  disputeReason: text("dispute_reason"), // Si hay disputa, razón
-  adminNotes: text("admin_notes"), // Notas del admin si hay disputa
-  resolvedAt: timestamp("resolved_at"), // Cuándo se resolvió la disputa
-  resolvedBy: varchar("resolved_by").references(() => users.id, { onDelete: "set null" }),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const insertCareerSchema = createInsertSchema(careers).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-  tutorCount: true,
-});
-
 export const insertCountrySchema = createInsertSchema(countries).omit({
   id: true,
   createdAt: true,
 });
 
-export const insertTutorCareerSchema = createInsertSchema(tutorCareers).omit({
-  id: true,
-  createdAt: true,
-});
-
-export const insertTutorCertificationSchema = createInsertSchema(tutorCertifications).omit({
-  id: true,
-  createdAt: true,
-  verifiedAt: true,
-});
-
-export const insertTaskDeliverySchema = createInsertSchema(taskDeliveries).omit({
-  id: true,
-  createdAt: true,
-  studentConfirmedAt: true,
-  resolvedAt: true,
-});
-
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
-export type Task = typeof tasks.$inferSelect;
-export type InsertTask = z.infer<typeof insertTaskSchema>;
-export type Candidate = typeof candidates.$inferSelect;
-export type InsertCandidate = z.infer<typeof insertCandidateSchema>;
-export type Tutor = typeof tutors.$inferSelect;
-export type InsertTutor = z.infer<typeof insertTutorSchema>;
-export type Favorite = typeof favorites.$inferSelect;
-export type InsertFavorite = z.infer<typeof insertFavoriteSchema>;
-export type Review = typeof reviews.$inferSelect;
-export type InsertReview = z.infer<typeof insertReviewSchema>;
-export type ChatMessage = typeof chatMessages.$inferSelect;
-export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
-export type ChatRoom = typeof chatRooms.$inferSelect;
-export type InsertChatRoom = z.infer<typeof insertChatRoomSchema>;
-export type ChatThread = typeof chatThreads.$inferSelect;
-export type InsertChatThread = z.infer<typeof insertChatThreadSchema>;
-
-export type ReviewWithStudent = Review & {
-  student: User;
-  task: Task;
-};
-
-export type TaskWithCandidates = Task & {
-  candidates: (Candidate & { tutor: User & { profession?: string | null; isVerified?: boolean | null } })[];
-  user: User;
-};
-
-export type TutorWithUser = Tutor & {
-  user: User;
-  isFavorite?: boolean;
-};
-
-// Lo que la API publica devuelve de un tutor (GET /api/tutors y /api/tutors/:key). NUNCA incluye datos de contacto ni
-// internos del usuario (correo, WhatsApp, IP de registro, supabaseUid...): esos solo salen por /api/admin/tutors.
-// Se construye en server/tutor-public.ts.
-export type PublicTutor = {
-  id: string;
-  slug: string | null;
-  user_id: string;
-  profession: string | null;
-  specialties: string[] | null;
-  bio: string | null;
-  rating: string | null;
-  isVerified: boolean | null;
-  user: { id: string; name: string; avatar: string | null; lastSeen: Date | string | null; status: string | null };
-  isFavorite?: boolean;
-  completedTasksCount?: number;
-  language: string | null;
-};
-
-// Resena publicada, solo lo que pinta el perfil (sin el usuario ni el pedido completos).
-export type PublicReview = {
-  id: string;
-  rating: number;
-  comment: string | null;
-  publishedAt: Date | string | null;
-  /** Alias del cliente ("Cliente 31215"); nunca su nombre real ni su foto. */
-  student: { name: string; avatar: string | null };
-};
-
-export type TutorProfile = PublicTutor & { reviews: PublicReview[] };
-
-export type PaymentVerification = typeof paymentVerifications.$inferSelect;
-export type InsertPaymentVerification = z.infer<typeof insertPaymentVerificationSchema>;
-export type UserPaymentHistory = typeof userPaymentHistory.$inferSelect;
-export type InsertUserPaymentHistory = z.infer<typeof insertUserPaymentHistorySchema>;
-export type AdminAlert = typeof adminAlerts.$inferSelect;
-export type InsertAdminAlert = z.infer<typeof insertAdminAlertSchema>;
 export type ErrorLogLevel = (typeof ERROR_LOG_LEVELS)[number];
-export type ErrorLogStatus = (typeof ERROR_LOG_STATUSES)[number];
 export type ErrorLog = typeof errorLogs.$inferSelect;
-/** Fila del panel Errores: el registro + nombre y correo del usuario que lo provoco (si habia sesion). */
-export type ErrorLogWithUser = ErrorLog & { userName: string | null; userEmail: string | null };
 export type InsertErrorLog = z.infer<typeof insertErrorLogSchema>;
 export type SystemId = typeof systemIds.$inferSelect;
 export type InsertSystemId = z.infer<typeof insertSystemIdSchema>;
-export type Career = typeof careers.$inferSelect;
-export type InsertCareer = z.infer<typeof insertCareerSchema>;
 export type Country = typeof countries.$inferSelect;
 export type InsertCountry = z.infer<typeof insertCountrySchema>;
-export type TutorCareer = typeof tutorCareers.$inferSelect;
-export type InsertTutorCareer = z.infer<typeof insertTutorCareerSchema>;
-export type TutorCertification = typeof tutorCertifications.$inferSelect;
-export type InsertTutorCertification = z.infer<typeof insertTutorCertificationSchema>;
-export type TaskDelivery = typeof taskDeliveries.$inferSelect;
-export type InsertTaskDelivery = z.infer<typeof insertTaskDeliverySchema>;
-export type TutorViewedTask = typeof tutorViewedTasks.$inferSelect;
-export type InsertTutorViewedTask = z.infer<typeof insertTutorViewedTaskSchema>;
 
 // Push notification subscriptions
 export const pushSubscriptions = pgTable("push_subscriptions", {
@@ -681,35 +172,6 @@ export const insertNativePushTokenSchema = z.object({
 export type NativePushToken = typeof nativePushTokens.$inferSelect;
 export type InsertNativePushToken = z.infer<typeof insertNativePushTokenSchema> & { userId: string };
 
-// Bloqueo entre usuarios: mientras exista la fila no se pueden enviar mensajes en ninguna direccion.
-export const userBlocks = pgTable("user_blocks", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  blockerId: varchar("blocker_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  blockedId: varchar("blocked_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at").defaultNow(),
-}, (table) => ({
-  pairUnique: uniqueIndex("user_blocks_pair_unique").on(table.blockerId, table.blockedId),
-}));
-
-export type UserBlock = typeof userBlocks.$inferSelect;
-
-// Motivos de un reporte de usuario (los guarda admin_alerts, type "user_report").
-export const REPORT_REASONS = ["spam", "harassment", "inappropriate", "fraud", "other"] as const;
-export const reportUserSchema = z.object({
-  reportedUserId: z.string().trim().min(1).max(64),
-  reason: z.enum(REPORT_REASONS),
-  details: z.string().trim().max(500).optional(),
-  taskId: z.string().trim().max(64).optional(),
-});
-
-// Tipos extendidos con relaciones
-export type TutorWithSpecialties = Omit<Tutor, 'specialties'> & {
-  user: User;
-  specialties: (TutorCareer & { specialty: Career })[];
-  certifications: TutorCertification[];
-  isFavorite?: boolean;
-};
-
 // Bank accounts per country for payment
 export const bankAccounts = pgTable("bank_accounts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -731,29 +193,6 @@ export const insertBankAccountSchema = createInsertSchema(bankAccounts).omit({
 export type BankAccount = typeof bankAccounts.$inferSelect;
 export type InsertBankAccount = z.infer<typeof insertBankAccountSchema>;
 
-// Country settings for minimum budget and other configurations
-export const countrySettings = pgTable("country_settings", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  countryCode: text("country_code").notNull().unique(), // PE, MX, CO, etc.
-  countryName: text("country_name").notNull(), // Perú, México, Colombia
-  flag: text("flag").notNull(), // 🇵🇪, 🇲🇽, 🇨🇴
-  currency: text("currency").notNull(), // S/., $, €
-  currencyCode: text("currency_code").notNull().default("PEN"), // ISO: PEN, MXN, COP, USD, EUR, ARS, CLP
-  minBudget: numeric("min_budget", { precision: 10, scale: 2 }).notNull().default("10.00"),
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-});
-
-export const insertCountrySettingsSchema = createInsertSchema(countrySettings).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true,
-});
-
-export type CountrySettings = typeof countrySettings.$inferSelect;
-export type InsertCountrySettings = z.infer<typeof insertCountrySettingsSchema>;
-
 export const activityLogs = pgTable("activity_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
@@ -772,25 +211,6 @@ export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({
 
 export type ActivityLog = typeof activityLogs.$inferSelect;
 export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
-
-// Task audit log — records admin content edits (title, description, comment)
-export const taskAuditLogs = pgTable("task_audit_logs", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  taskId: varchar("task_id").notNull().references(() => tasks.id, { onDelete: 'cascade' }),
-  adminId: varchar("admin_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  field: text("field").notNull(), // "title" | "description" | "comment"
-  oldValue: text("old_value"),
-  newValue: text("new_value"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-
-export const insertTaskAuditLogSchema = createInsertSchema(taskAuditLogs).omit({
-  id: true,
-  createdAt: true,
-});
-
-export type TaskAuditLog = typeof taskAuditLogs.$inferSelect;
-export type InsertTaskAuditLog = z.infer<typeof insertTaskAuditLogSchema>;
 
 // Contact filter rules — blacklist (trigger alert) and whitelist (never alert)
 export const contactFilterRules = pgTable("contact_filter_rules", {
@@ -865,8 +285,6 @@ export const playerProfiles = pgTable("player_profiles", {
 });
 
 export const MATCH_GENDERS = ["mixto", "varones", "mujeres"] as const;
-export const MATCH_STATUSES = ["open", "full", "cancelled", "finished"] as const;
-export const PLAYER_STATUSES = ["confirmed", "waitlist"] as const;
 
 // Cancha (local donde se juega).
 export const venues = pgTable("venues", {
@@ -1000,4 +418,3 @@ export type Venue = typeof venues.$inferSelect;
 export type Match = typeof matches.$inferSelect;
 export type MatchPlayer = typeof matchPlayers.$inferSelect;
 export type MatchMessage = typeof matchMessages.$inferSelect;
-export type InsertMatch = z.infer<typeof insertMatchSchema>;

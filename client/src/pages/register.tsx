@@ -18,12 +18,8 @@ import { AuthHeader } from "@/components/auth/auth-header";
 import { AuthNotice } from "@/components/auth/auth-notice";
 import { AuthDivider, GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { LegalLinks } from "@/components/auth/legal-links";
-import { RoleTabs, type AuthRole } from "@/components/auth/role-tabs";
 import { trackEvent } from "@/lib/pixel";
 import { PasswordInput } from "@/components/ui/password-input";
-
-// Los tutores no crean cuenta aqui: postulan en este formulario y el admin les crea la cuenta.
-const TUTOR_APPLICATION_FORM_URL = "https://forms.gle/MafT2hYkS6QkUtS17";
 
 const registerSchema = z.object({
   email: z.string().email("Ingresa un email válido"),
@@ -37,10 +33,6 @@ export default function Register() {
   const [emailSent, setEmailSent] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [duplicateEmail, setDuplicateEmail] = useState(false);
-  const [userType, setUserType] = useState<AuthRole>(
-    // /register?role=tutor: el login con Google en la pestaña tutor manda aqui cuando no hay postulacion.
-    new URLSearchParams(window.location.search).get("role") === "tutor" ? "tutor" : "student",
-  );
   const { toast } = useToast();
 
   const form = useForm<RegisterForm>({
@@ -165,26 +157,9 @@ export default function Register() {
     <AuthShell>
           <AuthHeader
             title="Crear cuenta"
-            subtitle={userType === "tutor"
-              ? "Encuentra pedidos y gana ayudando a otros alumnos."
-              : "Crea tu cuenta para anotarte a pichangas."}
+            subtitle="Crea tu cuenta para anotarte a pichangas."
           />
 
-          <RoleTabs value={userType} onChange={setUserType} />
-
-          {userType === "tutor" ? (
-            <div className="flex flex-col gap-3">
-              <p className="text-body text-gray-700">
-                El ingreso de tutores requiere evaluación previa. Completa el formulario y te notificaremos cuando tu cuenta sea activada.
-              </p>
-              <Button asChild size="lg" className="w-full" data-testid="button-tutor-form">
-                <a href={TUTOR_APPLICATION_FORM_URL} target="_blank" rel="noopener noreferrer">
-                  Postular como tutor
-                </a>
-              </Button>
-            </div>
-          ) : (
-          <>
           <GoogleAuthButton />
 
           <AuthDivider />
@@ -258,8 +233,6 @@ export default function Register() {
               </Button>
             </form>
           </Form>
-          </>
-          )}
 
           <div className="mt-auto space-y-3 pt-2 text-center">
             <p className="text-body text-gray-700">¿Ya tienes cuenta?</p>

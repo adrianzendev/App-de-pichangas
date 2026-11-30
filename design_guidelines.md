@@ -82,16 +82,14 @@ Escalas reales en `index.css`, como HSL (no hex sueltos).
 - **Éxito y estados:** `success`, `warning`, `error`, `info`, cada uno con `-bg` y `-fg`
   (`bg-success`, `bg-success-bg`, `text-success-fg`).
 - **Gris (texto/superficie):** `gray-0`…`gray-900`.
-- **Estado:** `blue-*` (info/en progreso), `coral-*` (error/expirado),
-  `yellow-*` (pendiente).
+- **Error:** crimson (`--error`, `--error-fg`); no hay `blue-*`, `coral-*` ni `yellow-*` de estado.
 
 **Regla:** siempre tokens (`bg-primary`, `text-gray-700`, `bg-success-bg`) — nunca
 `style={{color:'#59BC7A'}}` ni `text-[#hex]`. Las escalas por defecto de Tailwind están cerradas
 (`red-*`, `slate-*`, `z-50`, `shadow-2xl` no existen). `bg-primary/10` (opacidad) funciona. Excepción real: logos de
 marca de terceros (Google, en login/registro) van con su hex fijo.
 
-`--destructive` (modo claro) = `coral-700` (antes apuntaba a
-`gray-900` por error — un mensaje de error se veía negro, no rojo).
+`--destructive` = `crimson` (igual que `--error`).
 
 ---
 
@@ -147,15 +145,8 @@ sombra**: el componente `<Card>` no la trae.
 | `--form-width` | 512px | formulario centrado (login, cambio de contraseña) |
 | `--container-width` | 1080px | **ya no se aplica como límite global** |
 
-**Decisión (septiembre 2026):** la app completa —alumno, tutor y
-admin— usa **ancho completo de pantalla** en desktop. El límite de
-1080px que existía antes (con admin como única excepción) se sacó por
-completo del wrapper global (`home.tsx`, y el `@media` de `index.css`
-que lo forzaba a nivel de `#root`). El token `--container-width` queda
-definido por compatibilidad pero no se usa como cap de página; sí se
-sigue usando puntualmente donde tenga sentido (ej. el ancho del
-bottom-nav, que igual nunca llega a 1080px porque solo se ve
-`<1024px`).
+**Decisión (septiembre 2026):** la app usa **ancho completo de pantalla** en desktop; no hay un límite global de página.
+El token `--container-width` queda definido por compatibilidad pero no se usa como cap de página.
 
 `Dialog`/`AlertDialog`: el ancho lo fija un `style={{maxWidth:...}}`
 en línea — un `className="max-w-lg"` pasado desde afuera **no hace
@@ -182,15 +173,12 @@ corte, se agrega acá primero.
 
 **Avatar** (componente `UserAvatar`, prop `size` en px):
 - `24` — chico, avatar inline en una card/lista compacta.
-- `40` — mediano, fila de lista (mensajes, candidatos, chat) — el más usado.
+- `40` — mediano, fila de lista (chats, jugadores) — el más usado.
 - `64` — grande, poco usado por ahora.
-- Foto de perfil "hero" (header de perfil propio): caso aparte, **sin
-  cerrar todavía** — hoy conviven 80px (`favorites-section.tsx`) y
-  100px (`profile-section.tsx`) para el mismo rol. Pendiente elegir uno.
 
 **Badge / pastilla de estado:**
 - `badge-sm`: `px-2 py-0.5 text-xs` (chips tipo "Nuevo", "Te invitaron").
-- `badge-md`: `px-3 py-1 text-xs` (`StatusBadge`, estado de tarea).
+- `badge-md`: `px-3 py-1 text-xs` (estado de partido o pago).
 
 ---
 
@@ -211,68 +199,22 @@ usar su mismo tamaño.
 | `Card` | ✅ en uso | contenedor estándar, `rounded-xl` sin sombra |
 | `Button` | ✅ en use | focus ring (`focus-visible:ring-2`), prop `isLoading` con spinner |
 | `Input` | ✅ en uso | `h-11 rounded-lg border-gray-300` |
-| `Textarea` | ⚠️ parcial | único textarea real de la app sigue crudo (`orders-section.tsx`) |
+| `Textarea` | ✅ en uso | `components/ui/textarea.tsx` |
 | `Select` | ✅ en uso | mismos tokens que `Input` |
 | `FilterSelect` | ⚠️ parcial | tokens alineados a `Select`, pero el panel de opciones sigue siendo `<select>` nativo del navegador — para sacarlo del todo hay que reescribirlo sobre Radix |
 | `Combobox` | ⚠️ patrón aparte | tercer patrón de "elegir opción" (input + búsqueda + panel propio), no es un bug, es un caso distinto (autocompletar) |
-| `Checkbox` | ✅ en uso | conectado en admin-dashboard (antes native) |
+| `Checkbox` | ✅ en uso | `components/ui/checkbox.tsx` |
 | `Switch` real = `ToggleSwitch` | ✅ en uso | 3 pantallas; el primitivo Radix `switch.tsx` se borró (0 usos reales) |
-| `RadioGroup` | ❌ sin uso | sigue sin conectar, no se tocó todavía |
-| `DateTimePicker` | ✅ en uso | conectado a los `datetime-local` reales (chat, pedidos, admin) |
-| Selector de solo fecha | ❌ nativo | 2 filtros de rango en admin siguen con `<input type="date">`, no existe componente de solo-fecha |
-| `AdminTable` | ✅ en uso | 28/28 tablas del panel admin |
+| `DateTimeField` | ✅ en uso | selector de fecha y hora de partidos (no `datetime-local`) |
+| Selector de solo fecha | ❌ nativo | la fecha de nacimiento (`profile-form.tsx`, `admin-forms.tsx`) usa `<input type="date">`; no existe componente de solo-fecha |
 | `Dialog` / `AlertDialog` | ✅ en uso | mismo ancho (`--modal-width`), sin `max-w-*` muertos |
 | `Sheet` (bottom sheet) | ✅ en uso | siempre `side="bottom"` + cap de ancho `--content-width` centrado |
-| `components/ui/sidebar.tsx` (primitivo shadcn) | ❌ sin uso | ni admin ni la sidebar nueva lo usan — ambas están hechas a mano, más simples que el primitivo completo (que trae colapsable + cookie de estado, innecesario acá) |
 
 ---
 
 ## 11. Navegación
 
-- **Mobile / tablet (<1024px):** barra fija abajo, `BottomNavigation`
-  (ícono + label apilado, activo en negrita, color de marca).
-- **Desktop (≥1024px):** barra lateral izquierda, ancho `256px`
-  (`w-64`) — mismo valor en alumno/tutor y en admin (antes admin tenía
-  224px, se unificó).
-- Ambas vistas salen de la misma lógica de tabs/notificaciones en
-  `bottom-navigation.tsx` — no hay lógica duplicada.
-
-### Chat de dos columnas (solo desktop, `lg:`)
-
-Mensajes (`messages-desktop-split.tsx`) e Inicio de alumno
-(`chat-section-desktop-split.tsx`) usan el mismo patrón: lista fija a
-la izquierda (ancho `--content-width`, 672px) + chat embebido a la
-derecha, ambos visibles a la vez — estilo WhatsApp Web/Telegram
-Desktop. En mobile/tablet (`<1024px`) se sigue navegando a
-`/chat-fullscreen` pantalla completa, como siempre.
-
-- `ChatFullscreenWorking` (en `chat-fullscreen.tsx`) acepta props
-  opcionales `overrideParams` (`threadId`/`userId`/`userName`/`taskId`/
-  `taskTitle`) y `embedded` — sin ellos se comporta igual que la ruta
-  mobile de siempre.
-- `MessagesSection` y `ChatSection` aceptan un callback opcional
-  (`onSelectThread` / `onOpenChat`) — si viene, abrir una conversación
-  selecciona en estado local en vez de navegar.
-- **Excepción documentada:** en Inicio de alumno, la vista de
-  candidatos de un pedido (varios tutores postulando) sigue siendo un
-  overlay `fixed` a pantalla completa, decisión explícita — no se achicó
-  a la columna de 672px. Elegir un candidato cierra ese overlay y abre
-  el chat ya en la columna derecha.
-
-### Shell de una sola pantalla en desktop (`lg:`)
-
-En desktop, `Header` + sidebar + contenido ocupan exactamente `100vh`
-— no hay scroll del documento completo, cada columna scrollea la suya
-(`home.tsx`: wrapper raíz `lg:h-screen lg:overflow-hidden lg:flex
-lg:flex-col`, el bloque bajo el Header `lg:flex-1 lg:min-h-0`, `main`
-`lg:h-full lg:overflow-y-auto`). El sidebar (`bottom-navigation.tsx`) y
-los split-view de chat (`messages-desktop-split.tsx`,
-`chat-section-desktop-split.tsx`) usan `lg:h-full` para heredar esa
-altura — nunca `h-screen` + `sticky` suelto ahí adentro, porque
-`h-screen` mide el viewport completo sin descontar el alto del Header,
-y el elemento termina más alto que la pantalla (bug real: aparecía un
-scrollbar extra del tamaño del Header). En mobile/tablet (`<1024px`) se
-mantiene el scroll normal de la página, sin este límite.
+La navegación del jugador y del host vive en `PlayerShell` (`components/pichangas/player-shell.tsx`): barra inferior en mobile/tablet (<1024px) y menú lateral en desktop (≥1024px, `text-nav` y primitivas de `night-controls.tsx`). El panel de admin (`/panel*`) usa `admin-play.tsx`. Los chats son uno por pichanga (`/play/chats*`); ver `CLAUDE.md` > "Chats de pichangas".
 
 ---
 
@@ -284,7 +226,7 @@ mantiene el scroll normal de la página, sin este límite.
 | Focus visible | `focus-visible:ring-2 focus-visible:ring-ring` — nunca `outline-none` sin reemplazo |
 | Disabled | `disabled:opacity-50 disabled:cursor-not-allowed` |
 | Loading | mismo spinner (`Loader2` + `animate-spin`), vía prop `isLoading` de `Button` |
-| Error (inputs) | `FormMessage` cambia a `text-coral-700` solo cuando hay error (antes quedaba gris siempre, error no se distinguía de un hint) |
+| Error (inputs) | `FormMessage` cambia a `text-error-fg` solo cuando hay error (no se confunde con un hint) |
 
 ---
 
@@ -296,7 +238,7 @@ mantiene el scroll normal de la página, sin este límite.
 - [ ] Radios: `rounded-xl` (24px) para cards/modales, no `rounded-2xl` (no existe más) ni valores sueltos.
 - [ ] Card nueva → `<Card>` + `p-card-pad`, no `bg-white rounded-xl p-4` a mano.
 - [ ] Badge nuevo → `badge-sm`/`badge-md`, avatar nuevo → 24/40/64.
-- [ ] Control de formulario nuevo → `Input`/`Select`/`Checkbox`/`Textarea`/`DateTimePicker` del sistema, nunca `<input>`/`<select>` nativo sin estilo.
+- [ ] Control de formulario nuevo → `Input`/`Select`/`Checkbox`/`Textarea`/`DateTimeField` del sistema, nunca `<input>`/`<select>` nativo sin estilo.
 - [ ] Focus visible siempre presente en controles interactivos nuevos.
 
 ---
@@ -304,7 +246,4 @@ mantiene el scroll normal de la página, sin este límite.
 ## Pendientes conocidos (no ocultar, corregir cuando se toque esa pantalla)
 
 - `FilterSelect`: panel de opciones sigue siendo nativo del navegador.
-- 2 filtros de fecha en admin (`type="date"`) sin componente de solo-fecha.
-- `RadioGroup`: construido, cero uso real todavía.
-- Foto de perfil grande: 80px vs 100px, sin resolver cuál es la oficial.
-- `components/ui/sidebar.tsx` (primitivo shadcn): sigue sin usarse en ningún lado — candidato a borrar si nunca se conecta.
+- Fecha de nacimiento (`type="date"`) sin componente de solo-fecha.

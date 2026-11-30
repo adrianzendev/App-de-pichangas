@@ -1,8 +1,5 @@
 import { Express } from "express";
-import { type AttachmentKind } from "@shared/chat-preview";
 import { MAIN_ADMIN_EMAIL } from "@shared/admin";
-import { TASK_FILE_MAX_BYTES } from "@shared/file-limits";
-import { type ContactScan } from "@shared/contact-filter";
 import express from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
@@ -21,11 +18,11 @@ import { DEFAULT_PASSWORD, GENERIC_LOGIN_ERROR, DUMMY_PASSWORD_HASH, passwordPro
 import { registerObjectStorageRoutes, ObjectStorageService } from "./object_storage";
 import sharp from "sharp";
 import { universitySchema } from "@shared/profile-validation";
-import { sideEffectsEnabled } from "./side-effects";
 import { registerSuperadmin } from "./superadmin";
 import { registerPichangas, releaseExpiredHolds, invalidateChatFilterRules } from "./pichangas";
 import { registerAdminPichangas } from "./admin-pichangas";
 import { registerPichangaRules } from "./pichanga-rules";
+import { adminOnlyWrites } from "./auth-guards";
 import { IMPERSONATION_MAX_MS } from "./superadmin-rules";
 
 const objectStorageService = new ObjectStorageService();
@@ -138,14 +135,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // System configuration endpoints (bank accounts, country settings) are admin-only.
   // Non-GET requests require admin role.
-  const requireAdmin = (req: any, res: any, next: any) => {
-    if (req.method === 'GET') return next();
-    const user = req.session?.user;
-    if (!user) return res.status(401).json({ message: "Authentication required" });
-    if (user.userType !== 'admin') return res.status(403).json({ message: "Acceso restringido al administrador" });
-    return next();
-  };
-  app.use('/api/bank-accounts', requireAdmin);
+  app.use('/api/bank-accounts', adminOnlyWrites);
   // In-memory session tracker: userId -> timestamp (ms) of last logged visit
   // A new "visit" is recorded when the user is inactive for >= SESSION_GAP_MS
   const visitSessionTracker = new Map<string, number>();
@@ -1033,12 +1023,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(400).json({ message: university.error.issues[0]?.message ?? "Universidad no valida" });
         }
         updates.university = university.data; // normalizada (espacios colapsados, sin caracteres de control)
-        // Solo se puede elegir una universidad del catalogo (o dejarla vacia). Un valor antiguo escrito a mano se acepta mientras no cambie.
-        const current = await storage.getUser(req.session.user.id);
-        const changed = updates.university !== (current?.university ?? "");
-        if (changed && updates.university && !(await storage.universityExists(updates.university))) {
-          return res.status(400).json({ message: "Elige una universidad de la lista" });
-        }
       }
       if (Object.keys(updates).length === 0) {
         return res.status(400).json({ message: "No hay campos validos para actualizar" });
@@ -1290,14 +1274,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ ok: true, ...result });
   });
 
-  // Seed study areas and request types on startup
-  try {
-    await storage.seedStudyAreasAndRequestTypes();
-    console.log('[SERVER] Study areas and request types seeded');
-  } catch (error) {
-    console.error('[SERVER] Error seeding study areas and request types:', error);
-  }
-
   // =====================================================
   // PUSH NOTIFICATIONS ENDPOINTS
   // =====================================================
@@ -1385,13 +1361,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (req.body?.confirmation !== 'ELIMINAR') {
         return res.status(400).json({ message: "Escribe ELIMINAR para confirmar." });
       }
-      if ((await storage.countOpenTasksForUser(sessionUser.id)) > 0) {
-        return res.status(409).json({
-          code: 'OPEN_TASKS',
-          message: "Tienes pedidos con pago o trabajo en curso. Finalízalos o contacta a soporte antes de eliminar tu cuenta.",
-        });
-      }
-
       const user = await storage.getUser(sessionUser.id);
       await storage.anonymizeUser(sessionUser.id);
 

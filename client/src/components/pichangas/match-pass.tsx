@@ -22,6 +22,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
+import { copyWithToast } from "@/lib/clipboard";
 import {
   dayLabel, googleCalendarUrl, inviteMessage,
   passNumber, timeRange12, useMatch,
@@ -196,12 +197,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
       try { await navigator.share({ title: match.title, text }); } catch { /* el usuario cerró la hoja */ }
       return;
     }
-    try {
-      await navigator.clipboard.writeText(text);
-      toast({ title: "Invitación copiada", description: "Pégala en WhatsApp y arma tu pichanga." });
-    } catch {
-      toast({ variant: "destructive", title: "No pudimos copiar la invitación", description: text });
-    }
+    await copyWithToast(text, { title: "Invitación copiada", description: "Pégala en WhatsApp y arma tu pichanga." }, "No pudimos copiar la invitación");
   };
 
   const download = () => {

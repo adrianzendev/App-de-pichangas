@@ -47,7 +47,7 @@ const reloadSession = (req: Request) =>
 async function userTypeOf(u: any): Promise<string> {
   if (isSuperAdmin(u.email)) return "admin";
   if (u.role === "agent") return "agent";
-  return (await storage.getTutorByUserId(u.id)) ? "tutor" : "student";
+  return "student";
 }
 
 // Vuelve a la cuenta del super admin y registra el cierre. false si esa cuenta ya no es super admin. Lanza si no se guarda.

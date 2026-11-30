@@ -2,14 +2,9 @@
 // (xs, sm, default, lg, xl, icon, icon-sm en components/ui/button.tsx). Filas de menu con h-auto quedan fuera.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { walkFiles } from "./_lib.mjs";
 
-function* walk(d) {
-  for (const f of readdirSync(d)) {
-    const p = join(d, f);
-    if (statSync(p).isDirectory()) yield* walk(p);
-    else if (f.endsWith(".tsx")) yield p;
-  }
-}
+const walk = (d) => walkFiles(d, /.tsx$/);
 // Fin de la apertura del tag: primer `>` fuera de {} y de strings (ignora `=>`).
 function tagEnd(s, i) {
   let depth = 0, q = null;

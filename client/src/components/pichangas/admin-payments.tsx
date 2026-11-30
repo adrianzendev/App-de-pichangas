@@ -11,6 +11,7 @@ import { HOLD_MINUTES, dayLabel, priceLabel, time12Label } from "@/lib/pichangas
 import { pluralizeEs } from "@/lib/pluralize";
 import { RING } from "@/components/pichangas/night-controls";
 import { ADMIN_ROUTES } from "@/lib/routes";
+import { errorText } from "@/lib/mutation-toasts";
 
 type Filter = "pending" | "all";
 const FILTERS = [{ id: "pending", label: "Por revisar" }, { id: "all", label: "Todos" }] as const;
@@ -21,7 +22,6 @@ const STATUS: Record<AdminReceipt["status"], { label: string; tone: "info" | "su
   rejected: { label: "Rechazado", tone: "danger" },
 };
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : undefined);
 
 /** Pagos manuales: comprobantes que enviaron los jugadores. Aprobar confirma el cupo; rechazar le da unos minutos (HOLD_MINUTES) para reenviarlo. */
 export function AdminPaymentsView() {

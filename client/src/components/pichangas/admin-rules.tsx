@@ -6,6 +6,7 @@ import {
 } from "@/components/pichangas/admin-ui";
 import { NightCheckbox } from "@/components/pichangas/night-controls";
 import { toast } from "@/hooks/use-toast";
+import { errorText } from "@/lib/mutation-toasts";
 import {
   createRuleRequest, deleteRuleRequest, moveRuleRequest, updateRuleRequest, useAdminAction, useAdminRules,
   type AdminRule, type AdminRuleInput,
@@ -18,7 +19,6 @@ const ICON_OPTIONS = [
   { value: "info", label: "Información" },
 ];
 const EMPTY: AdminRuleInput = { title: "", description: "", icon: "shield", isActive: true };
-const errorText = (e: unknown) => (e instanceof Error ? e.message : undefined);
 
 function RuleForm({ rule, open, saving, onClose, onSubmit }: {
   rule: AdminRule | null; open: boolean; saving: boolean; onClose: () => void; onSubmit: (d: AdminRuleInput) => void;

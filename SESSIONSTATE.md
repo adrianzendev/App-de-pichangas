@@ -1,5 +1,7 @@
 # Session State — 2026-09-17
 
+> Nota (2026-11-30): el historial anterior a esta fecha menciona el modulo de tutorias (pedidos, tutores, `home.tsx`, `admin-dashboard`, chat de tareas), que ya se elimino del codigo. Ver `CLAUDE.md` > "Modulo de tutorias eliminado".
+
 ## Avances de hoy
 
 - Migración de `/mensajes` a `ThreeColumnLayout`.

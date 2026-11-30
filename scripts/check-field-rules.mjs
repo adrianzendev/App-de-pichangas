@@ -1,7 +1,8 @@
 // Reglas de campos/banner (CLAUDE.md "Campos de formulario" y "Banner + hoja") para archivos YA migrados.
 // El resto del repo aun tiene deuda: al migrar una pantalla, agregarla a SCOPE.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { walkFiles } from "./_lib.mjs";
 
 const SCOPE = [
   "client/src/components/pichangas",
@@ -17,7 +18,6 @@ const SCOPE = [
   "client/src/components/ui/country-select.tsx",
   "client/src/components/profile",
   "client/src/components/auth",
-  "client/src/components/chat",
   "client/src/components/ui/filter-pills.tsx",
   "client/src/components/ui/presence-indicator.tsx",
   "client/src/components/ui/search-field.tsx",
@@ -61,10 +61,8 @@ const RULES = [
   [/(?<![\w-])(?:bg-white|bg-card)(?![\w/-]).*hover:bg-gray-100|hover:bg-gray-100.*(?<![\w-])(?:bg-white|bg-card)(?![\w/-])/, "hover sobre superficie blanca: usar hover:bg-gray-50"],
 ];
 
-function* files(p) {
-  if (statSync(p).isDirectory()) { for (const f of readdirSync(p)) yield* files(join(p, f)); }
-  else if (/\.(tsx?|css)$/.test(p)) yield p;
-}
+// Una ruta de SCOPE que ya no existe (archivo o carpeta borrada) se ignora en vez de romper el chequeo.
+const files = (p) => (existsSync(p) ? walkFiles(p, /.(tsx?|css)$/) : []);
 let bad = 0;
 // <label> sin htmlFor que no envuelve el campo: el lector de pantalla no lo asocia (WCAG 1.3.1 / 4.1.2).
 const CONTROL = /<(?:input|Input|select|textarea|Textarea|Select|Checkbox|Switch|PasswordInput|CountrySelect)\b/;

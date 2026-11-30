@@ -6,10 +6,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { walkFiles } from "./_lib.mjs";
 
 const ROOT = fileURLToPath(new URL("../client/src", import.meta.url));
-// utils.ts configura tailwind-merge (claves `rounded`, no clases); styleguide y avatar muestran/calculan radios a proposito.
-const EXCLUDE = ["pages/styleguide.tsx", "components/ui/user-avatar.tsx", "lib/utils.ts"];
+// utils.ts configura tailwind-merge (claves `rounded`, no clases); el avatar calcula radios a proposito.
+const EXCLUDE = ["components/ui/user-avatar.tsx", "lib/utils.ts"];
 const rules = [
   [/(?<![\w.-])rounded(?=["'`\s}])(?![-\w])(?!\s*[=,);:])(?<!(?:const|let)\s+rounded)/,"`rounded` suelto: usa un token (rounded-control/row/thumb/lg)"],
   [/rounded(-[a-z]{1,2})?-\[/, "radio arbitrario rounded-[..]"],
@@ -18,13 +19,7 @@ const rules = [
   [/<Skeleton[^>]*rounded-xl/, "Skeleton con rounded-xl (24px): usa rounded-lg"],
 ];
 
-function* walk(dir) {
-  for (const name of readdirSync(dir)) {
-    const p = join(dir, name);
-    if (statSync(p).isDirectory()) yield* walk(p);
-    else if (/\.(tsx|ts)$/.test(name)) yield p;
-  }
-}
+const walk = (dir) => walkFiles(dir, /.(tsx|ts)$/);
 
 let bad = 0;
 for (const file of walk(ROOT)) {

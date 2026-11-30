@@ -4,10 +4,8 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { authRedirectUrl, isNativeApp } from "@/lib/auth-redirect";
-import { setAuthIntent } from "@/lib/auth-intent";
 import { openExternalAuthUrl } from "@/lib/native-plugins";
 import { AUTH_ROUTES } from "@/lib/routes";
-import type { AuthRole } from "@/components/auth/role-tabs";
 
 const GOOGLE_AUTH_TIMEOUT_MS = 8000;
 
@@ -34,15 +32,13 @@ export function AuthDivider({ night }: { night?: boolean }) {
   );
 }
 
-// Pestaña activa al pulsar Google: el callback la lee tras volver de OAuth (la URL de retorno no admite parametros extra).
-export function GoogleAuthButton({ role = "student", night }: { role?: AuthRole; night?: boolean }) {
+export function GoogleAuthButton({ night }: { night?: boolean }) {
   const [loading, setLoading] = useState(false);
 
   const handleClick = async () => {
     setLoading(true);
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      setAuthIntent(role);
       const native = isNativeApp();
       const start = async () => {
         const { data, error } = await supabase.auth.signInWithOAuth({

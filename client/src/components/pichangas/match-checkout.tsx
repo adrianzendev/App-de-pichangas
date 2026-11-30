@@ -11,6 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { HOLD_MINUTES, priceLabel, seatsFromSearch, spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
+import { copyWithToast } from "@/lib/clipboard";
 
 // ───────────── Plazo y formato ─────────────
 // El plazo para pagar es real: al reservar, el servidor guarda holdExpiresAt (10 min) y libera el cupo si no se paga a tiempo.
@@ -149,8 +150,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const account = accounts.find((a) => a.id === accountId) ?? accounts[0];
   const copyNumber = async () => {
     if (!account) return;
-    try { await navigator.clipboard.writeText(account.accountNumber); toast({ title: "Copiado", description: "Número de cuenta copiado.", variant: "success" }); }
-    catch { toast({ variant: "destructive", title: "No pudimos copiar", description: account.accountNumber }); }
+    await copyWithToast(account.accountNumber, { title: "Copiado", description: "Número de cuenta copiado.", variant: "success" });
   };
   const sendProof = () => {
     if (!file) return;

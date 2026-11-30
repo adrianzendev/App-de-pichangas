@@ -3,7 +3,7 @@ import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "./db";
 import { pichangaRules, insertRuleSchema } from "@shared/schema";
-import { requireAdmin } from "./admin-pichangas";
+import { requireAdminUser } from "./auth-guards";
 
 // Reglas del encuentro configurables. La tabla se crea sola (como la de auditoria) y arranca con las 3 reglas de siempre.
 const RULES_TABLE_DDL = `CREATE TABLE IF NOT EXISTS pichanga_rules (
@@ -47,7 +47,7 @@ export function registerPichangaRules(app: Express) {
   });
 
   app.get("/api/admin/pichangas/rules", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       res.json(await db.select().from(pichangaRules).orderBy(asc(pichangaRules.position), asc(pichangaRules.createdAt)));
     } catch (error) {
@@ -57,7 +57,7 @@ export function registerPichangaRules(app: Express) {
   });
 
   app.post("/api/admin/pichangas/rules", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const parsed = insertRuleSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
@@ -71,7 +71,7 @@ export function registerPichangaRules(app: Express) {
   });
 
   app.patch("/api/admin/pichangas/rules/:id", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const parsed = insertRuleSchema.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
@@ -86,7 +86,7 @@ export function registerPichangaRules(app: Express) {
 
   // Subir o bajar una posicion: intercambia el orden con la regla vecina.
   app.post("/api/admin/pichangas/rules/:id/move", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const parsed = z.object({ direction: z.enum(["up", "down"]) }).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
@@ -106,7 +106,7 @@ export function registerPichangaRules(app: Express) {
   });
 
   app.delete("/api/admin/pichangas/rules/:id", async (req, res) => {
-    if (!requireAdmin(req, res)) return;
+    if (!requireAdminUser(req, res)) return;
     try {
       const [deleted] = await db.delete(pichangaRules).where(eq(pichangaRules.id, req.params.id)).returning({ id: pichangaRules.id });
       if (!deleted) return res.status(404).json({ message: "Regla no encontrada" });

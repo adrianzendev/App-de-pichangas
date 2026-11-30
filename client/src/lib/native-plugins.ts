@@ -10,29 +10,18 @@ export type AppPlugin = CapacitorAppPlugin;
 export type BrowserPlugin = CapacitorBrowserPlugin;
 export type PushPlugin = PushNotificationsPlugin;
 
-export async function loadAppPlugin(): Promise<AppPlugin | null> {
+// El especificador de cada import() va literal (no en una variable) para que Vite siga generando un chunk por plugin.
+async function safeLoad<T>(load: () => Promise<T>): Promise<T | null> {
   try {
-    return (await import("@capacitor/app")).App;
+    return await load();
   } catch {
     return null;
   }
 }
 
-export async function loadBrowserPlugin(): Promise<BrowserPlugin | null> {
-  try {
-    return (await import("@capacitor/browser")).Browser;
-  } catch {
-    return null;
-  }
-}
-
-export async function loadPushPlugin(): Promise<PushPlugin | null> {
-  try {
-    return (await import("@capacitor/push-notifications")).PushNotifications;
-  } catch {
-    return null;
-  }
-}
+export const loadAppPlugin = (): Promise<AppPlugin | null> => safeLoad(async () => (await import("@capacitor/app")).App);
+export const loadBrowserPlugin = (): Promise<BrowserPlugin | null> => safeLoad(async () => (await import("@capacitor/browser")).Browser);
+export const loadPushPlugin = (): Promise<PushPlugin | null> => safeLoad(async () => (await import("@capacitor/push-notifications")).PushNotifications);
 
 /**
  * Abre la URL de login de Google en un Custom Tab / SFSafariViewController (Google bloquea OAuth dentro de un

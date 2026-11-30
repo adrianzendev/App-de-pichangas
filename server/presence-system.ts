@@ -2,7 +2,6 @@ import { WebSocketServer, WebSocket, type RawData } from 'ws';
 import { ServerResponse, type IncomingMessage, type Server } from 'http';
 import type { Duplex } from 'stream';
 import type { RequestHandler } from 'express';
-import { storage } from './storage.js';
 
 // SISTEMA DE PRESENCIA REFORMATEADO COMPLETAMENTE
 // Diseño simple: Un usuario = Un estado (online/offline)
@@ -33,16 +32,6 @@ class PresenceManager {
         resolve((req as any).session?.impersonatorId ? null : ((req as any).session?.user?.id ?? null));
       });
     });
-  }
-
-  // Fire-and-forget con try/catch propio: una BD lenta o caida no debe
-  // generar UnhandledPromiseRejection ni afectar la conexion.
-  private async markDelivered(userId: string) {
-    try {
-      await storage.markMessagesAsDelivered(userId);
-    } catch (err) {
-      console.error('[PRESENCE] Error marking messages as delivered:', err);
-    }
   }
 
   private rejectUpgrade(socket: Duplex, status: number, reason: string) {
@@ -88,7 +77,6 @@ class PresenceManager {
 
       this.setUserOnline(currentUserId, ws);
       console.log(`[PRESENCE] User ${currentUserId.slice(0,8)} connected`);
-      this.markDelivered(currentUserId);
 
       // Handle incoming messages
       ws.on('message', (data: RawData) => {
