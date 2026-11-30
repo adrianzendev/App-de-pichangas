@@ -4,12 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, CircleDollarSign, Receipt, Search, Wallet, Gauge, Globe2, LayoutDashboard, SlidersHorizontal, ListChecks, MapPin, ScrollText, Users, type LucideIcon } from "lucide-react";
 import { ListScreen } from "@/components/ui/list-screen";
 import { PageLoader } from "@/components/ui/spinner";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminHeader, AdminMetric, AdminPanel, AdminPills, AdminSub,
   AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute,
 } from "@/components/pichangas/admin-ui";
-import { NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
+import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
+import { NightHeading } from "@/components/pichangas/night-ui";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { GoalkeeperIcon, isGoalkeeper } from "@/components/pichangas/goalkeeper-icon";
 import { NightInput } from "@/components/pichangas/night-controls";
@@ -32,7 +32,9 @@ import {
   useAdminAction, useAdminMatches, useAdminOverview, useAdminPlayers, useAdminVenues,
   type AdminMatch, type AdminMatchInput, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput,
 } from "@/lib/admin-pichangas";
-import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, priceLabel, timeLabel } from "@/lib/pichangas";
+import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, priceLabel, time12Label } from "@/lib/pichangas";
+import { getTimeAgo } from "@/lib/connection-utils";
+import { pluralizeEs } from "@/lib/pluralize";
 
 const NAV: ShellItem[] = [
   { id: "overview", label: "Resumen", icon: LayoutDashboard, path: ADMIN_ROUTES.overview },
@@ -57,22 +59,19 @@ const NAV: ShellItem[] = [
 // El admin solo tiene "Cerrar sesión": no hay perfil editable en este panel.
 const ACCOUNT_ACTIONS = [LOGOUT_ACTION];
 
-const soles = (n: number) => `S/ ${n.toLocaleString("es-PE")}`;
 const errorText = (e: unknown) => (e instanceof Error ? e.message : undefined);
 
 // ───────────── Resumen ─────────────
 
 function OverviewView() {
   const [, setLocation] = useLocation();
-  const { data, isLoading, isError, refetch } = useAdminOverview();
+  const { data, isLoading, isError, isRefetching, refetch } = useAdminOverview();
 
-  if (isError) {
-    return <NightEmpty fill icon={<ListChecks className="size-icon-empty" />} title="No pudimos cargar el resumen" action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>} />;
-  }
+  if (isError) return <LoadError fill title="No pudimos cargar el resumen" onRetry={() => refetch()} retrying={isRefetching} icon={<ListChecks className="size-icon-empty" />} />;
   if (isLoading || !data) {
     return (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-busy="true">
-        {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-28 rounded-lg bg-night-container" />)}
+        {Array.from({ length: 6 }, (_, i) => <NightSkeleton key={i} className="h-28" />)}
       </div>
     );
   }
@@ -83,7 +82,7 @@ function OverviewView() {
     { id: "occupancy", title: "Ocupación", value: `${data.occupancy}%`, icon: Gauge, subtitle: "Entradas llenas en partidos próximos" },
     { id: "waitlist", title: "Suplentes en espera", value: data.waitlistTotal, icon: ListChecks, subtitle: "Entran si alguien se baja" },
     { id: "venues", title: "Canchas activas", value: data.activeVenues, icon: MapPin, subtitle: data.pendingVenues > 0 ? `${data.pendingVenues} por revisar` : "Todas revisadas" },
-    { id: "revenue", title: "Cuotas estimadas", value: soles(data.estimatedRevenue), icon: CircleDollarSign, subtitle: "Entradas confirmadas por su cuota" },
+    { id: "revenue", title: "Cuotas estimadas", value: priceLabel(data.estimatedRevenue), icon: CircleDollarSign, subtitle: "Entradas confirmadas por su cuota" },
   ];
 
   return (
@@ -105,13 +104,13 @@ function OverviewView() {
       )}
 
       <AdminPanel className="space-y-4" aria-label="Partidos por ciudad">
-        <h2 className="text-subheading font-semibold text-night-text">Partidos por ciudad</h2>
+        <NightHeading level={2}>Partidos por ciudad</NightHeading>
         <ul className="space-y-3">
           {data.byCity.map((c) => (
             <li key={c.city} className="space-y-1">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-body font-medium text-night-text">{c.city}</p>
-                <p className="text-label text-night-muted">{c.matches} {c.matches === 1 ? "partido" : "partidos"}, {c.players} jugadores</p>
+                <p className="text-label text-night-muted">{c.matches} {pluralizeEs(c.matches, "partido")}, {c.players} {pluralizeEs(c.players, "jugador")}</p>
               </div>
               <div className="h-2 rounded-full bg-night-highest" role="presentation">
                 <div className="h-2 rounded-full bg-pitch" style={{ width: `${(c.matches / maxMatches) * 100}%` }} />
@@ -143,7 +142,7 @@ function MatchStatusBadge({ m }: { m: AdminMatch }) {
 function MatchesView() {
   const [filter, setFilter] = useState<(typeof MATCH_FILTERS)[number]["id"]>("upcoming");
   const [target, setTarget] = useState<AdminMatch | null>(null);
-  const { data = [], isLoading, isError, refetch } = useAdminMatches();
+  const { data = [], isLoading, isError, isRefetching, refetch } = useAdminMatches();
   const { data: venues = [] } = useAdminVenues();
   const cancel = useAdminAction(cancelMatchRequest);
   const create = useAdminAction(createMatchRequest);
@@ -206,14 +205,16 @@ function MatchesView() {
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <AdminPills options={MATCH_FILTERS} value={filter} onChange={setFilter} />
+        <AdminPills ariaLabel="Filtrar partidos" options={MATCH_FILTERS} value={filter} onChange={setFilter} />
         <div className="relative w-full lg:ml-auto lg:w-80">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-icon-lg -translate-y-1/2 text-night-muted" aria-hidden />
           <NightInput shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por id, título o cancha" aria-label="Buscar partidos" className="pl-11" data-testid="admin-match-search" />
         </div>
         <AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-match-new">Nuevo partido</AdminButton>
       </div>
-      <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={7} onRetry={() => refetch()}>
+      <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={7} onRetry={() => refetch()} retrying={isRefetching}
+        emptyTitle={query || filter !== "all" ? "No hay partidos con este filtro" : "Aún no hay partidos"}
+        emptyAction={query || filter !== "all" ? <AdminButton onClick={() => { setQuery(""); setFilter("all"); }}>Ver todos</AdminButton> : <AdminButton tone="pitch" onClick={() => setForm(null)}>Nuevo partido</AdminButton>}>
         <AdminTable minWidth={960}>
           <AdminThead>
             <tr><AdminTh>Partido</AdminTh><AdminTh>Cancha</AdminTh><AdminTh>Anfitrión</AdminTh><AdminTh align="center">Entradas</AdminTh><AdminTh align="right">Cuota</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
@@ -225,14 +226,14 @@ function MatchesView() {
                 <AdminTr key={m.id} data-testid={`admin-match-${m.id}`} onOpen={() => setForm(m)}>
                   <AdminTd tone="primary">
                     {m.title}
-                    <AdminSub>{dayLabel(m.startsAt)} {timeLabel(m.startsAt)}, {FORMAT_LABEL[m.format] ?? m.format}</AdminSub>
+                    <AdminSub>{dayLabel(m.startsAt)} · {time12Label(m.startsAt)} · {FORMAT_LABEL[m.format] ?? m.format}</AdminSub>
                     <AdminSub>ID {m.id.slice(0, 8)}</AdminSub>
                   </AdminTd>
                   <AdminTd tone="secondary">{m.venue.name}<AdminSub>{m.venue.district}, {m.venue.city}</AdminSub></AdminTd>
                   <AdminTd tone="secondary">{m.organizerName}</AdminTd>
                   <AdminTd align="center" tone="secondary">
                     {m.confirmedCount}/{m.maxPlayers}
-                    {m.waitlistCount > 0 && <AdminSub>+{m.waitlistCount} suplentes</AdminSub>}
+                    {m.waitlistCount > 0 && <AdminSub>+{m.waitlistCount} {pluralizeEs(m.waitlistCount, "suplente")}</AdminSub>}
                   </AdminTd>
                   <AdminTd align="right" tone="secondary">{priceLabel(m.pricePerPlayer)}</AdminTd>
                   <AdminTd><MatchStatusBadge m={m} /></AdminTd>
@@ -253,7 +254,7 @@ function MatchesView() {
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
         title="¿Cancelar este partido?"
-        description={target ? `${target.title}. Los ${target.confirmedCount} jugadores inscritos lo verán cancelado.` : undefined}
+        description={target ? `${target.title}. ${target.confirmedCount === 0 ? "No hay jugadores inscritos." : target.confirmedCount === 1 ? "El jugador inscrito lo verá cancelado." : `Los ${target.confirmedCount} jugadores inscritos lo verán cancelado.`}` : undefined}
         confirmLabel="Cancelar partido"
         cancelLabel="Volver"
         destructive
@@ -263,7 +264,7 @@ function MatchesView() {
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}
         title="¿Eliminar este partido?"
-        description={toDelete ? `${toDelete.title}. Se borra para siempre, con sus ${toDelete.confirmedCount + toDelete.waitlistCount} jugadores y el chat. Si solo quieres avisar a los inscritos, usa Cancelar.` : undefined}
+        description={toDelete ? `${toDelete.title}. Se borra para siempre, con sus ${toDelete.confirmedCount + toDelete.waitlistCount} ${pluralizeEs(toDelete.confirmedCount + toDelete.waitlistCount, "jugador", "jugadores")} y el chat. Si solo quieres avisar a los inscritos, usa Cancelar.` : undefined}
         confirmLabel="Eliminar partido"
         cancelLabel="Volver"
         destructive
@@ -276,7 +277,7 @@ function MatchesView() {
 // ───────────── Canchas ─────────────
 
 function VenuesView() {
-  const { data = [], isLoading, isError, refetch } = useAdminVenues();
+  const { data = [], isLoading, isError, isRefetching, refetch } = useAdminVenues();
   const toggle = useAdminAction(setVenueActiveRequest);
   const create = useAdminAction(createVenueRequest);
   const update = useAdminAction(updateVenueRequest);
@@ -307,7 +308,8 @@ function VenuesView() {
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex justify-end"><AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-venue-new">Nueva cancha</AdminButton></div>
-      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={7} onRetry={() => refetch()}>
+      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={7} onRetry={() => refetch()} retrying={isRefetching}
+        emptyTitle="Aún no hay canchas" emptyAction={<AdminButton tone="pitch" onClick={() => setForm(null)}>Nueva cancha</AdminButton>}>
         <AdminTable minWidth={960}>
           <AdminThead>
             <tr><AdminTh>Cancha</AdminTh><AdminTh>Ubicación</AdminTh><AdminTh>Superficie</AdminTh><AdminTh align="right">Por hora</AdminTh><AdminTh align="center">Partidos</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
@@ -338,7 +340,7 @@ function VenuesView() {
         onOpenChange={(o) => !o && setToDelete(null)}
         title="¿Eliminar esta cancha?"
         description={toDelete ? (toDelete.matchCount > 0
-          ? `${toDelete.name} tiene ${toDelete.matchCount} partido(s): no se puede eliminar. Elimina esos partidos primero o desactívala.`
+          ? `${toDelete.name} tiene ${toDelete.matchCount} ${pluralizeEs(toDelete.matchCount, "partido")}: no se puede eliminar. Elimina esos partidos primero o desactívala.`
           : `${toDelete.name}. Se borra para siempre.`) : undefined}
         confirmLabel="Eliminar cancha"
         destructive
@@ -353,17 +355,8 @@ function VenuesView() {
 
 // ───────────── Jugadores ─────────────
 
-function lastSeenLabel(iso: string | null): string {
-  if (!iso) return "Nunca";
-  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (mins < 2) return "Ahora";
-  if (mins < 60) return `Hace ${mins} min`;
-  if (mins < 60 * 24) return `Hace ${Math.round(mins / 60)} h`;
-  return `Hace ${Math.round(mins / 1440)} d`;
-}
-
 function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" | "goalkeepers" }) {
-  const { data: all = [], isLoading, isError, refetch } = useAdminPlayers();
+  const { data: all = [], isLoading, isError, isRefetching, refetch } = useAdminPlayers();
   // Anfitriones = jugadores con el perfil de host activado.
   // Guardametas = jugadores que eligieron la posicion de guardameta en su perfil.
   const data = scope === "hosts" ? all.filter((p) => p.isHost) : scope === "goalkeepers" ? all.filter((p) => isGoalkeeper(p.position)) : all;
@@ -414,7 +407,10 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" | "goa
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex justify-end"><AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-player-new">Nuevo jugador</AdminButton></div>
-      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={6} onRetry={() => refetch()}>
+      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={6} onRetry={() => refetch()} retrying={isRefetching}
+        emptyTitle={scope === "players" ? "Aún no hay jugadores" : scope === "hosts" ? "Aún no hay anfitriones" : "Aún no hay guardametas"}
+        emptyDescription={scope === "players" ? undefined : "Se agregan desde el perfil de cada jugador."}
+        emptyAction={scope === "players" ? <AdminButton tone="pitch" onClick={() => setForm(null)}>Nuevo jugador</AdminButton> : undefined}>
         <AdminTable minWidth={960}>
           <AdminThead>
             <tr><AdminTh>Jugador</AdminTh><AdminTh align="center">Inscrito en</AdminTh><AdminTh align="center">Organizó</AdminTh><AdminTh>Última vez</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
@@ -430,10 +426,10 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" | "goa
                   </AdminTd>
                   <AdminTd align="center" tone="secondary">{p.joined}</AdminTd>
                   <AdminTd align="center" tone="secondary">{p.organized}</AdminTd>
-                  <AdminTd tone="secondary">{lastSeenLabel(p.lastSeen)}</AdminTd>
+                  <AdminTd tone="secondary">{p.lastSeen ? getTimeAgo(p.lastSeen) : "Nunca"}</AdminTd>
                   <AdminTd>{suspended ? <AdminBadge tone="danger">Suspendido</AdminBadge> : <AdminBadge tone="success">Activo</AdminBadge>}</AdminTd>
                   <AdminActionsTd>
-                    <AdminButton compact onClick={() => viewAs(p)} disabled={viewing === p.id} title="Ver la app como este jugador (solo lectura)">{viewing === p.id ? "Entrando…" : "Ver como"}</AdminButton>
+                    <AdminButton compact onClick={() => viewAs(p)} isLoading={viewing === p.id} title="Ver la app como este jugador (solo lectura)">{viewing === p.id ? "Entrando…" : "Ver como"}</AdminButton>
                     <AdminButton compact onClick={() => setForm(p)}>Editar</AdminButton>
                     <AdminButton compact disabled={setHost.isPending} onClick={() => toggleHost(p)}>{p.isHost ? "Quitar anfitrión" : "Hacer anfitrión"}</AdminButton>
                     {suspended

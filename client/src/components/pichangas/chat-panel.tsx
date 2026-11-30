@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Send } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { NightIconButton, NightInput } from "@/components/pichangas/night-controls";
 import { NightBadge } from "@/components/pichangas/night-ui";
+import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { NoMessagesIcon } from "@/components/pichangas/no-matches-icon";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { toast } from "@/hooks/use-toast";
@@ -33,7 +33,7 @@ export function ChatPanel({
   path, me, header, ariaLabel, enabled = true, organizerId, fill,
   emptyTitle = "Todavía no hay mensajes", emptyHint = "Saluda y coordinen la llegada al camerino.", placeholder = "Comenta algo a la gente…",
 }: ChatPanelProps) {
-  const { data: messages, isLoading } = useChatMessages(path, enabled);
+  const { data: messages, isLoading, isError, refetch, isRefetching } = useChatMessages(path, enabled);
   const send = useSendChatMessage(path, me);
   const [draft, setDraft] = useState("");
   const streamRef = useRef<HTMLDivElement>(null);
@@ -60,12 +60,21 @@ export function ChatPanel({
     <section className={cn(surfaceClass(), "flex flex-col overflow-hidden", fill && "h-full")} aria-label={ariaLabel}>
       <header className="flex items-center justify-between gap-3 bg-night-high px-3 py-3">{header}</header>
 
-      <div ref={streamRef} className={cn("flex flex-col space-y-3 overflow-y-auto p-3", fill ? "min-h-0 flex-1" : "max-h-80 min-h-40")}>
+      <div
+        ref={streamRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Mensajes"
+        aria-busy={isLoading || undefined}
+        className={cn("flex flex-col space-y-3 overflow-y-auto p-3", fill ? "min-h-0 flex-1" : "max-h-80 min-h-40")}
+      >
         {isLoading ? (
-          <div className="space-y-3" aria-busy="true">
-            <Skeleton className="h-14 w-3/4 bg-night-high" />
-            <Skeleton className="ml-auto h-12 w-2/3 bg-night-high" />
+          <div className="space-y-3" aria-hidden>
+            <NightSkeleton className="h-14 w-3/4" />
+            <NightSkeleton className="ml-auto h-12 w-2/3" />
           </div>
+        ) : isError && !messages ? (
+          <div className="m-auto"><LoadError title="No pudimos cargar los mensajes" onRetry={() => void refetch()} retrying={isRefetching} /></div>
         ) : !messages || messages.length === 0 ? (
           <div className="m-auto flex flex-col items-center gap-1 py-8 text-center">
             <NoMessagesIcon />
@@ -83,11 +92,11 @@ export function ChatPanel({
                     <span className="text-caption font-bold text-pitch">Tú</span>
                   </div>
                   <p className={cn(
-                    "whitespace-pre-wrap break-words rounded-lg rounded-tr-xs bg-pitch px-3 py-2 text-body text-pitch-on",
-                    message.pending && "opacity-70",
+                    "whitespace-pre-wrap break-words rounded-lg rounded-tr-xs bg-bubble-own px-4 py-3 text-body text-night-text",
                   )}>
                     {message.body}
                   </p>
+                  {message.pending && <span className="mt-1 text-caption text-night-muted">Enviando…</span>}
                 </div>
               </div>
             ) : (
@@ -101,7 +110,7 @@ export function ChatPanel({
                     )}
                     <span className="text-caption text-night-muted">{time12Label(message.createdAt)}</span>
                   </div>
-                  <p className="whitespace-pre-wrap break-words rounded-lg rounded-tl-xs bg-night-high px-3 py-2 text-body text-night-text">
+                  <p className="whitespace-pre-wrap break-words rounded-lg rounded-tl-xs border border-night-border bg-bubble-other px-4 py-3 text-body text-night-text">
                     {message.body}
                   </p>
                 </div>
@@ -113,7 +122,7 @@ export function ChatPanel({
 
       <form onSubmit={submit} className="flex items-center gap-2 border-t border-night-high p-3">
         <NightInput shape="pill" type="text" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} placeholder={placeholder} aria-label="Escribir mensaje" className="min-w-0 flex-1" />
-        <NightIconButton type="submit" tone="pitch" aria-label="Enviar mensaje" disabled={!draft.trim() || send.isPending}>
+        <NightIconButton type="submit" size="lg" tone="pitch" aria-label="Enviar mensaje" disabled={!draft.trim() || send.isPending}>
           <Send className="size-icon-lg" aria-hidden />
         </NightIconButton>
       </form>

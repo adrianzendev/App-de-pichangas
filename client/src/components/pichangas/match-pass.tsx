@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode, useId } from "react";
+import { useEffect, useState } from "react";
 import { MatchWhen } from "@/components/pichangas/match-bits";
 import { MatchInfo } from "@/components/pichangas/match-info";
 import { useLocation } from "wouter";
 import QRCode from "qrcode";
 import {
-  CalendarDays, CalendarPlus, Download, CheckCircle2, Clock, Info, MapPin, MessageSquare, Search, Send, Share2,
-  ShieldCheck, Ticket, Users, XCircle,
+  CalendarDays, CalendarPlus, Download, CheckCircle2, Clock, Info, MapPin, Share2,
+  ShieldCheck, Ticket, XCircle,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
-import { UserAvatar } from "@/components/ui/user-avatar";
-import { NightIconButton, NightInput, NightTile } from "@/components/pichangas/night-controls";
-import { NightBadge, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
+import { NightTile } from "@/components/pichangas/night-controls";
+import { NightBadge, NightEmpty, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
+import { ticketStatus } from "@/components/pichangas/ticket-row";
 import { RuleList } from "@/components/pichangas/rule-list";
-import { DirectionsButton } from "@/components/pichangas/directions-button";
-import { TicketBox } from "@/components/pichangas/ticket-box";
 import { GuestNamesEditor } from "@/components/pichangas/guest-names-editor";
 import { GuestNamesDialog } from "@/components/pichangas/guest-names-dialog";
 import { guestNamesComplete } from "@/lib/guest-names";
@@ -26,8 +24,7 @@ import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import {
   dayLabel, googleCalendarUrl, inviteMessage,
-  passNumber, spotsLeft, time12Label, timeRange12, useMatch, useMatchMessages, useSendMatchMessage,
-  type MatchMessage,
+  passNumber, timeRange12, useMatch,
 } from "@/lib/pichangas";
 
 interface MatchPassUser {
@@ -63,22 +60,34 @@ function useCountdown(iso: string) {
 }
 
 /** QR real (scannable) generado en el navegador a partir del contenido del pase, dentro de un marco de balon. */
-function PassQr({ value }: { value: string }) {
+function PassQr({ value, onDownload }: { value: string; onDownload?: () => void }) {
   const [src, setSrc] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
+    setFailed(false);
     // 312px para que se vea nitido en pantallas 2x; negro sobre blanco es lo que mejor leen los lectores.
     QRCode.toDataURL(value, { width: 312, margin: 1, errorCorrectionLevel: "M" })
       .then((dataUrl) => { if (alive) setSrc(dataUrl); })
-      .catch(() => { if (alive) setSrc(null); });
+      .catch(() => { if (alive) { setSrc(null); setFailed(true); } });
     return () => { alive = false; };
-  }, [value]);
+  }, [value, attempt]);
 
+  if (failed) {
+    return (
+      <div role="alert" className="flex min-h-56 w-56 flex-col items-center justify-center gap-3 rounded-lg border border-night-border bg-night-lowest p-3 text-center">
+        <p className="text-label font-bold text-night-text">No pudimos generar el código QR</p>
+        <PitchButton variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Reintentar</PitchButton>
+        {onDownload && <PitchButton variant="secondary" onClick={onDownload}>Descargar entrada</PitchButton>}
+      </div>
+    );
+  }
   return (
     <div className="flex size-56 items-center justify-center rounded-lg border border-night-border bg-white p-3">
       {src
         ? <img src={src} alt="Código QR de tu entrada" width={200} height={200} className="h-full w-full" />
-        : <Ticket className="size-icon-xl text-night-muted" aria-hidden />}
+        : <span className="sr-only" role="status">Generando tu código QR…</span>}
     </div>
   );
 }
@@ -86,7 +95,7 @@ function PassQr({ value }: { value: string }) {
 // Pantalla que se abre al anotarse: el pase digital (QR para el portero) y el chat del equipo para coordinar la llegada.
 export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   const [, setLocation] = useLocation();
-  const { data: match, isLoading, isError, refetch } = useMatch(matchId);
+  const { data: match, isLoading, isError, refetch, isRefetching } = useMatch(matchId);
   const minePlayer = match?.players.find((p) => p.userId === me.id);
   const isMember = Boolean(minePlayer) || match?.organizerId === me.id;
   // Compra adicional: los entradas extra aun sin pagar no cuentan en la entrada ni en los nombres hasta que se paguen.
@@ -107,27 +116,23 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
 
   if (isLoading) {
     return (
-      <div className="mx-auto w-full max-w-content space-y-4 p-4 lg:p-0" aria-busy="true">
-        <Skeleton className="h-40 w-full bg-night-container" />
-        <Skeleton className="h-96 w-full bg-night-container" />
+      <div className={cn(PAGE_NARROW, "space-y-4 px-page-h py-4 lg:px-0")} aria-busy="true" aria-live="polite">
+        <span className="sr-only">Cargando tu entrada…</span>
+        <NightSkeleton className="h-40 w-full" />
+        <NightSkeleton className="h-96 w-full" />
       </div>
     );
   }
   if (isError || !match) {
     return (
-      <div className="mx-auto w-full max-w-content p-4">
-        <NightEmpty
-          icon={<Search className="size-icon-empty" />}
-          title="No pudimos cargar tu entrada"
-          description="Revisa tu conexión e inténtalo de nuevo."
-          action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>}
-        />
+      <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}>
+        <LoadError title="No pudimos cargar tu entrada" onRetry={() => void refetch()} retrying={isRefetching} />
       </div>
     );
   }
   if (!isMember) {
     return (
-      <div className="mx-auto w-full max-w-content p-4">
+      <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}>
         <NightEmpty
           icon={<Ticket className="size-icon-empty" />}
           title="No estás inscrito en este partido"
@@ -141,7 +146,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   // Comprobante enviado: el pase se abre cuando el administrador lo aprueba.
   if (minePlayer?.status === "confirmed" && !minePlayer.paid && minePlayer.receiptStatus === "pending" && match.organizerId !== me.id) {
     return (
-      <div className="mx-auto w-full max-w-content p-4">
+      <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}>
         <NightEmpty
           icon={<Clock className="size-icon-empty" />}
           title="Estamos verificando tu pago"
@@ -155,7 +160,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   // Primero se paga, luego esta el ticket: confirmado pero sin pago no ve el pase (el organizador no paga su propio partido).
   if (minePlayer?.status === "confirmed" && !minePlayer.paid && match.organizerId !== me.id) {
     return (
-      <div className="mx-auto w-full max-w-content p-4">
+      <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}>
         <NightEmpty
           icon={<Ticket className="size-icon-empty" />}
           title="Paga tu entrada para verla"
@@ -171,10 +176,8 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   const isOrganizer = match.organizerId === me.id;
   const cancelled = match.status === "cancelled";
   const finished = match.status === "finished";
-  const left = spotsLeft(match);
   const number = passNumber(match.id, me.id);
   const confirmedPlayers = match.players.filter((p) => p.status === "confirmed");
-  const waitlistCount = match.players.filter((p) => p.status === "waitlist").length;
   const passValue = `PICHANGA|pase:${number}|partido:${match.id}|jugador:${me.id}|${match.title}`;
 
   const status = cancelled
@@ -222,43 +225,39 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
 
   const people = 1 + paidGuests;
   const guestsPending = !!minePlayer && paidGuests > 0 && !guestNamesComplete(minePlayer.guestNames, paidGuests);
-  const stateChip = cancelled
-    ? <NightBadge tone="muted">Cancelado</NightBadge>
-    : finished
-      ? <NightBadge tone="muted">Finalizado</NightBadge>
-      : waitlist
-        ? <NightBadge tone="accent">Suplente</NightBadge>
-        : isOrganizer
-          ? <NightBadge tone="pitch" className="whitespace-nowrap">Eres el anfitrión de este partido</NightBadge>
-          : <NightBadge tone="pitch" className="whitespace-nowrap">Entrada confirmada</NightBadge>;
+  // Etiqueta de estado: el mismo mapa que la fila de Mis entradas (ticketStatus). El anfitrion se identifica como tal mientras el partido sigue vigente.
+  const st = ticketStatus(match, minePlayer);
+  const stateChip = isOrganizer && st.label === "Inscrito"
+    ? <NightBadge tone="pitch">Anfitrión</NightBadge>
+    : <NightBadge tone={st.tone}>{st.label}</NightBadge>;
 
   // Nombres de los acompañantes: si faltan, van ARRIBA de todo (es lo unico que la persona tiene que hacer); si no, al final.
   const guestsBlock = !!minePlayer && paidGuests > 0 && (
     <section className="space-y-2" aria-label="Acompañantes">
-      {guestsPending && <p className="text-label font-bold text-crimson">Falta escribir el nombre de tus acompañantes.</p>}
+      {guestsPending && <p className="text-label font-bold text-error-fg" role="alert">Falta escribir el nombre de tus acompañantes.</p>}
       <GuestNamesEditor count={paidGuests} saved={minePlayer.guestNames} saving={saveNames.isPending} onSave={(names) => saveNames.mutate(names)} />
     </section>
   );
 
   return (
-    <div className="mx-auto w-full max-w-content space-y-section-gap p-4 lg:p-0">
+    <div className={cn(PAGE_NARROW, "space-y-section-gap px-page-h py-4 lg:px-0")}>
       <div className="space-y-section-gap">
         {/* La entrada: un solo ticket (cuenta regresiva, partido, QR y quien entra), con la linea perforada entre el partido y el codigo. */}
         <section className="overflow-hidden rounded-lg bg-night-low" aria-label="Tu entrada">
           {!cancelled && !finished && (
             <div className="flex items-baseline justify-center gap-3 bg-brand px-4 py-3 text-brand-on" role="timer" aria-label={countdown.started ? "El partido ya empezó" : `Empieza en ${countdown.label}`}>
               {countdown.started
-                ? <span className="text-heading font-extrabold">Ya empezó</span>
+                ? <span className="text-heading font-bold">Ya empezó</span>
                 : <>
                     <span className="text-label font-bold uppercase">Empieza en</span>
-                    <span className="whitespace-nowrap text-heading font-extrabold tabular-nums">{countdown.label}</span>
+                    <span className="whitespace-nowrap text-heading font-bold tabular-nums">{countdown.label}</span>
                   </>}
             </div>
           )}
 
           <div className="space-y-2 px-5 pb-5 pt-4">
             <div>{stateChip}</div>
-            <h1 className="text-heading font-extrabold uppercase text-night-text">{match.title}</h1>
+            <h2 className="text-heading font-bold text-night-text">{match.title}</h2>
             <p className="flex items-center gap-1 text-label text-night-muted">
               <MapPin className="size-icon-sm shrink-0" aria-hidden />
               <span className="truncate">{match.venue.name} · {match.venue.district}</span>
@@ -286,7 +285,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
               </div>
             ) : (
               <>
-                <PassQr value={passValue} />
+                <PassQr value={passValue} onDownload={download} />
                 <div className="space-y-1">
                   <p className="text-subheading font-bold text-night-text">{me.name}</p>
                   <p className="text-label text-night-muted">

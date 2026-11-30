@@ -1,17 +1,15 @@
-import type { HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TdHTMLAttributes, TextareaHTMLAttributes, ThHTMLAttributes } from "react";
+import { Children, cloneElement, isValidElement, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type TdHTMLAttributes, type TextareaHTMLAttributes, type ThHTMLAttributes } from "react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import type { LucideIcon } from "lucide-react";
 import { ListChecks } from "lucide-react";
 import { useLocation } from "wouter";
-import { NightBackLink, NightInput } from "@/components/pichangas/night-controls";
+import { NightBackLink, NightField, NightInput, NightTextarea, RING } from "@/components/pichangas/night-controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-  AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { NightChip, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
+import { Spinner } from "@/components/ui/spinner";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { NightBadge, NightChip, NightEmpty, NightHeading, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 
 // Piezas del panel de administracion en el tema "Pichanga Black": mismas superficies night-* y verde pitch del jugador.
 
@@ -20,7 +18,7 @@ import { NightChip, NightEmpty, PitchButton } from "@/components/pichangas/night
 export function AdminHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <header className="space-y-1">
-      <h1 className="text-heading font-bold text-night-text">{title}</h1>
+      <NightHeading>{title}</NightHeading>
       <p className="text-body text-night-muted">{subtitle}</p>
     </header>
   );
@@ -46,26 +44,41 @@ export function AdminMetric({ title, value, icon: Icon, subtitle, testId }: { ti
 // ───────────── Botones ─────────────
 
 type BtnTone = "pitch" | "soft" | "ghost" | "danger";
+/** Tono del admin -> variante de PitchButton (la misma receta que el jugador). `ghost` no existe alli: es una fila sin fondo. */
+const BTN_VARIANT = { pitch: "primary", soft: "secondary", danger: "danger" } as const;
+/** Version compacta (32px, tablas): mismos colores que las variantes de PitchButton. */
 const BTN_TONE: Record<BtnTone, string> = {
-  pitch: "bg-brand text-brand-on hover:bg-brand-strong",
-  soft: "bg-night-high text-night-text hover:bg-night-highest",
+  pitch: "bg-brand text-brand-on hover:bg-brand-strong disabled:hover:bg-brand",
+  soft: "bg-night-high text-night-text hover:bg-night-highest disabled:hover:bg-night-high",
   /** Sin fondo: filas expandibles de una lista. */
-  ghost: "text-night-text hover:bg-pitch/5",
-  danger: "bg-night-high text-crimson hover:bg-crimson-container",
+  ghost: "text-night-text hover:bg-pitch/5 disabled:hover:bg-transparent",
+  danger: "border border-error bg-transparent text-error-fg hover:bg-error-bg disabled:hover:bg-transparent",
 };
 
-export function AdminButton({ tone = "soft", compact, className, ...props }: { tone?: BtnTone; compact?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+type AdminButtonProps = { tone?: BtnTone; compact?: boolean; isLoading?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>;
+
+/** Boton del panel. Tamano normal = `PitchButton` (48px); `compact` (32px, con zona tactil de 40px) y `ghost` se dibujan aqui con los mismos colores. */
+export function AdminButton({ tone = "soft", compact, isLoading, className, children, disabled, ...props }: AdminButtonProps) {
+  if (!compact && tone !== "ghost") {
+    return <PitchButton variant={BTN_VARIANT[tone]} isLoading={isLoading} disabled={disabled} className={cn("shrink-0 whitespace-nowrap", className)} {...props}>{children}</PitchButton>;
+  }
   return (
     <button
       type="button"
+      disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-icon-md",
-        compact ? "h-8 px-3 text-caption" : "h-11 px-5 text-label",
+        "relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-icon-md",
+        compact ? "h-8 px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0" : "h-12 px-5 text-label",
+        RING,
         BTN_TONE[tone],
         className,
       )}
       {...props}
-    />
+    >
+      {isLoading && <Spinner size="sm" />}
+      {children}
+    </button>
   );
 }
 
@@ -79,17 +92,19 @@ const BADGE_TONE: Record<BadgeTone, string> = {
   danger: "bg-crimson/15 text-crimson",
 };
 
+/** Estado de una fila: la misma pastilla `NightBadge` del jugador con los tonos del panel. */
 export function AdminBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
-  return <span className={cn("inline-flex items-center rounded-full px-3 py-0.5 text-caption font-bold", BADGE_TONE[tone])}>{children}</span>;
+  return <NightBadge size="sm" className={cn("inline-flex items-center px-3", BADGE_TONE[tone])}>{children}</NightBadge>;
 }
 
 // ───────────── Filtros ─────────────
 
-export function AdminPills<T extends string>({ options, value, onChange }: { options: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void }) {
+export function AdminPills<T extends string>({ options, value, onChange, ariaLabel }: { options: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void; ariaLabel?: string }) {
   return (
-    <div role="group" className="flex items-center gap-2 overflow-x-auto scrollbar-none">
+    // p-1 -m-1: el anillo de foco de los chips (con separacion) no se recorta por el overflow.
+    <div role="group" aria-label={ariaLabel} className="-m-1 flex items-center gap-2 overflow-x-auto p-1 scrollbar-none">
       {options.map((o) => (
-        <NightChip key={o.id} active={value === o.id} onClick={() => onChange(o.id)}>{o.label}</NightChip>
+        <NightChip key={o.id} pin={false} active={value === o.id} onClick={() => onChange(o.id)}>{o.label}</NightChip>
       ))}
     </div>
   );
@@ -110,9 +125,28 @@ export function AdminThead({ className, ...props }: HTMLAttributes<HTMLTableSect
   return <thead className={cn("sticky top-0 z-sticky bg-night-high", className)} {...props} />;
 }
 
-/** Fila de tabla. Con `onOpen` toda la fila abre el detalle/edicion (los botones de la fila usan AdminActionsTd, que no propaga el clic). */
-export function AdminTr({ className, onOpen, ...props }: HTMLAttributes<HTMLTableRowElement> & { onOpen?: () => void }) {
-  return <tr className={cn("transition-colors duration-fast hover:bg-night-high", onOpen && "cursor-pointer", className)} onClick={onOpen} {...props} />;
+/**
+ * Fila de tabla. Con `onOpen` toda la fila abre el detalle/edicion: se alcanza con Tab y se abre con Enter o Espacio
+ * (los botones de la fila usan AdminActionsTd, que no propaga el clic ni el teclado).
+ */
+export function AdminTr({ className, onOpen, onKeyDown, ...props }: HTMLAttributes<HTMLTableRowElement> & { onOpen?: () => void }) {
+  const key = (e: KeyboardEvent<HTMLTableRowElement>) => {
+    onKeyDown?.(e);
+    // Solo cuando la tecla se pulso sobre la fila misma (no sobre un boton o campo de dentro).
+    if (onOpen && e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      onOpen();
+    }
+  };
+  return (
+    <tr
+      className={cn("transition-colors duration-fast hover:bg-night-high", onOpen && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pitch", className)}
+      tabIndex={onOpen ? 0 : undefined}
+      onClick={onOpen}
+      onKeyDown={key}
+      {...props}
+    />
+  );
 }
 
 type Align = "left" | "center" | "right";
@@ -143,7 +177,7 @@ export function AdminSub({ children }: { children: ReactNode }) {
 
 export function AdminActionsTd({ children }: { children: ReactNode }) {
   return (
-    <td className="whitespace-nowrap px-4 py-3" onClick={(e) => e.stopPropagation()}>
+    <td className="whitespace-nowrap px-4 py-3" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-end gap-2">{children}</div>
     </td>
   );
@@ -153,38 +187,61 @@ export function AdminSkeletonRows({ columns, rows = 5 }: { columns: number; rows
   return (
     <>
       {Array.from({ length: rows }, (_, i) => (
-        <tr key={i}><td colSpan={columns} className="px-4 py-3"><Skeleton className="h-4 w-full bg-night-high" /></td></tr>
+        <tr key={i}><td colSpan={columns} className="px-4 py-3"><NightSkeleton className="h-4 w-full" /></td></tr>
       ))}
     </>
   );
 }
 
-/** Tabla con sus estados: error, vacio y cargando. */
-export function AdminTableState({ isLoading, isError, empty, columns, onRetry, children }: {
-  isLoading: boolean; isError: boolean; empty: boolean; columns: number; onRetry: () => void; children: ReactNode;
+/** Tabla con sus estados: error, vacio (con su accion) y cargando. */
+export function AdminTableState({ isLoading, isError, empty, columns, onRetry, retrying, emptyTitle = "No hay registros todavía", emptyDescription, emptyAction, children }: {
+  isLoading: boolean; isError: boolean; empty: boolean; columns: number; onRetry: () => void; retrying?: boolean;
+  /** Vacio: titulo, ayuda y el boton que lo resuelve ("Nueva cuenta"). */
+  emptyTitle?: string; emptyDescription?: string; emptyAction?: ReactNode; children: ReactNode;
 }) {
-  if (isError) {
-    return <NightEmpty icon={<ListChecks className="size-icon-empty" />} title="No pudimos cargar los datos" fill description="Revisa tu conexión e inténtalo de nuevo." action={<PitchButton onClick={onRetry}>Reintentar</PitchButton>} />;
-  }
-  if (!isLoading && empty) return <NightEmpty fill icon={<ListChecks className="size-icon-empty" />} title="No hay registros todavía" />;
+  if (isError) return <LoadError fill onRetry={onRetry} retrying={retrying} icon={<ListChecks className="size-icon-empty" />} />;
+  if (!isLoading && empty) return <NightEmpty fill icon={<ListChecks className="size-icon-empty" />} title={emptyTitle} description={emptyDescription} action={emptyAction} />;
   return (
     <AdminTableCard>
-      {isLoading ? <AdminTable minWidth={720}><tbody><AdminSkeletonRows columns={columns} /></tbody></AdminTable> : children}
+      {isLoading ? <AdminTable minWidth={720} aria-busy="true"><tbody><AdminSkeletonRows columns={columns} /></tbody></AdminTable> : children}
     </AdminTableCard>
   );
 }
 
 // ───────────── Campos de formulario ─────────────
 
-const CONTROL = "w-full rounded-control border border-night-border bg-night-lowest px-3 text-base text-night-text placeholder:text-placeholder focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-crimson";
+type ControlProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: true; "aria-required"?: true };
 
-export function AdminField({ label, htmlFor, error, hint, children }: { label: string; htmlFor: string; error?: string | false; hint?: string; children: ReactNode }) {
+/**
+ * Campo con etiqueta, ayuda y error: misma receta que `NightField` (una sola en toda la app). Dos formas:
+ * - hijo en funcion `{(c) => <AdminInput {...c} />}`: `NightField` pone el id y los atributos de accesibilidad.
+ * - hijo directo + `htmlFor` (el control lleva ese `id`): se le agregan `aria-invalid`, `aria-describedby` y `aria-required` solos.
+ */
+export function AdminField({ label, htmlFor, optional, required, error, hint, children }: {
+  label: string; htmlFor?: string; optional?: boolean; required?: boolean; error?: string | false | null; hint?: ReactNode;
+  children: ReactNode | ((control: ControlProps) => ReactNode);
+}) {
+  if (typeof children === "function") {
+    return <NightField label={label} optional={optional} required={required} hint={hint} error={error}>{(c) => children(c)}</NightField>;
+  }
+  const noteId = `${htmlFor}-note`;
+  const message = error || hint;
+  const control = Children.count(children) === 1 && isValidElement(children)
+    ? cloneElement(children as ReactElement<ControlProps>, {
+        "aria-describedby": message ? noteId : undefined,
+        ...(error ? { "aria-invalid": true as const } : {}),
+        ...(required ? { "aria-required": true as const } : {}),
+      })
+    : children;
   return (
-    <div className="space-y-1">
-      <label htmlFor={htmlFor} className="text-caption font-bold uppercase text-night-muted">{label}</label>
-      {children}
-      {hint && <p className="text-caption text-night-muted">{hint}</p>}
-      {error && <p className="text-caption font-bold text-crimson">{error}</p>}
+    <div className="space-y-2">
+      <label htmlFor={htmlFor} className="text-label font-bold text-night-muted">
+        {label}
+        {required && <span aria-hidden className="text-error-fg"> *</span>}
+        {optional && <span className="font-normal text-gray-700"> (opcional)</span>}
+      </label>
+      {control}
+      {message && <p id={noteId} role={error ? "alert" : undefined} className={cn("text-caption", error ? "font-bold text-error-fg" : "text-night-muted")}>{message}</p>}
     </div>
   );
 }
@@ -194,11 +251,11 @@ export function AdminInput({ className, ...props }: InputHTMLAttributes<HTMLInpu
 }
 
 export function AdminTextarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(CONTROL, "py-3", className)} {...props} />;
+  return <NightTextarea className={className} {...props} />;
 }
 
 /** Desplegable del panel y del host: el Select de shadcn (no el <select> nativo). Conserva la API de un <select>: `onChange(e)` con `e.target.value`. */
-export function AdminSelect({ options, placeholder, value, onChange, id, disabled, className }: {
+export function AdminSelect({ options, placeholder, value, onChange, id, disabled, className, ...aria }: {
   options: { value: string; label: string }[];
   placeholder?: string;
   value?: string;
@@ -206,10 +263,13 @@ export function AdminSelect({ options, placeholder, value, onChange, id, disable
   id?: string;
   disabled?: boolean;
   className?: string;
+  "aria-invalid"?: boolean | "true" | "false";
+  "aria-describedby"?: string;
+  "aria-required"?: boolean | "true" | "false";
 }) {
   return (
     <Select value={value || undefined} onValueChange={(v) => onChange?.({ target: { value: v } })} disabled={disabled}>
-      <SelectTrigger id={id} className={cn("h-field w-full rounded-control border-night-border bg-night-lowest px-4 text-base text-night-text", className)}>
+      <SelectTrigger id={id} {...aria} className={cn("h-field w-full rounded-control border-night-border bg-night-lowest px-4 text-base text-night-text aria-[invalid=true]:border-error", className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
@@ -221,29 +281,34 @@ export function AdminSelect({ options, placeholder, value, onChange, id, disable
 
 // ───────────── Dialogos ─────────────
 
-const DIALOG = "border-night-highest bg-night text-night-text";
-
 /**
  * Formulario de alta/edicion como PAGINA (no modal): vuelta atras, titulo, campos y botones. Las vistas la muestran en lugar de la lista
  * y su estado vive en la URL (/panel/<seccion>/new o /panel/<seccion>/<id8>), asi el boton Atras y los enlaces funcionan.
+ * Es un <form> real: Enter envia. `saving` pone el spinner en el boton de guardar y lo bloquea.
  */
-export function AdminFormDialog({ open, title, testId, children, onCancel, onSubmit, submitLabel, submitDisabled }: {
+export function AdminFormDialog({ open, title, testId, children, onCancel, onSubmit, submitLabel, submitDisabled, saving }: {
   open: boolean; onOpenChange?: (o: boolean) => void; title: string; testId?: string; children: ReactNode;
-  onCancel: () => void; onSubmit: () => void; submitLabel: string; submitDisabled?: boolean;
+  onCancel: () => void; onSubmit: () => void; submitLabel: string; submitDisabled?: boolean; saving?: boolean;
 }) {
   if (!open) return null;
   return (
-    <section data-testid={testId} aria-labelledby="admin-form-title" className="w-full max-w-2xl space-y-field-gap">
+    <form
+      data-testid={testId}
+      aria-labelledby="admin-form-title"
+      noValidate
+      onSubmit={(e) => { e.preventDefault(); onSubmit(); }}
+      className={cn(PAGE_NARROW, "mx-0 space-y-field-gap")}
+    >
       <div className="space-y-2">
         <NightBackLink label="Volver a la lista" onClick={onCancel} />
-        <h2 id="admin-form-title" className="text-heading font-bold text-night-text">{title}</h2>
+        <NightHeading level={2}><span id="admin-form-title">{title}</span></NightHeading>
       </div>
       {children}
       <div className="flex gap-2 pt-2">
         <AdminButton className="flex-1" onClick={onCancel}>Cancelar</AdminButton>
-        <AdminButton tone="pitch" className="flex-1" disabled={submitDisabled} onClick={onSubmit}>{submitLabel}</AdminButton>
+        <AdminButton type="submit" tone="pitch" className="flex-1" disabled={submitDisabled} isLoading={saving}>{submitLabel}</AdminButton>
       </div>
-    </section>
+    </form>
   );
 }
 
@@ -261,28 +326,12 @@ export function useFormRoute<T extends { id: string }>(items: readonly T[]): [T 
   return [form, setForm];
 }
 
-export function AdminConfirm({ open, onOpenChange, title, description, confirmLabel, cancelLabel = "Volver", destructive, onConfirm }: {
+/** Confirmacion del panel: el `ConfirmDialog` estandar de la app (sin colores propios). "Cancelar" por defecto; "Volver" solo donde "Cancelar" confunde (cancelar un partido). */
+export function AdminConfirm({ open, onOpenChange, title, description, confirmLabel, cancelLabel = "Cancelar", destructive, onConfirm }: {
   open: boolean; onOpenChange: (o: boolean) => void; title: string; description?: string; confirmLabel: string; cancelLabel?: string; destructive?: boolean; onConfirm: () => void;
 }) {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className={cn("mx-4", DIALOG)}>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="text-night-text">{title}</AlertDialogTitle>
-          {description && <AlertDialogDescription className="text-night-muted">{description}</AlertDialogDescription>}
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="rounded-full border-0 bg-night-high font-bold text-night-text hover:bg-night-highest hover:text-night-text">{cancelLabel}</AlertDialogCancel>
-          <AdminButton
-            tone={destructive ? "danger" : "pitch"}
-            className={destructive ? "bg-crimson text-crimson-on hover:bg-crimson/80" : undefined}
-            onClick={() => { onConfirm(); onOpenChange(false); }}
-          >
-            {confirmLabel}
-          </AdminButton>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog open={open} onOpenChange={onOpenChange} title={title} description={description} confirmLabel={confirmLabel} cancelLabel={cancelLabel} destructive={destructive} onConfirm={onConfirm} />
   );
 }
 

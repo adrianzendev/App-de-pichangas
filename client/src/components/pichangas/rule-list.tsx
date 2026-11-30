@@ -13,7 +13,7 @@ export function RuleList({ startsAt }: { startsAt: string }) {
         const Icon = RULE_ICON_MAP[rule.icon] ?? ShieldCheck;
         return (
           <li key={rule.id} className="flex gap-3">
-            <Icon className="mt-1 size-5 shrink-0 text-pitch" aria-hidden />
+            <Icon className="mt-1 size-icon-md shrink-0 text-pitch" aria-hidden />
             <div className="min-w-0">
               <p className="text-body font-bold text-night-text">{rule.title}</p>
               <p className="text-label text-night-muted">{ruleText(rule, startsAt)}</p>

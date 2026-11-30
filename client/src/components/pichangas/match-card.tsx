@@ -2,31 +2,29 @@ import { MapPin } from "lucide-react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
 import { NightBadge } from "@/components/pichangas/night-ui";
+import { RING } from "@/components/pichangas/night-controls";
+import { NightSkeleton } from "@/components/pichangas/night-states";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
 import { isRecent, useSeenMatches } from "@/lib/seen-matches";
 import { hasEnded, hasStarted } from "@/lib/pichangas";
 import { MatchPrice, MatchWhen, SeatCount } from "@/components/pichangas/match-bits";
-import { Skeleton } from "@/components/ui/skeleton";
 import { coverPhotos, spotsLeft, type MatchSummary } from "@/lib/pichangas";
 
 interface MatchCardProps {
   match: MatchSummary;
-  /** true = ya pague mi cupo (solo entonces "Inscrito" y hay pase); cualquier otro valor = "Unirme". */
+  /** true = ya pague mi cupo (solo entonces "Inscrito"); cualquier otro valor = sin insignia. */
   paid?: boolean;
-  selected?: boolean;
+  /** Abre el detalle de la pichanga (clic en la tarjeta, o Enter/Espacio sobre el boton que la cubre). */
   onOpen: (id: string) => void;
-  /** Abre siempre el detalle (con cupo pagado `onOpen` lleva al pase). Se usa en el boton "Ver detalle" del modo lista. */
-  onDetail?: (id: string) => void;
   /** Modo lista (escritorio, desde lg): foto a la izquierda y los datos a la derecha, una tarjeta por fila. En movil sigue apilada. */
   row?: boolean;
 }
 
 // Tarjeta del feed, version Bento minimalista: foto de portada como celda, titulo y cancha, tres celdas de datos
 // (cuando, cupos, cuota) y abajo quien organiza con la accion. Los datos que la app aun no guarda no se inventan.
-export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: MatchCardProps) {
+export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
   const left = spotsLeft(match);
   const seen = useSeenMatches();
-  // En juego: ya empezo, no se puede uno inscribir (solo ver el pase quien ya esta dentro).
   // "En juego" solo entre la hora de inicio y la de fin; despues del fin el partido esta "Finalizado".
   const ended = hasEnded(match);
   const cancelled = match.status === "cancelled";
@@ -36,69 +34,78 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
   const lowThreshold = Math.min(5, Math.max(2, Math.ceil(match.maxPlayers * 0.25)));
   const lowLeft = !paid && !ended && !live && !cancelled && left > 0 && left <= lowThreshold;
   const isNew = !seen.has(match.id) && isRecent(match.createdAt) && !match.playerStatus;
-  // Solo dos botones: "Inscrito" si ya pague, "Unirme" en cualquier otro caso (no anotado o anotado sin pagar).
+  // "Inscrito" solo si ya pague; cualquier otro caso (no anotado, o anotado sin pagar) no lleva insignia.
   paid = paid === true;
 
   return (
+    // El clic con mouse lo recibe el <article>; el teclado y los lectores de pantalla usan el boton que cubre la tarjeta (su clic sube hasta aqui).
     <article
-      onClick={() => (onDetail ?? onOpen)(match.id)}
+      onClick={() => onOpen(match.id)}
       className={cn(
-        surfaceClass(), "flex min-w-0 cursor-pointer flex-col overflow-hidden transition-colors duration-fast hover:bg-night-high",
+        surfaceClass(), "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden transition-colors duration-fast hover:bg-gray-50",
         row && "lg:flex-row",
-        selected && "ring-1 ring-night-outline",
       )}
       data-testid={`match-card-${match.id}`}
     >
       {/* Foto de portada a sangre completa: llega a los bordes de la tarjeta (sin margen). */}
       <div className={cn("relative h-32 bg-night-high", row && "lg:h-auto lg:min-h-44 lg:w-56 lg:shrink-0")}>
         <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className={cn("h-full w-full", row && "lg:absolute lg:inset-0")} />
-        {/* Movil: "Inscrito" va sobre la foto, arriba a la derecha; en escritorio queda junto a la fecha. */}
-        {paid && <NightBadge tone="brand" size="sm" className="pointer-events-none absolute right-3 top-3 lg:hidden">Inscrito</NightBadge>}
+        {paid && <NightBadge tone="brand" size="sm" className="pointer-events-none absolute right-3 top-3">Inscrito</NightBadge>}
         {lowLeft && (
-          <NightBadge tone="crimson" size="sm" className="pointer-events-none absolute left-3 top-3 font-extrabold" data-testid="badge-low">{left === 1 ? "Última entrada" : `Quedan ${left} entradas`}</NightBadge>
+          <NightBadge tone="crimson" size="sm" className="pointer-events-none absolute left-3 top-3" data-testid="badge-low">{left === 1 ? "Última entrada" : `Quedan ${left} entradas`}</NightBadge>
         )}
         {isNew && (
-          <NightBadge tone="brand" size="sm" className="pointer-events-none absolute bottom-3 left-3 font-extrabold uppercase" data-testid="badge-new">Nuevo</NightBadge>
+          <NightBadge tone="brand" size="sm" className="pointer-events-none absolute bottom-3 left-3 uppercase" data-testid="badge-new">Nuevo</NightBadge>
         )}
       </div>
 
-      <div className={cn("flex flex-col gap-3 p-3", row && "lg:min-w-0 lg:flex-1 lg:p-4")}>
-      <div className="flex items-start justify-between gap-3">
-      <header className="min-w-0 flex-1 px-1">
-        {/* Cuando se juega (dia y hora) va aqui y no sobre la foto: asi la cancha se ve completa. */}
-        <MatchWhen strong match={match} className="mb-2" />
-        {/* Estado: etiqueta aparte del boton. */}
-        {paid && <NightBadge tone="brand" size="sm" className="mb-2 ml-2 hidden align-top lg:inline-block">Inscrito</NightBadge>}
-        {live && <NightBadge tone="crimson" size="sm" className="mb-2 ml-2 inline-block align-top">En juego</NightBadge>}
-        {ended && !cancelled && <NightBadge tone="muted" size="sm" className="mb-2 ml-2 inline-block align-top">Finalizado</NightBadge>}
-        <h3 className="truncate text-subheading font-bold text-night-text">{match.title}</h3>
-        <p className="flex items-center gap-1 text-label text-night-muted">
-          <MapPin className="size-icon-md shrink-0 fill-current text-night-muted [&_circle]:fill-night-lowest" aria-hidden />
-          <span className="truncate">{match.venue.name} · {match.venue.district}</span>
-        </p>
-      </header>
+      <div className={cn("flex min-w-0 flex-col gap-3 p-3", row && "lg:flex-1 lg:p-4")}>
+        <header className="min-w-0">
+          {/* Cuando se juega (dia y hora) va aqui y no sobre la foto: asi la cancha se ve completa. Junto a el, el estado. */}
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <MatchWhen strong match={match} />
+            {live && <NightBadge tone="accent" size="sm">En juego</NightBadge>}
+            {ended && !cancelled && <NightBadge tone="muted" size="sm">Finalizado</NightBadge>}
+            {cancelled && <NightBadge tone="crimson" size="sm">Cancelado</NightBadge>}
+          </div>
+          <h3 className="truncate text-subheading font-bold text-night-text">{match.title}</h3>
+          <p className="flex items-center gap-1 text-label text-night-muted">
+            <MapPin className="size-icon-md shrink-0 fill-current text-night-muted [&_circle]:fill-night-lowest" aria-hidden />
+            <span className="truncate">{match.venue.name} · {match.venue.district}</span>
+          </p>
+        </header>
+
+        {/* Abajo: quienes ya estan inscritos a la izquierda y el precio a la derecha (siempre en la esquina inferior). */}
+        <div className="mt-auto flex items-end justify-between gap-3">
+          <SeatCount match={match} />
+          <MatchPrice match={match} />
+        </div>
       </div>
 
-      {/* Abajo: quienes ya estan inscritos a la izquierda y el precio a la derecha (siempre en la esquina inferior). */}
-      <div className="mt-auto flex items-end justify-between gap-3">
-        <SeatCount match={match} />
-        <MatchPrice match={match} />
-      </div>
-      </div>
+      <button
+        type="button"
+        aria-label={`Ver ${match.title}, ${match.venue.name}`}
+        className={cn("pointer-events-none absolute inset-0 z-base rounded-lg", RING, "focus-visible:ring-inset focus-visible:ring-offset-0")}
+      />
     </article>
   );
 }
 
-/** Esqueleto con la misma estructura que MatchCard (foto + datos + boton): al cargar no hay salto de altura. */
+/** Esqueleto con la misma estructura que MatchCard (foto + fecha/titulo/cancha + cupos y precio): al cargar no hay salto de altura. */
 export function MatchCardSkeleton({ row }: { row?: boolean }) {
   return (
     <div className={cn(surfaceClass(), "flex flex-col overflow-hidden", row && "lg:flex-row")} aria-hidden>
-      <Skeleton className={cn("h-32 w-full rounded-none", row && "lg:h-auto lg:min-h-44 lg:w-56 lg:shrink-0")} />
-      <div className={cn("flex flex-1 flex-col gap-3 p-3", row && "lg:p-4")}>
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-6 w-3/4" />
-        <Skeleton className="h-4 w-1/2" />
-        <Skeleton className="mt-2 h-10 w-24 rounded-full" />
+      <NightSkeleton className={cn("h-32 w-full rounded-none", row && "lg:h-auto lg:min-h-44 lg:w-56 lg:shrink-0")} />
+      <div className={cn("flex min-w-0 flex-1 flex-col gap-3 p-3", row && "lg:p-4")}>
+        <div className="space-y-2">
+          <NightSkeleton className="h-4 w-32 rounded-row" />
+          <NightSkeleton className="h-7 w-3/4 rounded-row" />
+          <NightSkeleton className="h-5 w-1/2 rounded-row" />
+        </div>
+        <div className="mt-auto flex items-end justify-between gap-3">
+          <NightSkeleton className="h-6 w-24 rounded-row" />
+          <NightSkeleton className="h-7 w-14 rounded-row" />
+        </div>
       </div>
     </div>
   );

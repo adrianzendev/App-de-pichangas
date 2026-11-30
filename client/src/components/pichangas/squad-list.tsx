@@ -1,4 +1,4 @@
-import { NightBadge } from "@/components/pichangas/night-ui";
+import { NightBadge, NightHeading } from "@/components/pichangas/night-ui";
 import { isGoalkeeper } from "@/components/pichangas/goalkeeper-icon";
 import { HoldCountdown } from "@/components/pichangas/hold-countdown";
 import { PlayerRow } from "@/components/pichangas/player-row";
@@ -50,11 +50,14 @@ export function SquadList({
   const baseTotal = players.reduce((n, p) => n + 1 + p.guests - pendingExtra(p), 0);
   const iAmIn = players.some((p) => p.userId === currentUserId);
   return (
-    <section className={cn("space-y-4", className)} aria-label="Plantilla">
+    <section className={cn("space-y-section-gap", className)} aria-label="Plantilla">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-subheading font-bold uppercase text-night-text">Plantilla</h2>
+        <NightHeading level={2}>Plantilla</NightHeading>
         <p className="text-label font-bold text-night-text">{confirmedCount} de {maxPlayers}</p>
       </div>
+      {players.length === 0 && freeCount === 0 && (
+        <p className="text-label text-night-muted">{cancelled ? "El partido se canceló: no hay plantilla." : "Todavía no hay jugadores inscritos."}</p>
+      )}
       <ul className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
         {players.flatMap((p, i) => {
           // Mis cupos reservados (el mio y los de mis acompañantes) se pagan juntos con los marcados: mismo texto y mismo boton.
@@ -95,7 +98,8 @@ export function SquadList({
                 highlight={held}
                 selected={held}
                 // Mi reserva sin pagar (o los entradas extra de una compra adicional): un clic en un invitado marcado lo quita.
-                onSelect={held && onRemoveGuest && !busy ? onRemoveGuest : undefined}
+                onSelect={held && onRemoveGuest ? onRemoveGuest : undefined}
+                disabled={busy}
                 title={held && onRemoveGuest ? "Quitar invitado" : undefined}
                 number={seatOf[i] + g + 1}
                 index={rowIndex(i) + g + 1}
@@ -121,7 +125,8 @@ export function SquadList({
               muted
               highlight={held}
               selected={held}
-              onSelect={held && onRemoveGuest && !busy ? onRemoveGuest : undefined}
+              onSelect={held && onRemoveGuest ? onRemoveGuest : undefined}
+                disabled={busy}
               title={held && onRemoveGuest ? "Quitar invitado" : undefined}
               number={baseTotal + before + g + 1}
               index={baseTotal + before + g}
@@ -149,8 +154,8 @@ export function SquadList({
               guest={guestSeat}
               muted={guestSeat}
               highlight={showJoin}
-              onSelect={showJoin && !busy && !blocked ? () => onToggle?.(i) : undefined}
-              className={blocked ? "opacity-60" : undefined}
+              onSelect={showJoin ? () => onToggle?.(i) : undefined}
+              disabled={busy || blocked}
               title={blocked ? "Máximo de entradas por persona" : undefined}
               selected={picked}
               action={picked && selectionDeadline ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={selectionDeadline} /></NightBadge> : undefined}

@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DEFAULT_COVER } from "@/lib/pichangas";
 import { cn } from "@/lib/utils";
 
@@ -68,7 +69,7 @@ export function VenueGallery({ venue, alt = "", className }: VenueGalleryProps) 
   };
 
   return (
-    <div className={cn("relative overflow-hidden", className)}>
+    <div className={cn("group/gallery relative overflow-hidden", className)}>
       <div
         ref={ref}
         {...(multi ? { tabIndex: 0, role: "group", "aria-roledescription": "carrusel", "aria-label": "Fotos de la cancha (usa las flechas)", onKeyDown } : {})}
@@ -96,23 +97,38 @@ export function VenueGallery({ venue, alt = "", className }: VenueGalleryProps) 
           />
         ))}
       </div>
-      {slides.length > 1 && (
-        <div className="absolute inset-x-0 bottom-1 flex justify-center" role="tablist" aria-label="Fotos de la cancha">
-          {slides.map((src, i) => (
+      {multi && (
+        <>
+          {/* Escritorio: flechas visibles al pasar el mouse o enfocar (el teclado ya usa las flechas del carrusel). */}
+          {[{ dir: -1, Icon: ChevronLeft, label: "Foto anterior", side: "left-2", off: active === 0 }, { dir: 1, Icon: ChevronRight, label: "Foto siguiente", side: "right-2", off: active === slides.length - 1 }].map(({ dir, Icon, label, side, off }) => (
             <button
-              key={src}
+              key={dir}
               type="button"
-              role="tab"
-              aria-selected={i === active}
-              aria-label={`Foto ${i + 1} de ${slides.length}`}
-              onClick={(e) => { e.stopPropagation(); goTo(i); }}
-              className="group flex size-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              tabIndex={-1}
+              aria-label={label}
+              disabled={off}
+              onClick={(e) => { e.stopPropagation(); goTo(Math.min(slides.length - 1, Math.max(0, active + dir))); }}
+              className={cn("absolute top-1/2 hidden size-8 -translate-y-1/2 items-center justify-center rounded-full bg-night-lowest/80 text-night-text opacity-0 transition-opacity duration-fast hover:bg-night-lowest group-hover/gallery:opacity-100 disabled:pointer-events-none disabled:!opacity-0 lg:flex", side)}
             >
-              {/* Punto de 8px dentro de un boton de 24px (WCAG 2.2: tamano minimo del objetivo). */}
-              <span className={cn("size-2 rounded-full transition-colors duration-fast", i === active ? "bg-white" : "bg-white/50 group-hover:bg-white/80")} />
+              <Icon className="size-icon-md" aria-hidden />
             </button>
           ))}
-        </div>
+          <div className="absolute inset-x-0 bottom-0 flex justify-center" role="group" aria-label="Fotos de la cancha">
+            {slides.map((src, i) => (
+              <button
+                key={src}
+                type="button"
+                aria-current={i === active ? "true" : undefined}
+                aria-label={`Foto ${i + 1} de ${slides.length}`}
+                onClick={(e) => { e.stopPropagation(); goTo(i); }}
+                className="group flex h-10 w-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                {/* Punto de 8px dentro de un boton de 24x40px (zona tactil completa). */}
+                <span className={cn("size-2 rounded-full transition-colors duration-fast", i === active ? "bg-white" : "bg-white/50 group-hover:bg-white/80")} />
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

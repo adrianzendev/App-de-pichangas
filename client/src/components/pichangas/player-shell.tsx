@@ -5,6 +5,8 @@ import { CalendarPlus, ChevronDown, LogOut, MessageSquare, Search, Ticket, User,
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { logout } from "@/lib/logout";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { MQ } from "@/lib/breakpoints";
 import { NightNavButton } from "@/components/pichangas/night-controls";
 import { BrandLogo } from "@/components/brand-logo";
 import { ProfileMenuButton } from "@/components/layout/profile-menu-button";
@@ -34,15 +36,15 @@ function NavGroup({ item, active, go }: { item: ShellItem; active: string; go: (
     <div>
       <NightNavButton
         variant="side" icon={item.icon} label={item.label} aria-expanded={open} aria-controls={`submenu-${item.id}`}
-        className={childActive ? "w-full font-bold" : "w-full"}
+        className={cn("w-full", childActive && "font-bold")}
         onClick={() => setOpen((v) => !v)}
       >
-        <ChevronDown className={`ml-auto size-icon-md transition-transform duration-fast ${open ? "rotate-180" : ""}`} aria-hidden />
+        <ChevronDown className={cn("ml-auto size-icon-md transition-transform duration-fast", open && "rotate-180")} aria-hidden />
       </NightNavButton>
       {open && (
         <div id={`submenu-${item.id}`} className="mt-1 flex flex-col gap-1">
           {subs.map((c) => (
-            <NightNavButton key={c.id} variant="side" active={c.id === active} label={c.label} className="h-10 w-full pl-12 text-label" onClick={() => go(c.path)} />
+            <NightNavButton key={c.id} variant="side" active={c.id === active} label={c.label} className="h-10 w-full pl-12" onClick={() => go(c.path)} />
           ))}
         </div>
       )}
@@ -81,6 +83,8 @@ interface PlayerShellProps {
 // Misma cuadricula que el shell de home.tsx (CLAUDE.md "Shell de escritorio"): 12 columnas, gap-6, tope `max-w-shell`.
 export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, accountActions, headerAction, hideMobileBar, children }: PlayerShellProps) {
   const [, setLocation] = useLocation();
+  // Un solo montaje por tamaño: escritorio = menu lateral; movil/tablet = cabecera + barra inferior (sin duplicar landmarks ni testids).
+  const isDesktop = useMediaQuery(MQ.lg);
   // El anfitrion tiene su propio menu (Mis partidos / Explorar / Chats); el del admin no cambia.
   const { data: playerProfile } = useQuery<{ isHost: boolean }>({ queryKey: ["/api/player/profile"], enabled: itemsProp === PLAYER_NAV });
   const isHost = itemsProp === PLAYER_NAV && !!playerProfile?.isHost;
@@ -92,36 +96,41 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
 
   return (
     <div className="min-h-dvh bg-night font-satoshi text-night-text">
+      <a href="#contenido-principal" className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-toast focus-visible:rounded-full focus-visible:bg-brand focus-visible:px-4 focus-visible:py-3 focus-visible:text-label focus-visible:font-bold focus-visible:text-brand-on focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch focus-visible:ring-offset-2 focus-visible:ring-offset-night">
+        Saltar al contenido
+      </a>
       <div className="shell-grid min-h-dvh lg:mx-auto lg:grid lg:w-full lg:max-w-shell lg:grid-cols-12 lg:gap-6 lg:px-6">
-        <aside className="hidden flex-col gap-1 p-4 lg:sticky lg:top-0 lg:z-sticky lg:col-span-2 lg:flex lg:h-dvh" aria-label="Menú principal">
-          <div className="px-4 pb-4 pt-2">
-            <Link href={isHost ? PLAY_ROUTES.host : PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
-              <BrandLogo size="md" />
-            </Link>
-            {brand && <p className="mt-1 text-label font-semibold text-night-muted">{brand}</p>}
-          </div>
-          <nav className="flex flex-col gap-1">
-            {items.map((item) => {
-              if (item.children) return <NavGroup key={item.id} item={item} active={active} go={setLocation} />;
-              const on = item.id === active;
-              return (
-                <NightNavButton key={item.id} variant="side" active={on} icon={item.icon} label={item.label} onClick={() => setLocation(item.path)} />
-              );
-            })}
-          </nav>
-          {/* Cuenta: avatar + nombre abajo del menu; el popover abre hacia arriba. */}
-          <div className="mt-auto space-y-1 pb-2">
-            {/* Estilo X: al tocar la cuenta se abre un popover con "Mi perfil" y "Cerrar sesión". */}
-            <ProfileMenuButton align="left" placement="above" actions={actions} nameClassName="text-night-text" />
-          </div>
-        </aside>
+        {isDesktop && (
+          <aside className="flex flex-col gap-1 p-4 lg:sticky lg:top-0 lg:z-sticky lg:col-span-2 lg:h-dvh" aria-label="Barra lateral">
+            <div className="px-4 pb-4 pt-2">
+              <Link href={isHost ? PLAY_ROUTES.host : PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
+                <BrandLogo size="md" />
+              </Link>
+              {brand && <p className="mt-1 text-label font-semibold text-night-muted">{brand}</p>}
+            </div>
+            <nav aria-label="Menú principal" className="flex flex-col gap-1">
+              {items.map((item) => {
+                if (item.children) return <NavGroup key={item.id} item={item} active={active} go={setLocation} />;
+                const on = item.id === active;
+                return (
+                  <NightNavButton key={item.id} variant="side" active={on} icon={item.icon} label={item.label} onClick={() => setLocation(item.path)} />
+                );
+              })}
+            </nav>
+            {/* Cuenta: avatar + nombre abajo del menu; el popover abre hacia arriba. */}
+            <div className="mt-auto space-y-1 pb-2">
+              {/* Estilo X: al tocar la cuenta se abre un popover con "Mi perfil" y "Cerrar sesión". */}
+              <ProfileMenuButton align="left" placement="above" actions={actions} nameClassName="text-night-text" />
+            </div>
+          </aside>
+        )}
 
-        <main className={cn("min-w-0 lg:col-span-10 lg:px-4", !hideMobileBar && "pb-bottom-nav lg:pb-0")}>
-          {!hideMobileBar && (
-            <header className="sticky top-0 z-sticky flex h-16 items-center justify-between bg-night/90 px-page-h shadow-night-bar lg:hidden">
+        <main id="contenido-principal" tabIndex={-1} className={cn("min-w-0 focus-visible:outline-none lg:col-span-10 lg:px-4", !hideMobileBar && "pb-bottom-nav lg:pb-0")}>
+          {!isDesktop && !hideMobileBar && (
+            <header className="sticky top-0 z-sticky flex h-16 items-center justify-between bg-night/90 px-page-h shadow-night-bar">
               <Link href={PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
-              <BrandLogo size="sm" />
-            </Link>
+                <BrandLogo size="sm" />
+              </Link>
               <div className="flex items-center gap-2">
                 {headerAction}
                 <ProfileMenuButton align="right" actions={actions} showName={false} />
@@ -132,10 +141,10 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
         </main>
       </div>
 
-      {!hideMobileBar && (
+      {!isDesktop && !hideMobileBar && (
         <nav
           aria-label="Menú principal"
-          className="fixed inset-x-0 bottom-0 z-sticky flex h-bottom-nav bg-night-lowest/90 shadow-night-nav lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-sticky flex h-bottom-nav bg-night/90 pb-safe-nav shadow-night-nav"
         >
           {items.map((item) => {
             const on = item.id === active || !!item.children?.some((c) => c.id === active);

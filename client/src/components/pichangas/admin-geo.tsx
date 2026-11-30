@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { AdminButton, AdminInput, AdminPanel, AdminPills } from "@/components/pichangas/admin-ui";
-import { PageLoader } from "@/components/ui/spinner";
+import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { toast } from "@/hooks/use-toast";
 import { PERU_DEPARTMENTS, PERU_DISTRICTS, PERU_PROVINCES, districtCodesUnder } from "@shared/peru-geo";
@@ -25,7 +25,7 @@ const SEARCH_INDEX = new Map<string, string>(
 // Seccion "Geografía": una region a la vez. A la izquierda la lista de regiones; a la derecha, sus provincias y distritos.
 // Los cambios se acumulan en un borrador y solo se guardan al confirmar.
 export function AdminGeoView() {
-  const { data, isLoading, isError, refetch } = useAdminGeo();
+  const { data, isLoading, isError, isRefetching, refetch } = useAdminGeo();
   const qc = useQueryClient();
   const [dep, setDep] = useState("15"); // Lima
   const [prov, setProv] = useState("1501");
@@ -72,15 +72,15 @@ export function AdminGeoView() {
     return (code: string) => ({ on: on.get(code) ?? 0, total: total.get(code) ?? 0 });
   }, [active]);
 
-  if (isError) {
+  if (isError) return <LoadError fill title="No pudimos cargar la geografía" onRetry={() => refetch()} retrying={isRefetching} />;
+  if (isLoading || !data) {
     return (
-      <AdminPanel className="space-y-3 p-4">
-        <p className="text-body text-night-text">No pudimos cargar la geografía.</p>
-        <AdminButton onClick={() => refetch()}>Reintentar</AdminButton>
-      </AdminPanel>
+      <div className="flex flex-wrap gap-5" aria-busy="true">
+        <NightSkeleton className="h-96 w-full lg:w-80" />
+        <NightSkeleton className="h-96 min-w-0 flex-1" />
+      </div>
     );
   }
-  if (isLoading || !data) return <PageLoader />;
 
   const q = plain(query.trim());
   const regions = PERU_DEPARTMENTS.filter(([dc]) => {
@@ -107,7 +107,7 @@ export function AdminGeoView() {
         {/* Lista de regiones */}
         <AdminPanel className="w-full space-y-3 p-4 lg:w-80 lg:shrink-0">
           <AdminInput type="search" aria-label="Buscar región, provincia o distrito" placeholder="Buscar región, provincia o distrito" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <AdminPills options={FILTERS} value={filter} onChange={setFilter} />
+          <AdminPills ariaLabel="Filtrar regiones" options={FILTERS} value={filter} onChange={setFilter} />
           <div className="flex gap-2">
             <AdminButton compact disabled={active.size === PERU_DISTRICTS.length} onClick={() => toggle("", true)}>Activar todo</AdminButton>
             <AdminButton compact disabled={active.size === 0} onClick={() => toggle("", false)}>Desactivar todo</AdminButton>
@@ -184,7 +184,7 @@ export function AdminGeoView() {
                   <AdminButton
                     key={c}
                     aria-pressed={on}
-                    className={cn("justify-between border px-3 text-left font-medium", on ? "border-pitch bg-pitch/10 text-night-text" : "border-night-outline bg-white text-night-text")}
+                    className={cn("justify-between border px-3 text-left font-medium", on ? "border-pitch bg-pitch/10 text-night-text" : "border-night-outline bg-night-lowest text-night-text")}
                     onClick={() => toggle(c, !on)}
                   >
                     <span className="truncate">{n}</span>
@@ -203,7 +203,7 @@ export function AdminGeoView() {
           </p>
           <div className="flex gap-2">
             <AdminButton disabled={changes === 0 || mutation.isPending} onClick={() => setDraft(null)}>Descartar</AdminButton>
-            <AdminButton tone="pitch" disabled={changes === 0 || mutation.isPending} onClick={() => draft && mutation.mutate(Array.from(draft))}>
+            <AdminButton tone="pitch" disabled={changes === 0 || mutation.isPending} isLoading={mutation.isPending} onClick={() => draft && mutation.mutate(Array.from(draft))}>
               {mutation.isPending ? "Guardando…" : "Confirmar cambios"}
             </AdminButton>
           </div>

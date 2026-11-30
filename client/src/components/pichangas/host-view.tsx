@@ -2,16 +2,18 @@ import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { CalendarPlus, UserCog } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { AdminField, AdminFormDialog, AdminTextarea } from "@/components/pichangas/admin-ui";
 import { MatchCard } from "@/components/pichangas/match-card";
 import { NightTabs } from "@/components/pichangas/night-controls";
 import { NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
+import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
+import { surfaceClass } from "@/components/pichangas/surface";
+import { pluralizeEs } from "@/lib/pluralize";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
 import { PLAY_ROUTES } from "@/lib/routes";
+import { cn } from "@/lib/utils";
 import { hasEnded, hasStarted, priceLabel, useHostDashboard, usePlayerProfile, useUpdateMatchDescription, type HostMatch } from "@/lib/pichangas";
 
 const refreshMatches = () => {
@@ -29,18 +31,18 @@ type Tab = (typeof TABS)[number]["id"];
 
 function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg bg-night-low p-4">
+    <div className={cn(surfaceClass(), "p-card-pad")}>
       <p className="text-caption font-bold text-night-text">{label}</p>
-      <p className="mt-1 text-heading font-extrabold text-night-text">{value}</p>
+      <p className="mt-1 text-heading font-bold text-night-text">{value}</p>
       {hint && <p className="text-caption text-night-muted">{hint}</p>}
     </div>
   );
 }
 
 // Inicio del anfitrion: sus partidos con inscritos, entradas pagadas / por pagar y lo cobrado. Sin el perfil de anfitrion no hay panel.
-export function HostView({ userId: _userId }: { userId: string }) {
+export function HostView() {
   const [, setLocation] = useLocation();
-  const { data: profile, isLoading: loadingProfile } = usePlayerProfile();
+  const { data: profile, isLoading: loadingProfile, isError: profileError, refetch: refetchProfile } = usePlayerProfile();
   const { data, isLoading, isError, refetch } = useHostDashboard(!!profile?.isHost);
   const [tab, setTab] = useState<Tab>("upcoming");
   const [toCancel, setToCancel] = useState<HostMatch | null>(null);
@@ -49,7 +51,7 @@ export function HostView({ userId: _userId }: { userId: string }) {
 
   const cancel = useMutation({
     mutationFn: async (id: string) => (await apiRequest("POST", `/api/matches/${id}/cancel`)).json(),
-    onSuccess: () => { refreshMatches(); toast({ title: "Partido cancelado" }); },
+    onSuccess: () => { refreshMatches(); toast({ title: "Partido cancelado", variant: "success" }); },
     onError: (e) => toast({ variant: "destructive", title: "No pudimos cancelar", description: e instanceof Error ? e.message : undefined }),
   });
 
@@ -75,7 +77,8 @@ export function HostView({ userId: _userId }: { userId: string }) {
     return { upcoming, live, played, cancelled };
   }, [data]);
 
-  if (loadingProfile) return <div className="px-page-h py-6 lg:px-0"><Skeleton className="h-40 w-full" /></div>;
+  if (loadingProfile) return <div className="px-page-h py-4 lg:px-0 lg:py-6" aria-busy="true"><NightSkeleton className="h-40 w-full" /></div>;
+  if (profileError) return <div className="px-page-h py-4 lg:px-0 lg:py-6"><LoadError title="No pudimos cargar tu perfil" onRetry={() => refetchProfile()} /></div>;
 
   if (!profile?.isHost) {
     return (
@@ -133,9 +136,9 @@ export function HostView({ userId: _userId }: { userId: string }) {
       <NightTabs ariaLabel="Mis partidos" tabs={TABS.map((t) => ({ ...t, count: lists[t.id].length }))} value={tab} onChange={setTab} />
 
       {isLoading ? (
-        <Skeleton className="h-64 w-full" />
+        <NightSkeleton className="h-64 w-full" />
       ) : isError ? (
-        <NightEmpty icon={<CalendarPlus className="size-icon-empty" />} title="No pudimos cargar tus partidos" action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>} />
+        <LoadError title="No pudimos cargar tus partidos" onRetry={() => refetch()} />
       ) : shown.length === 0 ? (
         <NightEmpty
           icon={<CalendarPlus className="size-icon-empty" />}
@@ -149,17 +152,17 @@ export function HostView({ userId: _userId }: { userId: string }) {
             <div key={m.id} className="space-y-2" data-testid={`host-match-${m.id}`}>
               <MatchCard match={m} onOpen={(id) => setLocation(PLAY_ROUTES.match(id))} />
               <p className="px-1 text-label text-night-muted">
-                <span className="font-bold text-night-text">{m.paidSeats}</span> pagadas ·{" "}
+                <span className="font-bold text-night-text">{m.paidSeats}</span> {pluralizeEs(m.paidSeats, "pagada")} ·{" "}
                 <span className="font-bold text-night-text">{m.unpaidSeats}</span> por pagar
-                {m.waitlistSeats > 0 && <> · <span className="font-bold text-night-text">{m.waitlistSeats}</span> en suplentes</>} ·{" "}
+                {m.waitlistSeats > 0 && <> · <span className="font-bold text-night-text">{m.waitlistSeats}</span> {pluralizeEs(m.waitlistSeats, "suplente")}</>} ·{" "}
                 <span className="font-bold text-night-text">{priceLabel(m.revenue)}</span> cobrado
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <Button variant="night-secondary" size="compact" onClick={() => setLocation(PLAY_ROUTES.match(m))}>Ver plantilla</Button>
-                <Button variant="night-secondary" size="compact" onClick={() => openDescription(m)}>
+                <PitchButton variant="secondary" className="h-10 px-4 text-label" onClick={() => setLocation(PLAY_ROUTES.match(m))}>Ver plantilla</PitchButton>
+                <PitchButton variant="secondary" className="h-10 px-4 text-label" onClick={() => openDescription(m)}>
                   {m.description ? "Editar descripción" : "Agregar descripción"}
-                </Button>
-                {tab === "upcoming" && <Button variant="crimson-outline" size="compact" onClick={() => setToCancel(m)}>Cancelar partido</Button>}
+                </PitchButton>
+                {tab === "upcoming" && <PitchButton variant="danger" className="h-10 px-4 text-label" onClick={() => setToCancel(m)}>Cancelar partido</PitchButton>}
               </div>
             </div>
           ))}
@@ -171,8 +174,7 @@ export function HostView({ userId: _userId }: { userId: string }) {
         onOpenChange={(o) => !o && setToCancel(null)}
         title="¿Cancelar este partido?"
         description={toCancel ? `${toCancel.title}. Los jugadores inscritos lo verán cancelado.` : undefined}
-        confirmLabel="Cancelar partido"
-        cancelLabel="Mantenerlo"
+        confirmLabel="Sí, cancelar partido"
         destructive
         onConfirm={() => toCancel && cancel.mutate(toCancel.id)}
       />

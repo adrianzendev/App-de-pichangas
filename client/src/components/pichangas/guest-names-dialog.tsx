@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { NightInput } from "@/components/pichangas/night-controls";
+import { NightField, NightInput } from "@/components/pichangas/night-controls";
 import { PitchButton } from "@/components/pichangas/night-ui";
 import { GUEST_NAME_MAX, cleanGuestNames, guestNamesComplete } from "@/lib/guest-names";
 
@@ -41,21 +41,20 @@ export function GuestNamesDialog({ open, count, initial, onConfirm, onCancel }: 
         </DialogHeader>
         <form onSubmit={submit} className="space-y-field-gap">
           {names.map((name, i) => (
-            <div key={i} className="space-y-2">
-              <label htmlFor={`guest-name-${i}`} className="text-label font-bold text-night-muted">Acompañante {i + 1}</label>
-              <NightInput
-                id={`guest-name-${i}`}
-                value={name}
-                maxLength={GUEST_NAME_MAX}
-                autoComplete="off"
-                placeholder="Nombre y apellido"
-                aria-invalid={submitted && name.trim() === ""}
-                onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
-              />
-              {submitted && name.trim() === "" && <p className="text-caption font-bold text-crimson">Escribe su nombre.</p>}
-            </div>
+            <NightField key={i} label={`Acompañante ${i + 1}`} required error={submitted && name.trim() === "" && "Escribe su nombre."}>
+              {(control) => (
+                <NightInput
+                  {...control}
+                  value={name}
+                  maxLength={GUEST_NAME_MAX}
+                  autoComplete="off"
+                  placeholder="Nombre y apellido"
+                  onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
+                />
+              )}
+            </NightField>
           ))}
-          <PitchButton type="submit" className="w-full uppercase">Guardar nombres</PitchButton>
+          <PitchButton type="submit" className="w-full">Guardar nombres</PitchButton>
         </form>
       </DialogContent>
     </Dialog>

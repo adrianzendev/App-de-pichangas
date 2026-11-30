@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 // Cuenta regresiva de una reserva sin pagar ("08:32"). Sigue el limite que fija el servidor (holdExpiresAt) y llega a 00:00 sin pasarse.
 function secondsLeft(iso: string) {
@@ -21,5 +22,5 @@ export const formatMinutes = (seconds: number) => `${String(Math.floor(seconds /
 /** "08:32" que se actualiza cada segundo. Cifras de ancho fijo para que el texto no baile. */
 export function HoldCountdown({ iso, className }: { iso: string; className?: string }) {
   const left = useSecondsLeft(iso);
-  return <span className={className} style={{ fontVariantNumeric: "tabular-nums" }} role="timer" aria-label={`Quedan ${formatMinutes(left)} para pagar`}>{formatMinutes(left)}</span>;
+  return <span className={cn("tabular-nums", className)} role="timer" aria-label={`Quedan ${formatMinutes(left)} para pagar`}>{formatMinutes(left)}</span>;
 }

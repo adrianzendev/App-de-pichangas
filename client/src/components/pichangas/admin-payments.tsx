@@ -4,9 +4,12 @@ import {
   AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminPills, AdminSub,
   AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr,
 } from "@/components/pichangas/admin-ui";
+import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { reviewReceiptRequest, useAdminAction, useAdminReceipts, type AdminReceipt } from "@/lib/admin-pichangas";
-import { dayLabel, priceLabel, timeLabel } from "@/lib/pichangas";
+import { HOLD_MINUTES, dayLabel, priceLabel, time12Label } from "@/lib/pichangas";
+import { pluralizeEs } from "@/lib/pluralize";
+import { RING } from "@/components/pichangas/night-controls";
 import { ADMIN_ROUTES } from "@/lib/routes";
 
 type Filter = "pending" | "all";
@@ -20,9 +23,9 @@ const STATUS: Record<AdminReceipt["status"], { label: string; tone: "info" | "su
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : undefined);
 
-/** Pagos manuales: comprobantes que enviaron los jugadores. Aprobar confirma el cupo; rechazar le da 10 min para reenviarlo. */
+/** Pagos manuales: comprobantes que enviaron los jugadores. Aprobar confirma el cupo; rechazar le da unos minutos (HOLD_MINUTES) para reenviarlo. */
 export function AdminPaymentsView() {
-  const { data = [], isLoading, isError, refetch } = useAdminReceipts();
+  const { data = [], isLoading, isError, isRefetching, refetch } = useAdminReceipts();
   const [filter, setFilter] = useState<Filter>("pending");
   const [toReject, setToReject] = useState<AdminReceipt | null>(null);
   const review = useAdminAction(reviewReceiptRequest);
@@ -39,12 +42,15 @@ export function AdminPaymentsView() {
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Las cuentas donde transfieren los jugadores se gestionan en el administrador de cuentas bancarias que ya existia. */}
-        <Link href={ADMIN_ROUTES.accounts} className="text-label font-bold text-night-muted underline hover:text-night-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch" data-testid="admin-payment-accounts-link">
+        <Link href={ADMIN_ROUTES.accounts} className={cn("rounded-sm text-label font-bold text-night-muted underline hover:text-night-text", RING)} data-testid="admin-payment-accounts-link">
           Administrar cuentas de pago (Perú)
         </Link>
       </div>
-      <AdminPills options={FILTERS.map((f) => (f.id === "pending" ? { ...f, label: `Por revisar (${pending})` } : f))} value={filter} onChange={setFilter} />
-      <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={6} onRetry={() => refetch()}>
+      <AdminPills ariaLabel="Filtrar comprobantes" options={FILTERS.map((f) => (f.id === "pending" ? { ...f, label: `Por revisar (${pending})` } : f))} value={filter} onChange={setFilter} />
+      <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={6} onRetry={() => refetch()} retrying={isRefetching}
+        emptyTitle={filter === "pending" ? "No hay comprobantes por revisar" : "Aún no hay comprobantes"}
+        emptyDescription="Aparecen aquí cuando un jugador envía su pago por transferencia."
+        emptyAction={filter === "pending" && data.length > 0 ? <AdminButton onClick={() => setFilter("all")}>Ver todos</AdminButton> : undefined}>
         <AdminTable minWidth={960}>
           <AdminThead>
             <tr><AdminTh>Jugador</AdminTh><AdminTh>Partido</AdminTh><AdminTh align="right">Monto</AdminTh><AdminTh>Comprobante</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
@@ -53,19 +59,19 @@ export function AdminPaymentsView() {
             {rows.map((r) => (
               <AdminTr key={r.id} data-testid={`admin-receipt-${r.id}`}>
                 <AdminTd tone="primary">{r.playerName}<AdminSub>{r.playerEmail}</AdminSub></AdminTd>
-                <AdminTd>{r.matchTitle}<AdminSub>{dayLabel(r.startsAt)} · {timeLabel(r.startsAt)}</AdminSub></AdminTd>
-                <AdminTd align="right" tone="primary">{priceLabel(r.amount)}<AdminSub>{r.guests > 0 ? `${1 + r.guests} entradas` : "1 entrada"}</AdminSub></AdminTd>
+                <AdminTd>{r.matchTitle}<AdminSub>{dayLabel(r.startsAt)} · {time12Label(r.startsAt)}</AdminSub></AdminTd>
+                <AdminTd align="right" tone="primary">{priceLabel(r.amount)}<AdminSub>{1 + r.guests} {pluralizeEs(1 + r.guests, "entrada")}</AdminSub></AdminTd>
                 <AdminTd>
-                  <a href={r.receiptUrl} target="_blank" rel="noreferrer" className="inline-block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch" aria-label={`Abrir el comprobante de ${r.playerName}`}>
-                    <img src={r.receiptUrl} alt="" loading="lazy" className="h-16 w-12 rounded-sm border border-night-border object-cover" />
+                  <a href={r.receiptUrl} target="_blank" rel="noreferrer" className={cn("inline-block rounded-thumb", RING)} aria-label={`Abrir el comprobante de ${r.playerName}`}>
+                    <img src={r.receiptUrl} alt="" loading="lazy" className="h-16 w-12 rounded-thumb border border-night-border bg-night-high object-contain" />
                   </a>
                 </AdminTd>
                 <AdminTd><AdminBadge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</AdminBadge></AdminTd>
                 <AdminActionsTd>
                   {r.status === "pending" && (
                     <>
-                      <AdminButton compact tone="pitch" disabled={review.isPending} onClick={() => run(r, "approve")}>Aprobar</AdminButton>
-                      <AdminButton compact tone="danger" disabled={review.isPending} onClick={() => setToReject(r)}>Rechazar</AdminButton>
+                      <AdminButton compact tone="pitch" disabled={review.isPending} onClick={() => run(r, "approve")} aria-label={`Aprobar pago de ${r.playerName}`}>Aprobar</AdminButton>
+                      <AdminButton compact tone="danger" disabled={review.isPending} onClick={() => setToReject(r)} aria-label={`Rechazar pago de ${r.playerName}`}>Rechazar</AdminButton>
                     </>
                   )}
                 </AdminActionsTd>
@@ -78,7 +84,7 @@ export function AdminPaymentsView() {
         open={!!toReject}
         onOpenChange={(o) => !o && setToReject(null)}
         title="¿Rechazar este comprobante?"
-        description={toReject ? `${toReject.playerName} tendrá 10 minutos para enviar otro; si no, la entrada se libera.` : undefined}
+        description={toReject ? `${toReject.playerName} tendrá ${HOLD_MINUTES} minutos para enviar otro; si no, la entrada se libera.` : undefined}
         confirmLabel="Rechazar"
         destructive
         onConfirm={() => toReject && run(toReject, "reject")}

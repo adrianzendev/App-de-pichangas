@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AdminPanel } from "@/components/pichangas/admin-ui";
-import { PageLoader } from "@/components/ui/spinner";
+import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { toast } from "@/hooks/use-toast";
 import { setFilterOptionRequest } from "@/lib/admin-pichangas";
@@ -15,7 +15,7 @@ const GROUPS = [
 
 // Seccion "Filtros": cada opcion de los filtros del feed se enciende o apaga. El distrito se maneja en "Geografía".
 export function AdminFiltersView() {
-  const { isLoading } = useFilterOptions();
+  const { isLoading, isError, isRefetching, refetch } = useFilterOptions();
   const off = useDisabledFilters();
   const qc = useQueryClient();
   const mutation = useMutation({
@@ -24,7 +24,14 @@ export function AdminFiltersView() {
     onError: () => toast({ variant: "destructive", title: "No pudimos guardar el cambio" }),
   });
 
-  if (isLoading) return <PageLoader />;
+  if (isError) return <LoadError fill onRetry={() => refetch()} retrying={isRefetching} />;
+  if (isLoading) {
+    return (
+      <div className="grid gap-4 lg:grid-cols-2" aria-busy="true">
+        {GROUPS.map((g) => <NightSkeleton key={g.kind} className="h-48" />)}
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -36,7 +43,7 @@ export function AdminFiltersView() {
             return (
               <div key={o.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="text-body text-night-text">{o.label}</span>
-                <ToggleSwitch checked={enabled} aria-label={`${enabled ? "Ocultar" : "Mostrar"} ${o.label}`} onChange={() => mutation.mutate({ kind: g.kind, value: o.id, enabled: !enabled })} />
+                <ToggleSwitch checked={enabled} aria-label={`Mostrar ${o.label}`} disabled={mutation.isPending} onChange={() => mutation.mutate({ kind: g.kind, value: o.id, enabled: !enabled })} />
               </div>
             );
           })}

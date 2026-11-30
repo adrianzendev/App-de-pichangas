@@ -45,15 +45,15 @@ function AccountForm({ open, account, saving, onClose, onSubmit }: {
       onCancel={onClose}
       onSubmit={submit}
       submitLabel={saving ? "Guardando…" : account ? "Guardar cambios" : "Crear cuenta"}
-      submitDisabled={saving}
+      saving={saving}
     >
-      <AdminField label="Banco o billetera" htmlFor="acc-bank" error={tried && bad.bankName && "Escribe el nombre (por ejemplo Yape, Plin, BCP)."}>
+      <AdminField label="Banco o billetera" required htmlFor="acc-bank" error={tried && bad.bankName && "Escribe el nombre (por ejemplo Yape, Plin, BCP)."}>
         <AdminInput id="acc-bank" value={f.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder="Yape" />
       </AdminField>
-      <AdminField label="Titular" htmlFor="acc-holder" error={tried && bad.accountHolder && "Escribe el nombre del titular."}>
+      <AdminField label="Titular" required htmlFor="acc-holder" error={tried && bad.accountHolder && "Escribe el nombre del titular."}>
         <AdminInput id="acc-holder" value={f.accountHolder} onChange={(e) => set("accountHolder", e.target.value)} />
       </AdminField>
-      <AdminField label="Número de cuenta o celular" htmlFor="acc-number" error={tried && bad.accountNumber && "Escribe el número completo."}>
+      <AdminField label="Número de cuenta o celular" required htmlFor="acc-number" error={tried && bad.accountNumber && "Escribe el número completo."}>
         <AdminInput id="acc-number" inputMode="numeric" value={f.accountNumber} onChange={(e) => set("accountNumber", e.target.value)} />
       </AdminField>
       <AdminField label="Tipo" htmlFor="acc-type">
@@ -66,7 +66,7 @@ function AccountForm({ open, account, saving, onClose, onSubmit }: {
 /** Cuentas de pago de Perú: crear, editar, activar/desactivar y eliminar. */
 export function AdminAccountsView() {
   const qc = useQueryClient();
-  const { data = [], isLoading, isError, refetch } = useQuery<BankAccount[]>({ queryKey: ["/api/bank-accounts"] });
+  const { data = [], isLoading, isError, isRefetching, refetch } = useQuery<BankAccount[]>({ queryKey: ["/api/bank-accounts"] });
   const accounts = data.filter((a) => a.countryCode === "PE");
   const [form, setForm] = useFormRoute<BankAccount>(accounts);
   const [toDelete, setToDelete] = useState<BankAccount | null>(null);
@@ -107,10 +107,12 @@ export function AdminAccountsView() {
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-label text-night-muted">Las cuentas activas aparecen en «Transfiere» cuando un jugador paga con la forma Manual.</p>
+        <p className="text-label text-night-muted">Las cuentas activas aparecen en «Transfiere» cuando un jugador paga por transferencia.</p>
         <AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-account-new">Nueva cuenta</AdminButton>
       </div>
-      <AdminTableState isLoading={isLoading} isError={isError} empty={accounts.length === 0} columns={5} onRetry={() => refetch()}>
+      <AdminTableState isLoading={isLoading} isError={isError} empty={accounts.length === 0} columns={5} onRetry={() => refetch()} retrying={isRefetching}
+        emptyTitle="Aún no hay cuentas de pago" emptyDescription="Crea una para que los jugadores sepan dónde transferir."
+        emptyAction={<AdminButton tone="pitch" onClick={() => setForm(null)}>Nueva cuenta</AdminButton>}>
         <AdminTable minWidth={880}>
           <AdminThead>
             <tr><AdminTh>Banco o billetera</AdminTh><AdminTh>Titular</AdminTh><AdminTh>Número</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
@@ -124,7 +126,7 @@ export function AdminAccountsView() {
                 <AdminTd>{a.isActive ? <AdminBadge tone="success">Activa</AdminBadge> : <AdminBadge tone="neutral">Oculta</AdminBadge>}</AdminTd>
                 <AdminActionsTd>
                   <AdminButton compact onClick={() => setForm(a)}>Editar</AdminButton>
-                  <AdminButton compact disabled={toggle.isPending} onClick={() => toggle.mutate(a, { onError: (e) => toast({ variant: "destructive", title: "No pudimos cambiar el estado", description: errorText(e) }) })}>{a.isActive ? "Ocultar" : "Mostrar"}</AdminButton>
+                  <AdminButton compact isLoading={toggle.isPending && toggle.variables?.id === a.id} onClick={() => toggle.mutate(a, { onError: (e) => toast({ variant: "destructive", title: "No pudimos cambiar el estado", description: errorText(e) }) })}>{a.isActive ? "Ocultar" : "Mostrar"}</AdminButton>
                   <AdminButton compact tone="danger" onClick={() => setToDelete(a)}>Eliminar</AdminButton>
                 </AdminActionsTd>
               </AdminTr>

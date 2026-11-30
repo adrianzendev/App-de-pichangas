@@ -1,11 +1,13 @@
 import { Link } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import { Globe, MessageSquare, Users } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Globe, Users } from "lucide-react";
 import { ChatPanel } from "@/components/pichangas/chat-panel";
 import { NightBadge } from "@/components/pichangas/night-ui";
+import { HostAvatar } from "@/components/pichangas/host-avatar";
+import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
+import { RING } from "@/components/pichangas/night-controls";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
+import { pluralizeEs } from "@/lib/pluralize";
 import { spotsLeft, useMatch } from "@/lib/pichangas";
 import { MatchWhen } from "@/components/pichangas/match-bits";
 
@@ -20,13 +22,13 @@ interface MatchChatProps {
 
 // Chat del equipo de UNA pichanga: lo leen y escriben solo quienes tienen cupo (confirmado y pagado) y el organizador.
 export function MatchChat({ matchId, me, fill }: MatchChatProps) {
-  const { data: match } = useMatch(matchId);
-  if (!match) return <Skeleton className={cn("w-full bg-night-container", fill ? "h-full min-h-64" : "h-64")} />;
+  const { data: match, isError, refetch, isRefetching } = useMatch(matchId);
+  // Sin datos: error con "Reintentar" (nunca un esqueleto infinito) o esqueleto mientras carga.
+  if (!match && isError) return <LoadError title="No pudimos cargar el chat" onRetry={() => void refetch()} retrying={isRefetching} fill={fill} />;
+  if (!match) return <NightSkeleton className={cn("w-full", fill ? "h-full min-h-64" : "h-64")} />;
 
   // Tiene cupo: confirmado y pagado (o es el organizador). Igual que el servidor: suplentes y reservas sin pagar no entran.
   const isMember = match.organizerId === me.id || match.players.some((p) => p.userId === me.id && p.status === "confirmed" && p.paid);
-  const cancelled = match.status === "cancelled";
-  const finished = match.status === "finished";
   const left = spotsLeft(match);
   const confirmedPlayers = match.players.filter((p) => p.status === "confirmed");
   const waitlistCount = match.players.filter((p) => p.status === "waitlist").length;
@@ -39,20 +41,18 @@ export function MatchChat({ matchId, me, fill }: MatchChatProps) {
       organizerId={match.organizerId}
       fill={fill}
       ariaLabel="Chat del equipo"
+      emptyHint="Saluda al equipo y coordinen la llegada."
       header={
         <>
           {/* Nombre y hora del partido: al tocarlos se abre el partido. */}
-          <Link href={PLAY_ROUTES.match(match)} aria-label={`Ver el partido ${match.title}`} className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
-            <span className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-pitch/15 text-pitch" aria-hidden>
-              <MessageSquare className="size-icon-lg" />
-              {!cancelled && !finished && <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-pitch ring-2 ring-night-high" />}
-            </span>
+          <Link href={PLAY_ROUTES.match(match)} aria-label={`Ver el partido ${match.title}`} className={cn("flex min-w-0 items-center gap-3 rounded-row", RING)}>
+            <HostAvatar name={match.organizerName} avatar={match.organizerAvatar} size="md" />
             <div className="min-w-0">
               <h2 className="truncate text-label font-bold text-night-text">{match.title}</h2>
               <p className="truncate text-caption text-night-muted"><MatchWhen match={match} /></p>
               <p className="flex items-center gap-1 text-caption text-pitch">
                 <Users className="size-icon-sm" aria-hidden />
-                {confirmedPlayers.length} {confirmedPlayers.length === 1 ? "pelotero inscrito" : "peloteros inscritos"}
+                {confirmedPlayers.length} {pluralizeEs(confirmedPlayers.length, "pelotero inscrito", "peloteros inscritos")}
                 {waitlistCount > 0 && ` · ${waitlistCount} en espera`}
               </p>
             </div>
@@ -66,12 +66,6 @@ export function MatchChat({ matchId, me, fill }: MatchChatProps) {
       }
     />
   );
-}
-
-/** Usuario actual para los chats abiertos (los monta quien aun no tiene el usuario a mano). */
-function useChatUser(): ChatUser | undefined {
-  const { data } = useQuery<(ChatUser & { avatar?: string | null }) | null>({ queryKey: ["/api/user/current"] });
-  return data ?? undefined;
 }
 
 /** Chat general: lo ven y escriben todos los jugadores con sesion. */
@@ -96,24 +90,6 @@ export function GeneralChat({ me, fill }: { me: ChatUser; fill?: boolean }) {
           </div>
         </div>
       }
-    />
-  );
-}
-
-/** Preguntas al anfitrión de un partido: abierto a cualquier jugador, aunque aun no tenga cupo. */
-export function MatchQuestions({ matchId, organizerId }: { matchId: string; organizerId: string }) {
-  const me = useChatUser();
-  if (!me) return null;
-  return (
-    <ChatPanel
-      path={`/api/matches/${matchId}/questions`}
-      me={me}
-      organizerId={organizerId}
-      ariaLabel="Preguntas al anfitrión"
-      emptyTitle="Aún no hay preguntas"
-      emptyHint="Pregunta lo que quieras saber antes de comprar tu entrada: nivel, cancha, arcos."
-      placeholder="Pregunta al anfitrión…"
-      header={<h2 className="truncate text-label font-bold text-night-text">Preguntas antes de comprar</h2>}
     />
   );
 }

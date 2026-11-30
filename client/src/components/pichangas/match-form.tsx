@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/button";
-import { AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
+import { AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas/admin-ui";
 import { MatchCoverField } from "@/components/pichangas/match-cover-field";
-import { PitchButton } from "@/components/pichangas/night-ui";
+import { NightField, NightTextarea } from "@/components/pichangas/night-controls";
+import { PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { cn } from "@/lib/utils";
 import { FORMAT_LABEL, GENDER_LABEL, LEVEL_LABEL } from "@/lib/pichangas";
 import type { AdminMatch, AdminMatchInput, AdminVenue } from "@/lib/admin-pichangas";
 
@@ -76,38 +77,35 @@ function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatch
     .map((v) => ({ value: v.id, label: `${v.name} (${v.district}, ${v.city})` }));
   return (
     <>
-      <AdminField label="Título" htmlFor="am-title">
-        <AdminInput id="am-title" value={f.title} maxLength={100} aria-invalid={err("title")} onChange={(e) => set("title", e.target.value)} />
-        {err("title") && <p className="mt-1 text-caption font-bold text-crimson">Mínimo 3 caracteres.</p>}
-      </AdminField>
-      <AdminField label="Cancha" htmlFor="am-venue">
-        <AdminSelect id="am-venue" options={venueOptions} value={f.venueId} onChange={(e) => set("venueId", e.target.value)} placeholder="Elige una cancha" />
-        {err("venueId") && <p className="mt-1 text-caption font-bold text-crimson">Elige una cancha.</p>}
-      </AdminField>
-      <AdminField label="Fecha y hora (Lima)" htmlFor="am-date">
-        <AdminInput id="am-date" type="datetime-local" value={f.startsAt} aria-invalid={err("startsAt")} onChange={(e) => set("startsAt", e.target.value)} />
-        {err("startsAt") && <p className="mt-1 text-caption font-bold text-crimson">Indica la fecha y la hora.</p>}
-      </AdminField>
+      <NightField label="Título" required error={err("title") && "Mínimo 3 caracteres."}>
+        {(c) => <AdminInput {...c} value={f.title} maxLength={100} onChange={(e) => set("title", e.target.value)} />}
+      </NightField>
+      <NightField label="Cancha" required error={err("venueId") && "Elige una cancha."}>
+        {(c) => <AdminSelect id={c.id} options={venueOptions} value={f.venueId} onChange={(e) => set("venueId", e.target.value)} placeholder="Elige una cancha" />}
+      </NightField>
+      <NightField label="Fecha y hora (Lima)" required error={err("startsAt") && "Indica la fecha y la hora."}>
+        {(c) => <AdminInput {...c} type="datetime-local" value={f.startsAt} onChange={(e) => set("startsAt", e.target.value)} />}
+      </NightField>
       <div className="grid grid-cols-2 gap-field-gap">
-        <AdminField label="Formato" htmlFor="am-format"><AdminSelect id="am-format" options={FORMATS} value={f.format} onChange={(e) => set("format", e.target.value)} /></AdminField>
-        <AdminField label="Nivel" htmlFor="am-level"><AdminSelect id="am-level" options={LEVELS} value={f.level} onChange={(e) => set("level", e.target.value)} /></AdminField>
-        <AdminField label="Género" htmlFor="am-gender"><AdminSelect id="am-gender" options={GENDERS} value={f.gender} onChange={(e) => set("gender", e.target.value)} /></AdminField>
-        <AdminField label="Duración (min)" htmlFor="am-duration">
-          <AdminInput id="am-duration" type="number" inputMode="numeric" min={30} max={240} value={f.durationMinutes} aria-invalid={err("durationMinutes")} onChange={(e) => set("durationMinutes", e.target.value)} />
-        </AdminField>
-        <AdminField label="Entradas" htmlFor="am-max">
-          <AdminInput id="am-max" type="number" inputMode="numeric" min={4} max={30} value={f.maxPlayers} aria-invalid={err("maxPlayers")} onChange={(e) => set("maxPlayers", e.target.value)} />
-        </AdminField>
-        <AdminField label="Cuota (S/)" htmlFor="am-price">
-          <AdminInput id="am-price" type="number" inputMode="decimal" min={0} max={500} step="0.5" value={f.pricePerPlayer} aria-invalid={err("pricePerPlayer")} onChange={(e) => set("pricePerPlayer", e.target.value)} />
-        </AdminField>
+        <NightField label="Formato" required>{(c) => <AdminSelect id={c.id} options={FORMATS} value={f.format} onChange={(e) => set("format", e.target.value)} />}</NightField>
+        <NightField label="Nivel" required>{(c) => <AdminSelect id={c.id} options={LEVELS} value={f.level} onChange={(e) => set("level", e.target.value)} />}</NightField>
+        <NightField label="Género" required>{(c) => <AdminSelect id={c.id} options={GENDERS} value={f.gender} onChange={(e) => set("gender", e.target.value)} />}</NightField>
+        <NightField label="Duración (min)" required error={err("durationMinutes") && "Entre 30 y 240 minutos."}>
+          {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={30} max={240} value={f.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} />}
+        </NightField>
+        <NightField label="Entradas" required error={err("maxPlayers") && "Entre 4 y 30 entradas."}>
+          {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={4} max={30} value={f.maxPlayers} onChange={(e) => set("maxPlayers", e.target.value)} />}
+        </NightField>
+        <NightField label="Cuota (S/)" required error={err("pricePerPlayer") && "Entre S/ 0 y S/ 500."}>
+          {(c) => <AdminInput {...c} type="number" inputMode="decimal" min={0} max={500} step="0.5" value={f.pricePerPlayer} onChange={(e) => set("pricePerPlayer", e.target.value)} />}
+        </NightField>
       </div>
-      <AdminField label="Portadas (opcional)" htmlFor="am-cover" hint="La primera es la principal. Si no subes ninguna se usan las fotos de la cancha.">
-        <MatchCoverField value={f.photos} onChange={(photos) => set("photos", photos)} />
-      </AdminField>
-      <AdminField label="Descripción (opcional)" htmlFor="am-desc">
-        <AdminTextarea id="am-desc" rows={3} maxLength={500} value={f.description} onChange={(e) => set("description", e.target.value)} />
-      </AdminField>
+      <NightField label="Portadas" optional hint="La primera es la principal. Si no subes ninguna se usan las fotos de la cancha.">
+        {(c) => <MatchCoverField id={c.id} value={f.photos} onChange={(photos) => set("photos", photos)} />}
+      </NightField>
+      <NightField label="Descripción" optional>
+        {(c) => <NightTextarea {...c} rows={3} maxLength={500} value={f.description} onChange={(e) => set("description", e.target.value)} />}
+      </NightField>
     </>
   );
 }
@@ -159,11 +157,11 @@ export function MatchFormPage({ match = null, venues, saving, submitLabel, onCan
     if (data) onSubmit(data);
   };
   return (
-    <form onSubmit={submit} className="mx-auto w-full max-w-2xl space-y-field-gap" aria-label="Datos del partido" data-testid="match-form-page">
+    <form onSubmit={submit} noValidate className={cn(PAGE_NARROW, "space-y-field-gap")} aria-label="Datos del partido" data-testid="match-form-page">
       <MatchFields form={form} venues={venues} match={match} />
       <div className="flex gap-2 pt-2">
-        <Button type="button" variant="night-secondary" size="lg" className="flex-1 uppercase" onClick={onCancel}>Cancelar</Button>
-        <PitchButton type="submit" className="flex-1 uppercase" disabled={saving}>{saving ? "Guardando…" : submitLabel}</PitchButton>
+        <PitchButton variant="secondary" className="flex-1" onClick={onCancel}>Cancelar</PitchButton>
+        <PitchButton type="submit" className="flex-1" isLoading={saving}>{saving ? "Guardando…" : submitLabel}</PitchButton>
       </div>
     </form>
   );

@@ -3,13 +3,18 @@ import { CalendarDays, Clock, Layers, MapPin, Timer, Users } from "lucide-react"
 import { DirectionsButton } from "@/components/pichangas/directions-button";
 import { InfoTitle, InfoValue, OrganizerCard } from "@/components/pichangas/detail-cards";
 import { cn } from "@/lib/utils";
+import { LIMA_TZ, fmtDateShort } from "@/lib/date-format";
+import { pluralizeEs } from "@/lib/pluralize";
 import { FORMAT_LABEL, SURFACE_LABEL, timeRange12, type MatchSummary } from "@/lib/pichangas";
+
+/** "sábado, 28 nov": dia de la semana + fecha corta, siempre en hora de Lima. */
+const dateText = (iso: string) => `${new Date(iso).toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: "long" })}, ${fmtDateShort(iso, LIMA_TZ)}`;
 
 /** Fila de datos: icono + titulo en negrita + valor en peso normal (+ accion a la derecha, p. ej. "Como llegar"). */
 export function InfoRow({ icon: Icon, title, children, action, className }: { icon: typeof MapPin; title: string; children: ReactNode; /** Boton a la derecha de la fila (p. ej. "Cómo llegar"). */ action?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <Icon className="size-5 shrink-0 self-start text-aqua" aria-hidden />
+      <Icon className="size-icon-md shrink-0 self-start text-pitch" aria-hidden />
       <div className="min-w-0 flex-1">
         <InfoTitle>{title}</InfoTitle>
         <InfoValue>{children}</InfoValue>
@@ -33,13 +38,13 @@ export function MatchInfo({ match, organizer, className }: {
       {/* Dos columnas: los datos cortos se emparejan y los largos (superficie, direccion) ocupan toda la fila. */}
       <div className="grid grid-cols-2 gap-x-4 gap-y-4">
         <InfoRow icon={CalendarDays} title="Fecha">
-          {new Date(match.startsAt).toLocaleDateString("es-PE", { timeZone: "America/Lima", weekday: "long", day: "numeric", month: "long" })}
+          {dateText(match.startsAt)}
         </InfoRow>
         <InfoRow icon={Clock} title="Hora">
           {timeRange12(match.startsAt, match.durationMinutes)}
         </InfoRow>
         <InfoRow icon={Timer} title="Duración">
-          {match.durationMinutes} minutos
+          {match.durationMinutes} {pluralizeEs(match.durationMinutes, "minuto")}
         </InfoRow>
         <InfoRow icon={Users} title="Formato">
           {FORMAT_LABEL[match.format] ?? match.format}

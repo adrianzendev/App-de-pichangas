@@ -39,23 +39,20 @@ function RuleForm({ rule, open, saving, onClose, onSubmit }: {
       onCancel={onClose}
       onSubmit={submit}
       submitLabel={saving ? "Guardando…" : "Guardar"}
-      submitDisabled={saving}
+      saving={saving}
     >
-      <AdminField label="Título" htmlFor="ru-title">
-        <AdminInput id="ru-title" value={f.title} maxLength={80} aria-invalid={tried && badTitle} onChange={(e) => setF({ ...f, title: e.target.value })} />
-        {tried && badTitle && <p className="mt-1 text-caption font-bold text-crimson">Mínimo 3 caracteres.</p>}
+      <AdminField label="Título" required htmlFor="ru-title" error={tried && badTitle && "Mínimo 3 caracteres."}>
+        <AdminInput id="ru-title" value={f.title} maxLength={80} onChange={(e) => setF({ ...f, title: e.target.value })} />
       </AdminField>
-      <AdminField label="Descripción" htmlFor="ru-desc">
-        <AdminTextarea id="ru-desc" rows={3} maxLength={300} value={f.description} aria-invalid={tried && badDesc} onChange={(e) => setF({ ...f, description: e.target.value })} />
-        <p className="mt-1 text-caption text-night-muted">Usa {"{hora}"} para mostrar la hora de inicio de cada partido.</p>
-        {tried && badDesc && <p className="mt-1 text-caption font-bold text-crimson">Mínimo 3 caracteres.</p>}
+      <AdminField label="Descripción" required htmlFor="ru-desc" error={tried && badDesc && "Mínimo 3 caracteres."} hint={<>Usa {"{hora}"} para mostrar la hora de inicio de cada partido.</>}>
+        <AdminTextarea id="ru-desc" rows={3} maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       </AdminField>
       <AdminField label="Ícono" htmlFor="ru-icon">
         <AdminSelect id="ru-icon" options={ICON_OPTIONS} value={f.icon} onChange={(e) => setF({ ...f, icon: e.target.value })} />
       </AdminField>
       <label htmlFor="ru-active" className="flex items-center gap-2 text-body text-night-text">
         <NightCheckbox id="ru-active" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} />
-        Visible para los jugadores
+        Activa: visible para los jugadores
       </label>
     </AdminFormDialog>
   );
@@ -63,7 +60,7 @@ function RuleForm({ rule, open, saving, onClose, onSubmit }: {
 
 // Sección "Reglas" del panel: lo que se muestra como reglas del encuentro en el detalle y el pase de todos los partidos.
 export function AdminRulesView() {
-  const { data = [], isLoading, isError, refetch } = useAdminRules();
+  const { data = [], isLoading, isError, isRefetching, refetch } = useAdminRules();
   const create = useAdminAction(createRuleRequest);
   const update = useAdminAction(updateRuleRequest);
   const move = useAdminAction(moveRuleRequest);
@@ -89,18 +86,20 @@ export function AdminRulesView() {
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex justify-end"><AdminButton tone="pitch" onClick={() => setForm(null)}>Nueva regla</AdminButton></div>
-      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={4} onRetry={() => refetch()}>
+      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={4} onRetry={() => refetch()} retrying={isRefetching}
+        emptyTitle="Aún no hay reglas" emptyDescription="Las reglas se muestran en el detalle y en la entrada de cada partido."
+        emptyAction={<AdminButton tone="pitch" onClick={() => setForm(null)}>Nueva regla</AdminButton>}>
         <AdminTable minWidth={760}>
           <AdminThead><tr><AdminTh>Regla</AdminTh><AdminTh>Estado</AdminTh><AdminTh align="center">Orden</AdminTh><AdminActionsTh /></tr></AdminThead>
           <AdminTbody>
             {data.map((r, i) => (
               <AdminTr key={r.id} onOpen={() => setForm(r)}>
                 <AdminTd tone="primary">{r.title}<AdminSub>{r.description}</AdminSub></AdminTd>
-                <AdminTd>{r.isActive ? <AdminBadge tone="success">Visible</AdminBadge> : <AdminBadge tone="neutral">Oculta</AdminBadge>}</AdminTd>
+                <AdminTd>{r.isActive ? <AdminBadge tone="success">Activa</AdminBadge> : <AdminBadge tone="neutral">Oculta</AdminBadge>}</AdminTd>
                 <AdminTd align="center" onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-center gap-1">
-                    <AdminButton compact aria-label="Subir" disabled={i === 0} onClick={() => move.mutate({ id: r.id, direction: "up" })}><ArrowUp className="size-icon-md" /></AdminButton>
-                    <AdminButton compact aria-label="Bajar" disabled={i === data.length - 1} onClick={() => move.mutate({ id: r.id, direction: "down" })}><ArrowDown className="size-icon-md" /></AdminButton>
+                    <AdminButton compact aria-label={`Subir ${r.title}`} disabled={i === 0 || move.isPending} onClick={() => move.mutate({ id: r.id, direction: "up" })}><ArrowUp className="size-icon-md" /></AdminButton>
+                    <AdminButton compact aria-label={`Bajar ${r.title}`} disabled={i === data.length - 1 || move.isPending} onClick={() => move.mutate({ id: r.id, direction: "down" })}><ArrowDown className="size-icon-md" /></AdminButton>
                   </div>
                 </AdminTd>
                 <AdminActionsTd>
@@ -118,7 +117,7 @@ export function AdminRulesView() {
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}
         title="¿Eliminar esta regla?"
-        description={toDelete ? `${toDelete.title}. Deja de mostrarse en todos los partidos. Si solo quieres ocultarla un tiempo, edítala y desmarca "Visible".` : undefined}
+        description={toDelete ? `${toDelete.title}. Deja de mostrarse en todos los partidos. Si solo quieres ocultarla un tiempo, edítala y desmarca "Activa".` : undefined}
         confirmLabel="Eliminar regla"
         destructive
         onConfirm={() => toDelete && remove.mutate(toDelete.id, {

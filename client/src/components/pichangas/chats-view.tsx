@@ -2,9 +2,10 @@ import { useMemo } from "react";
 import { useLocation } from "wouter";
 import { Globe, MessageSquare } from "lucide-react";
 import { GeneralChat, MatchChat } from "@/components/pichangas/match-chat";
-import { NightBackLink, NightListRow } from "@/components/pichangas/night-controls";
-import { NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
-import { Skeleton } from "@/components/ui/skeleton";
+import { NightListRow } from "@/components/pichangas/night-controls";
+import { NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
+import { ChatRowSkeleton, LoadError } from "@/components/pichangas/night-states";
+import { MobileSubHeader } from "@/components/pichangas/mobile-sub-header";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { coverOf, coverPhotos, dayLabel, hasEnded, time12Label, useChatPreviews, useMyMatches, type ChatPreview, type MatchSummary } from "@/lib/pichangas";
@@ -31,7 +32,7 @@ function previewTime(p: ChatPreview | null | undefined) {
 // Pestaña "Chats": el chat general (todos los jugadores) y un chat por pichanga (solo para quienes tienen cupo).
 export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   const [, setLocation] = useLocation();
-  const { data: all = [], isLoading, isError, refetch } = useMyMatches();
+  const { data: all = [], isLoading, isError, refetch, isRefetching } = useMyMatches();
   const { data: previews } = useChatPreviews();
 
   // Proximos primero (el mas cercano arriba) y luego los pasados (el mas reciente arriba). Los cancelados no tienen chat.
@@ -53,7 +54,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   const notAvailable = !!selectedId && !generalOpen && !selected && !isLoading;
   const hasChatOpen = showGeneral || !!selected || notAvailable;
   // Movil con un chat abierto: el chat usa toda la altura (la cabecera y la barra inferior se ocultan en el armazon).
-  const mobileChatOpen = !isDesktop && hasChatOpen;
+  const mobileChatOpen = !isDesktop && (hasChatOpen || !!selectedId);
 
   const list = (
     <ul className="space-y-1" aria-label="Chats">
@@ -68,11 +69,21 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
           </li>
         );
       })}
+      {chats.length === 0 && !isLoading && (
+        <li>
+          <NightEmpty
+            icon={<MessageSquare className="size-icon-empty" />}
+            title="Aún no tienes chats de pichangas"
+            description="Cuando pagues tu entrada de un partido, su chat del equipo aparece aquí."
+            action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton>}
+          />
+        </li>
+      )}
     </ul>
   );
 
   const chat = notAvailable
-    ? <NightEmpty icon={<MessageSquare className="size-icon-empty" />} title="Ese chat no está disponible" description="Solo ves los chats de las pichangas en las que estás inscrito." />
+    ? <NightEmpty icon={<MessageSquare className="size-icon-empty" />} title="Ese chat no está disponible" description="Solo ves los chats de las pichangas en las que estás inscrito." action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.chats)}>Ver mis chats</PitchButton>} />
     : showGeneral
       ? <GeneralChat me={me} fill />
       : selected && <MatchChat key={selected.id} matchId={selected.id} me={me} fill />;
@@ -80,13 +91,13 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   let body;
   if (isLoading && !generalOpen) {
     body = (
-      <div className="space-y-2" aria-busy="true">
-        <Skeleton className="h-16 w-full bg-night-container" />
-        <Skeleton className="h-16 w-full bg-night-container" />
+      <div aria-busy="true" aria-live="polite">
+        <span className="sr-only">Cargando chats…</span>
+        {[0, 1, 2, 3].map((i) => <ChatRowSkeleton key={i} />)}
       </div>
     );
   } else if (isError && !generalOpen) {
-    body = <NightEmpty icon={<MessageSquare className="size-icon-empty" />} title="No pudimos cargar tus chats" action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>} />;
+    body = <LoadError icon={<MessageSquare className="size-icon-empty" />} title="No pudimos cargar tus chats" onRetry={() => void refetch()} retrying={isRefetching} />;
   } else if (isDesktop) {
     body = (
       <div className="flex min-h-0 flex-1 gap-6">
@@ -95,19 +106,25 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
       </div>
     );
   } else if (hasChatOpen) {
-    body = (
-      <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <NightBackLink label="Volver a mis chats" onClick={() => setLocation(PLAY_ROUTES.chats)} />
-        <div className="min-h-0 flex-1">{chat}</div>
-      </div>
-    );
+    body = <div className="min-h-0 flex-1">{chat}</div>;
   } else {
     body = list;
   }
 
+  // Movil con un chat abierto: cabecera propia (volver a la lista + nombre del chat) y el chat ocupa el resto de la pantalla.
+  if (mobileChatOpen) {
+    const title = notAvailable ? "Chat" : showGeneral ? "Chat general" : selected?.title ?? "Chat";
+    return (
+      <div className="flex h-dvh flex-col">
+        <MobileSubHeader title={title} onBack={() => setLocation(PLAY_ROUTES.chats)} />
+        <div className="flex min-h-0 flex-1 flex-col px-page-h py-3">{body}</div>
+      </div>
+    );
+  }
+
   return (
-    <div className={cn("flex flex-col gap-4 px-page-h py-4 lg:h-dvh lg:px-0 lg:py-6", mobileChatOpen ? "h-dvh" : "min-h-dvh")}>
-      {!mobileChatOpen && <h1 className="text-heading font-bold text-night-text">Chats</h1>}
+    <div className="flex flex-col gap-4 px-page-h py-4 lg:h-dvh lg:px-0 lg:py-6">
+      <NightHeading>Chats</NightHeading>
       {body}
     </div>
   );

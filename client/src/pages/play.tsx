@@ -3,7 +3,6 @@ import { surfaceClass } from "@/components/pichangas/surface";
 import { Redirect, useLocation, useRoute } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpDown, Search, SlidersHorizontal, Ticket, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { PageLoader } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -13,11 +12,15 @@ import { MatchDetailView } from "@/components/pichangas/match-detail";
 import { MatchCheckoutView } from "@/components/pichangas/match-checkout";
 import { ChatsView } from "@/components/pichangas/chats-view";
 import { MatchPassView } from "@/components/pichangas/match-pass";
-import { CitySelect, NightEmpty, NightHeading, NightMenu, PitchButton, QuickPill } from "@/components/pichangas/night-ui";
+import { CitySelect, NightBadge, NightEmpty, NightHeading, NightMenu, PitchButton, QuickPill } from "@/components/pichangas/night-ui";
+import { LoadError, NightSkeleton, TicketRowSkeleton } from "@/components/pichangas/night-states";
+import { pluralizeEs } from "@/lib/pluralize";
 import { NightBackLink, NightIconButton, NightInput, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
 import { PlayerShell } from "@/components/pichangas/player-shell";
 import { HostMatchPage } from "@/components/pichangas/host-match-page";
 import { HostView } from "@/components/pichangas/host-view";
+import { MobileSubHeader } from "@/components/pichangas/mobile-sub-header";
+import { PAGE_NARROW } from "@/components/pichangas/night-ui";
 import { NoMatchesIcon } from "@/components/pichangas/no-matches-icon";
 import { ProfilePhoto } from "@/components/pichangas/profile-photo";
 import { ProfileForm } from "@/components/pichangas/profile-form";
@@ -60,7 +63,8 @@ function FilterGroup({ label, children }: { label: string; children: ReactNode }
 function CardsSkeleton() {
   return (
     <div className="space-y-3" aria-busy="true">
-      {[0, 1].map((i) => <MatchCardSkeleton key={i} row />)}
+      <span role="status" className="sr-only">Cargando pichangas…</span>
+      {[0, 1, 2].map((i) => <MatchCardSkeleton key={i} row />)}
     </div>
   );
 }
@@ -68,8 +72,8 @@ function CardsSkeleton() {
 // ───────────── Feed: partidos abiertos ─────────────
 
 const FEED_VIEWS = [
-  { id: "available", label: "Próximos" },
-  { id: "history", label: "Historial" },
+  { id: "available", label: "Próximas" },
+  { id: "history", label: "Pasadas" },
 ] as const;
 type FeedView = (typeof FEED_VIEWS)[number]["id"];
 
@@ -126,14 +130,15 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
     () => Array.from(new Set(venues.filter((v) => v.city === city).map((v) => v.district))).sort((a, b) => a.localeCompare(b, "es")),
     [venues, city],
   );
-  // Pildoras del feed: Proximos (no empezaron o en curso) e Historial (ya terminaron).
+  // Pestanas del feed: Proximas (no empezaron o en curso) y Pasadas (ya terminaron); mismo vocabulario que Mis entradas.
   const [view, setView] = useState<FeedView>("available");
-  const { data: available, isLoading: loadingAvailable, isError: errorAvailable, refetch: refetchAvailable } = useMatches(filters);
-  const { data: past, isLoading: loadingPast, isError: errorPast, refetch: refetchPast } = useMatches({ ...filters, history: "1" }, view === "history");
+  const { data: available, isLoading: loadingAvailable, isError: errorAvailable, isFetching: fetchingAvailable, refetch: refetchAvailable } = useMatches(filters);
+  const { data: past, isLoading: loadingPast, isError: errorPast, isFetching: fetchingPast, refetch: refetchPast } = useMatches({ ...filters, history: "1" }, view === "history");
   const matches = view === "history" ? past : available;
   const isLoading = view === "history" ? loadingPast : loadingAvailable;
   const isError = view === "history" ? errorPast : errorAvailable;
   const refetch = view === "history" ? refetchPast : refetchAvailable;
+  const retrying = view === "history" ? fetchingPast : fetchingAvailable;
   const { data: mine = [] } = useMyMatches();
   const mineById = useMemo(() => new Map(mine.map((m) => [m.id, m.playerStatus])), [mine]);
   const paidById = useMemo(() => new Map(mine.map((m) => [m.id, !!m.playerPaid])), [mine]);
@@ -149,13 +154,6 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
   const hasFilters = Boolean(query.trim() || day || filters.district || filters.format || filters.level || filters.gender);
   const clearAll = () => { setQuery(""); setDay(undefined); update({ city }); };
   const changeCity = (next: string) => { saveCity(next); setQuery(""); setDay(undefined); update({ city: next }); };
-  // Primero se paga, luego esta el ticket: "Ver mi cupo" abre el pase solo si ya pagaste; si no, el detalle (ahi se paga o se sale de suplentes).
-  const open = (id: string) => {
-    markMatchSeen(id);
-    const m = (matches ?? []).find((x) => x.id === id) ?? id;
-    setLocation(mineById.get(id) === "confirmed" && paidById.get(id) ? PLAY_ROUTES.pass(m) : PLAY_ROUTES.match(m));
-  };
-
   const openDetail = (id: string) => {
     markMatchSeen(id);
     setLocation(PLAY_ROUTES.match((matches ?? []).find((x) => x.id === id) ?? id));
@@ -171,12 +169,15 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
   ];
 
   const feed = (
-    <div className="flex flex-col gap-section-gap px-page-h py-4 lg:min-h-dvh lg:px-0 lg:py-6">
-      {isDesktop && (
+    <div className="flex flex-col gap-section-gap px-page-h py-4 lg:px-0 lg:py-6">
+      {isDesktop ? (
         <div className="flex items-center justify-between gap-4">
           <NightHeading>Pichangas</NightHeading>
           <CitySelect value={city} cities={cities} onChange={changeCity} />
         </div>
+      ) : (
+        // En movil el titulo de la pagina queda solo para lectores de pantalla.
+        <NightHeading className="sr-only">Pichangas</NightHeading>
       )}
 
       <div className="space-y-2">
@@ -186,33 +187,34 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
           <NightIconButton
             size="sm"
             aria-label={activeFilters.length > 0 ? `Filtros (${activeFilters.length} activos)` : "Filtros"}
-            aria-pressed={advanced}
+            aria-expanded={advanced}
+            aria-controls={advanced ? "feed-filters" : undefined}
             onClick={() => setAdvanced((v) => !v)}
             className={cn("absolute right-3 top-1/2 -translate-y-1/2 text-pitch hover:bg-night-highest", advanced && "bg-night-highest")}
           >
             <SlidersHorizontal className="size-icon-lg" aria-hidden />
             {activeFilters.length > 0 && (
-              <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-pitch text-caption font-bold text-pitch-on" aria-hidden>{activeFilters.length}</span>
+              <NightBadge tone="brand" size="sm" className="absolute -right-2 -top-2 min-w-badge-sm text-center" aria-hidden>{activeFilters.length}</NightBadge>
             )}
           </NightIconButton>
         </div>
 
         {activeFilters.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2" aria-label="Filtros activos">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros activos">
             {activeFilters.map((f) => (
-              <QuickPill key={f.id} active pin={false} onClick={f.clear} aria-label={`Quitar filtro ${f.label}`}>
+              <QuickPill key={f.id} active onClick={f.clear} aria-pressed={undefined} aria-label={`Quitar filtro ${f.label}`}>
                 {f.label}
                 <X className="size-icon-sm" aria-hidden />
               </QuickPill>
             ))}
-            <NightLinkButton className="px-1 text-caption hover:text-night-text" onClick={clearAll}>Limpiar</NightLinkButton>
+            <NightLinkButton className="px-1 text-caption hover:text-night-text" onClick={clearAll}>Limpiar filtros</NightLinkButton>
           </div>
         )}
 
         {advanced && (
-          <div className={cn(surfaceClass(), "space-y-3 p-3")} role="group" aria-label="Filtros">
+          <div id="feed-filters" className={cn(surfaceClass(), "space-y-3 p-3")} role="group" aria-label="Filtros">
             <FilterGroup label="Distrito">
-              <QuickPill pin active={!filters.district} onClick={() => update({ ...filters, district: undefined })}>Todos</QuickPill>
+              <QuickPill active={!filters.district} onClick={() => update({ ...filters, district: undefined })}>Todos</QuickPill>
               {districts.map((d) => <QuickPill pin key={d} active={filters.district === d} onClick={() => toggle("district", d)}>{d}</QuickPill>)}
             </FilterGroup>
             {shown("when", WHEN_OPTIONS).length > 0 && (
@@ -233,46 +235,40 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
         )}
       </div>
 
-      {/* En movil el titulo de la pagina (antes dentro del banner de bienvenida) queda solo para lectores de pantalla. */}
-      {!isDesktop && <h1 className="sr-only">Pichangas</h1>}
-
-      <section aria-label="Pichangas disponibles" className="flex flex-1 flex-col gap-3">
+      <section aria-labelledby="feed-heading" className="flex flex-1 flex-col gap-3">
+        <NightHeading level={2} className="sr-only"><span id="feed-heading">{view === "history" ? "Pichangas pasadas" : "Pichangas próximas"}</span></NightHeading>
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <NightTabs ariaLabel="Pichangas" tabs={FEED_VIEWS.map((v) => ({ ...v, count: v.id === "available" ? (available ?? []).length : undefined }))} value={view} onChange={setView} />
+            <NightTabs ariaLabel="Pichangas" tabs={FEED_VIEWS.map((v) => ({ ...v, count: v.id === view && !isLoading && !isError ? visible.length : undefined }))} value={view} onChange={setView} panelId="feed-panel" />
             {/* role=status: un lector de pantalla anuncia el nuevo conteo al cambiar un filtro, sin mover el foco. */}
-            <span role="status" className="sr-only">{visible.length} {visible.length === 1 ? "pichanga encontrada" : "pichangas encontradas"}</span>
+            <span role="status" className="sr-only">{isLoading || isError ? "" : `${visible.length} ${visible.length === 1 ? "pichanga encontrada" : "pichangas encontradas"}`}</span>
           </div>
           <NightMenu value={sort} options={SORT_OPTIONS} onSelect={setSort} ariaLabel="Ordenar partidos" trigger={<>Ordenar<ArrowUpDown className="size-icon-md" aria-hidden /></>} />
         </div>
 
-        {isLoading ? (
-          <CardsSkeleton />
-        ) : isError ? (
-          <NightEmpty
-            fill
-            icon={<Search className="size-icon-empty" />}
-            title="No pudimos cargar los partidos"
-            description="Revisa tu conexión e inténtalo de nuevo."
-            action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>}
-          />
-        ) : visible.length === 0 ? (
-          <NightEmpty
-            fill
-            icon={<NoMatchesIcon />}
-            title={hasFilters ? "No hay pichangas con esos filtros" : view === "history" ? "Todavía no hay historial" : "Todavía no hay pichangas convocadas"}
-            description={hasFilters ? "Prueba con otro distrito o quita algún filtro." : "Vuelve en un rato: se arman todos los días."}
-            action={hasFilters ? <PitchButton onClick={clearAll}>Quitar filtros</PitchButton> : undefined}
-          />
-        ) : (
-          <ul className="grid grid-cols-1 gap-3" aria-label="Partidos disponibles">
-            {visible.map((m) => (
-              <li key={m.id}>
-                <MatchCard row match={m} paid={paidById.get(m.id)} selected={!!selectedId && m.id.startsWith(selectedId)} onOpen={open} onDetail={openDetail} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <div id="feed-panel" role="tabpanel" aria-label={FEED_VIEWS.find((v) => v.id === view)?.label} className="flex flex-1 flex-col">
+          {isLoading ? (
+            <CardsSkeleton />
+          ) : isError ? (
+            <LoadError fill title="No pudimos cargar las pichangas" onRetry={() => void refetch()} retrying={retrying} />
+          ) : visible.length === 0 ? (
+            <NightEmpty
+              fill
+              icon={<NoMatchesIcon />}
+              title={hasFilters ? "No hay pichangas con esos filtros" : view === "history" ? "Todavía no hay historial" : "Todavía no hay pichangas convocadas"}
+              description={hasFilters ? "Prueba con otro distrito o quita algún filtro." : "Vuelve en un rato: se arman todos los días."}
+              action={hasFilters ? <PitchButton onClick={clearAll}>Quitar filtros</PitchButton> : undefined}
+            />
+          ) : (
+            <ul className="grid grid-cols-1 gap-3" aria-label="Pichangas">
+              {visible.map((m) => (
+                <li key={m.id}>
+                  <MatchCard row match={m} paid={paidById.get(m.id)} onOpen={openDetail} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
     </div>
   );
@@ -281,7 +277,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
   if (isDesktop && selectedId) {
     return (
       <PlayerShell active="feed">
-        <div className="space-y-3 py-6">
+        <div className={cn(PAGE_NARROW, "space-y-3 py-6")}>
           <NightBackLink label="Volver a las pichangas" onClick={() => leaveWith(() => setLocation(PLAY_ROUTES.feed))} />
           <MatchDetailView key={selectedId} matchId={selectedId} currentUserId={userId} />
         </div>
@@ -306,7 +302,7 @@ const MINE_TABS = [
 function MineView() {
   const [, setLocation] = useLocation();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
-  const { data: all = [], isLoading, isError, refetch } = useMyMatches();
+  const { data: all = [], isLoading, isError, refetch, isRefetching } = useMyMatches();
   // Solo cuentan los partidos en los que ya estoy inscrito (cupo pagado); un cupo sin pagar no es una inscripcion.
   const data = useMemo(() => all.filter((m) => m.playerPaid), [all]);
 
@@ -317,33 +313,43 @@ function MineView() {
   }, [data]);
   const list = tab === "upcoming" ? upcoming : past;
   const counts = { upcoming: upcoming.length, past: past.length };
+  const panelId = "mine-panel";
 
   return (
-    <div className="flex min-h-dvh flex-col space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
+    <div className="flex flex-col space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
       <NightHeading>Mis entradas</NightHeading>
-      <NightTabs ariaLabel="Mis entradas" tabs={MINE_TABS.map((m) => ({ ...m, count: counts[m.id] }))} value={tab} onChange={setTab} />
+      <NightTabs ariaLabel="Mis entradas" panelId={panelId} tabs={MINE_TABS.map((m) => ({ ...m, count: isLoading || isError ? undefined : counts[m.id] }))} value={tab} onChange={setTab} />
+      {/* role=status: un lector de pantalla anuncia el conteo al cambiar de pestana, sin mover el foco. */}
+      <span role="status" className="sr-only">
+        {isLoading || isError ? "" : `${list.length} ${pluralizeEs(list.length, "entrada")} ${tab === "upcoming" ? pluralizeEs(list.length, "próxima") : pluralizeEs(list.length, "pasada")}`}
+      </span>
 
-      {isLoading ? (
-        <CardsSkeleton />
-      ) : isError ? (
-        <NightEmpty icon={<Ticket className="size-icon-empty" />} title="No pudimos cargar tus partidos" action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>} />
-      ) : list.length === 0 ? (
-        <NightEmpty
-          icon={tab === "upcoming" ? <NoMatchesIcon /> : <Ticket className="size-icon-empty" />}
-          fill
-          title={tab === "upcoming" ? "No tienes entradas próximas" : "Aún no tienes entradas pasadas"}
-          description={tab === "upcoming" ? "Busca una pichanga y compra tu entrada." : undefined}
-          action={tab === "upcoming" ? <PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton> : undefined}
-        />
-      ) : (
-        <ul className="grid grid-cols-1 gap-3">
-          {list.map((m) => (
-            <li key={m.id}>
-              <TicketRow match={m} onOpen={() => setLocation(PLAY_ROUTES.pass(m))} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <div id={panelId} role="tabpanel" aria-label={tab === "upcoming" ? "Entradas próximas" : "Entradas pasadas"} className="flex flex-1 flex-col">
+        {isLoading ? (
+          <div className="grid grid-cols-1 gap-3" aria-busy="true" aria-live="polite">
+            <span className="sr-only">Cargando tus entradas…</span>
+            {[0, 1, 2].map((i) => <TicketRowSkeleton key={i} />)}
+          </div>
+        ) : isError ? (
+          <LoadError fill title="No pudimos cargar tus entradas" onRetry={() => void refetch()} retrying={isRefetching} />
+        ) : list.length === 0 ? (
+          <NightEmpty
+            icon={tab === "upcoming" ? <NoMatchesIcon /> : <Ticket className="size-icon-empty" />}
+            fill
+            title={tab === "upcoming" ? "No tienes entradas próximas" : "Aún no tienes entradas pasadas"}
+            description={tab === "upcoming" ? "Busca una pichanga y compra tu entrada." : undefined}
+            action={tab === "upcoming" ? <PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton> : undefined}
+          />
+        ) : (
+          <ul className="grid grid-cols-1 gap-3" aria-label={tab === "upcoming" ? "Entradas próximas" : "Entradas pasadas"}>
+            {list.map((m) => (
+              <li key={m.id}>
+                <TicketRow match={m} onOpen={() => setLocation(PLAY_ROUTES.pass(m))} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
@@ -351,22 +357,33 @@ function MineView() {
 // ───────────── Perfil ─────────────
 
 function ProfileView({ user }: { user: CurrentUser }) {
-  const { data: playerProfile } = usePlayerProfile();
+  const { data: playerProfile, isLoading, isError, refetch, isRefetching } = usePlayerProfile();
   const isHost = !!playerProfile?.isHost;
   return (
-    <div className="mx-auto w-full max-w-content space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
+    <div className={cn(PAGE_NARROW, "space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6")}>
+      {/* Hasta saber si es anfitrion el titulo es "Perfil": sin parpadeo de "Perfil de anfitrion". */}
       <NightHeading>{isHost ? "Perfil de anfitrión" : "Perfil"}</NightHeading>
-      <section className="flex items-center gap-4">
+      <section className="flex items-center gap-4" aria-label="Tu cuenta">
         <ProfilePhoto name={user.name} avatar={user.avatar} />
         <div className="min-w-0">
           <p className="truncate text-subheading font-bold text-night-text">{user.name}</p>
           <p className="truncate text-body text-night-muted">{user.email}</p>
         </div>
       </section>
-      <ProfileForm user={user} profile={isHost ? "host" : "player"} />
-      <Button type="button" variant="crimson-outline" size="lg" className="w-full" onClick={() => void logout()}>
+      {isLoading ? (
+        <div className="space-y-field-gap" aria-busy="true" aria-live="polite">
+          <span className="sr-only">Cargando tu perfil…</span>
+          {[0, 1, 2, 3, 4].map((i) => <NightSkeleton key={i} className="h-field w-full rounded-control" />)}
+        </div>
+      ) : isError || !playerProfile ? (
+        <LoadError title="No pudimos cargar tu perfil" onRetry={() => void refetch()} retrying={isRefetching} />
+      ) : (
+        <ProfileForm user={user} profile={isHost ? "host" : "player"} />
+      )}
+      {/* Cerrar sesion va aparte del guardado. */}
+      <PitchButton variant="danger" className="w-full" onClick={() => void logout()}>
         Cerrar sesión
-      </Button>
+      </PitchButton>
     </div>
   );
 }
@@ -374,16 +391,10 @@ function ProfileView({ user }: { user: CurrentUser }) {
 // ───────────── Detalle en movil: pantalla completa ─────────────
 
 function MatchPage({ matchId, userId }: { matchId: string; userId: string }) {
-  const [, setLocation] = useLocation();
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
-      <header className="sticky top-0 z-sticky flex h-16 items-center gap-2 bg-night/90 px-page-h shadow-night-bar">
-        <NightIconButton aria-label="Volver" onClick={() => leaveWith(() => setLocation(backTarget()))}>
-          <ArrowLeft className="size-icon-lg" aria-hidden />
-        </NightIconButton>
-        <p className="text-body font-bold uppercase text-night-text">Detalle del partido</p>
-      </header>
-      <div className="flex-1"><MatchDetailView matchId={matchId} currentUserId={userId} /></div>
+      <MobileSubHeader title="Detalle del partido" />
+      <div className="flex-1"><MatchDetailView matchId={matchId} currentUserId={userId} titleLevel={2} /></div>
     </div>
   );
 }
@@ -394,12 +405,7 @@ function PayPage({ matchId, user }: { matchId: string; user: CurrentUser }) {
   const [, setLocation] = useLocation();
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
-      <header className="sticky top-0 z-sticky flex h-16 items-center gap-2 bg-night/90 px-page-h shadow-night-bar">
-        <NightIconButton aria-label="Volver" onClick={() => (window.history.length > 1 ? window.history.back() : setLocation(PLAY_ROUTES.match(matchId)))}>
-          <ArrowLeft className="size-icon-lg" aria-hidden />
-        </NightIconButton>
-        <p className="text-body font-bold uppercase text-night-text">Confirmar y pagar</p>
-      </header>
+      <MobileSubHeader title="Confirmar y pagar" onBack={() => setLocation(PLAY_ROUTES.match(matchId))} />
       <div className="flex flex-1 flex-col"><MatchCheckoutView matchId={matchId} me={user} /></div>
     </div>
   );
@@ -411,12 +417,7 @@ function PassPage({ matchId, user }: { matchId: string; user: CurrentUser }) {
   const [, setLocation] = useLocation();
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
-      <header className="sticky top-0 z-sticky flex h-16 items-center gap-2 bg-night/90 px-page-h shadow-night-bar">
-        <NightIconButton aria-label="Volver" onClick={() => (window.history.length > 1 ? window.history.back() : setLocation(PLAY_ROUTES.mine))}>
-          <ArrowLeft className="size-icon-lg" aria-hidden />
-        </NightIconButton>
-        <p className="text-body font-bold uppercase text-night-text">Mi entrada</p>
-      </header>
+      <MobileSubHeader title="Mi entrada" onBack={() => setLocation(PLAY_ROUTES.mine)} />
       <div className="flex-1"><MatchPassView matchId={matchId} me={user} /></div>
     </div>
   );
@@ -456,8 +457,9 @@ export default function PlayPage() {
   if (payId) {
     return (
       <PlayerShell active="feed">
-        <div className="flex min-h-dvh flex-col space-y-3 py-6">
+        <div className={cn(PAGE_NARROW, "flex flex-col space-y-3 py-6")}>
           <NightBackLink label="Volver al partido" onClick={() => setLocation(PLAY_ROUTES.match(payId))} />
+          <NightHeading>Confirmar y pagar</NightHeading>
           <div className="flex w-full flex-1 flex-col">
             <MatchCheckoutView matchId={payId} me={user} />
           </div>
@@ -471,7 +473,8 @@ export default function PlayPage() {
   if (passId) {
     return (
       <PlayerShell active="mine">
-        <div className="space-y-3 py-6">
+        <div className={cn(PAGE_NARROW, "space-y-3 py-6")}>
+          <h1 className="sr-only">Mi entrada</h1>
           <NightBackLink label="Volver a mis entradas" onClick={() => setLocation(PLAY_ROUTES.mine)} />
           <MatchPassView matchId={passId} me={user} />
         </div>
@@ -499,7 +502,7 @@ export default function PlayPage() {
     return <PlayerShell active="host"><HostMatchPage /></PlayerShell>;
   }
   if (location.startsWith(PLAY_ROUTES.host)) {
-    return <PlayerShell active="host"><HostView userId={user.id} /></PlayerShell>;
+    return <PlayerShell active="host"><HostView /></PlayerShell>;
   }
   if (location.startsWith(PLAY_ROUTES.profile)) {
     return <PlayerShell active="profile"><ProfileView user={user} /></PlayerShell>;

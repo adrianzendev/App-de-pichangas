@@ -64,6 +64,8 @@ interface ComboboxProps {
   createLabel?: string
   /** id del <input>, para enlazarlo con un <label htmlFor>. */
   id?: string
+  /** Campo bloqueado (p. ej. provincia antes de elegir la region): no abre la lista y se ve atenuado. */
+  disabled?: boolean
 }
 
 export function Combobox({
@@ -83,6 +85,7 @@ export function Combobox({
   onCreateOption,
   createLabel = "Usar",
   id,
+  disabled = false,
 }: ComboboxProps) {
   const [searchTerm, setSearchTerm] = React.useState("")
   const [isOpen, setIsOpen] = React.useState(false)
@@ -338,6 +341,8 @@ export function Combobox({
         <input
           ref={inputRef}
           id={id}
+          disabled={disabled}
+          aria-disabled={disabled || undefined}
           type="text"
           value={searchTerm || selectedLabel}
           onChange={handleInputChange}
@@ -347,7 +352,7 @@ export function Combobox({
           className={cn(
             "w-full h-field px-4 py-2 pr-10 border border-field rounded-control text-base",
             "focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-100",
-            "bg-white text-gray-900 placeholder:text-placeholder",
+            "bg-white text-gray-900 placeholder:text-placeholder disabled:cursor-not-allowed disabled:opacity-50",
             className
           )}
           autoComplete="off"

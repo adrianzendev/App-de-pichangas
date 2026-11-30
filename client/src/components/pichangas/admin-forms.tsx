@@ -62,31 +62,31 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
       onCancel={onClose}
       onSubmit={submit}
       submitLabel={saving ? "Guardando…" : venue ? "Guardar cambios" : "Crear cancha"}
-      submitDisabled={saving}
+      saving={saving}
     >
-      <AdminField label="Nombre" htmlFor="av-name" error={tried && bad.name && "Mínimo 3 caracteres."}>
-        <AdminInput id="av-name" value={f.name} maxLength={120} aria-invalid={tried && bad.name} onChange={(e) => set("name", e.target.value)} />
+      <AdminField label="Nombre" required htmlFor="av-name" error={tried && bad.name && "Mínimo 3 caracteres."}>
+        <AdminInput id="av-name" value={f.name} maxLength={120} onChange={(e) => set("name", e.target.value)} />
       </AdminField>
       <div className="grid grid-cols-2 gap-field-gap">
-        <AdminField label="Distrito" htmlFor="av-district" error={tried && bad.district && "Indica el distrito."}>
-          <AdminInput id="av-district" value={f.district} maxLength={80} aria-invalid={tried && bad.district} onChange={(e) => set("district", e.target.value)} />
+        <AdminField label="Distrito" required htmlFor="av-district" error={tried && bad.district && "Indica el distrito."}>
+          <AdminInput id="av-district" value={f.district} maxLength={80} onChange={(e) => set("district", e.target.value)} />
         </AdminField>
-        <AdminField label="Ciudad" htmlFor="av-city" error={tried && bad.city && "Indica la ciudad."}>
-          <AdminInput id="av-city" value={f.city} maxLength={80} aria-invalid={tried && bad.city} onChange={(e) => set("city", e.target.value)} />
+        <AdminField label="Ciudad" required htmlFor="av-city" error={tried && bad.city && "Indica la ciudad."}>
+          <AdminInput id="av-city" value={f.city} maxLength={80} onChange={(e) => set("city", e.target.value)} />
         </AdminField>
       </div>
-      <AdminField label="Dirección (opcional)" htmlFor="av-address">
+      <AdminField label="Dirección" optional htmlFor="av-address">
         <AdminInput id="av-address" value={f.address} maxLength={200} onChange={(e) => set("address", e.target.value)} />
       </AdminField>
       <div className="grid grid-cols-2 gap-field-gap">
         <AdminField label="Superficie" htmlFor="av-surface">
           <AdminSelect id="av-surface" options={SURFACES} value={f.surface} onChange={(e) => set("surface", e.target.value)} />
         </AdminField>
-        <AdminField label="Por hora (S/)" htmlFor="av-price" error={tried && bad.price && "Entre 0 y 5000."}>
-          <AdminInput id="av-price" type="number" inputMode="decimal" min={0} max={5000} value={f.pricePerHour} aria-invalid={tried && bad.price} onChange={(e) => set("pricePerHour", e.target.value)} />
+        <AdminField label="Por hora (S/)" optional htmlFor="av-price" error={tried && bad.price && "Entre 0 y 5000."}>
+          <AdminInput id="av-price" type="number" inputMode="decimal" min={0} max={5000} value={f.pricePerHour} onChange={(e) => set("pricePerHour", e.target.value)} />
         </AdminField>
       </div>
-      <AdminField label="Teléfono (opcional)" htmlFor="av-phone">
+      <AdminField label="Teléfono" optional htmlFor="av-phone">
         <AdminInput id="av-phone" type="tel" inputMode="tel" value={f.phone} maxLength={20} onChange={(e) => set("phone", e.target.value)} />
       </AdminField>
     </AdminFormDialog>
@@ -162,28 +162,28 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
       onCancel={onClose}
       onSubmit={submit}
       submitLabel={saving ? "Guardando…" : player ? "Guardar cambios" : isHostProfile ? "Crear anfitrión" : "Crear jugador"}
-      submitDisabled={saving}
+      saving={saving}
     >
       <div className="flex items-center gap-4" data-testid="admin-player-photo">
         <UserAvatar name={f.name || "Jugador"} avatar={photo} size="xl" />
         <div className="space-y-1">
           <NightInput ref={photoInput} id="ap-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" data-testid="input-player-photo" onChange={(e) => void changePhoto(e.target.files?.[0])} />
           {player ? (
-            <AdminButton onClick={() => photoInput.current?.click()} disabled={uploading}><Camera className="size-icon-md" aria-hidden />{uploading ? "Subiendo…" : "Cambiar foto"}</AdminButton>
+            <AdminButton onClick={() => photoInput.current?.click()} isLoading={uploading}><Camera className="size-icon-md" aria-hidden />{uploading ? "Subiendo…" : "Cambiar foto"}</AdminButton>
           ) : (
             <p className="text-label text-night-muted">La foto se puede cambiar después de crear al jugador.</p>
           )}
           {player && <p className="text-caption text-night-muted">JPG, PNG o WebP · máx. 8 MB</p>}
         </div>
       </div>
-      <AdminField label="Nombre" htmlFor="ap-name" error={tried && badName && "Mínimo 2 caracteres."}>
-        <AdminInput id="ap-name" value={f.name} maxLength={80} aria-invalid={tried && badName} onChange={(e) => setF({ ...f, name: e.target.value })} />
+      <AdminField label="Nombre" required htmlFor="ap-name" error={tried && badName && "Mínimo 2 caracteres."}>
+        <AdminInput id="ap-name" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />
       </AdminField>
-      <AdminField label="Correo" htmlFor="ap-email" error={tried && badEmail && "Escribe un correo válido."}>
-        <AdminInput id="ap-email" type="email" value={f.email} maxLength={120} aria-invalid={tried && badEmail} onChange={(e) => setF({ ...f, email: e.target.value })} />
+      <AdminField label="Correo" required htmlFor="ap-email" error={tried && badEmail && "Escribe un correo válido."}>
+        <AdminInput id="ap-email" type="email" value={f.email} maxLength={120} onChange={(e) => setF({ ...f, email: e.target.value })} />
       </AdminField>
-      <AdminField label="WhatsApp (opcional)" htmlFor="ap-wa" error={tried && badPhone && "Solo números (6 a 15 dígitos), por ejemplo 51987654321."} hint={player ? undefined : "La cuenta se crea sin contraseña: el jugador la define al activarla."}>
-        <AdminInput id="ap-wa" type="tel" inputMode="tel" value={f.whatsapp} maxLength={16} aria-invalid={tried && badPhone} onChange={(e) => setF({ ...f, whatsapp: e.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "") })} />
+      <AdminField label="WhatsApp" optional htmlFor="ap-wa" error={tried && badPhone && "Solo números (6 a 15 dígitos), por ejemplo 51987654321."} hint={player ? undefined : "La cuenta se crea sin contraseña: el jugador la define al activarla."}>
+        <AdminInput id="ap-wa" type="tel" inputMode="tel" value={f.whatsapp} maxLength={16} onChange={(e) => setF({ ...f, whatsapp: e.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "") })} />
       </AdminField>
       {isHostProfile ? (
         <>
@@ -193,28 +193,28 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
         </>
       ) : (
         <>
-        <AdminField label="Fecha de nacimiento (opcional)" htmlFor="ap-age" error={tried && badAge && `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años.`}>
-            <AdminInput id="ap-age" type="date" min={dates.min} max={dates.max} value={f.birthDate} aria-invalid={tried && badAge} onChange={(e) => setF({ ...f, birthDate: e.target.value })} />
+        <AdminField label="Fecha de nacimiento" optional htmlFor="ap-age" error={tried && badAge && `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años.`}>
+            <AdminInput id="ap-age" type="date" min={dates.min} max={dates.max} value={f.birthDate} onChange={(e) => setF({ ...f, birthDate: e.target.value })} />
         </AdminField>
-        <AdminField label="Posición" htmlFor="ap-pos">
+        <AdminField label="Posición" optional htmlFor="ap-pos">
           <AdminSelect id="ap-pos" value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} options={[{ value: "none", label: "Sin posición" }, ...POSITION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
         </AdminField>
-        <AdminField label="Alias (opcional)" htmlFor="ap-alias">
+        <AdminField label="Alias" optional htmlFor="ap-alias">
           <AdminInput id="ap-alias" value={f.alias} maxLength={40} onChange={(e) => setF({ ...f, alias: e.target.value })} />
         </AdminField>
-        <AdminField label="Sexo (opcional)" htmlFor="ap-sex">
+        <AdminField label="Sexo" optional htmlFor="ap-sex">
           <AdminSelect id="ap-sex" value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })} options={[{ value: "none", label: "Sin especificar" }, ...SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
         </AdminField>
-        <AdminField label="Región (opcional)" htmlFor="ap-region">
+        <AdminField label="Región" optional htmlFor="ap-region">
           <AdminInput id="ap-region" value={f.region} maxLength={80} onChange={(e) => setF({ ...f, region: e.target.value })} />
         </AdminField>
-        <AdminField label="Provincia (opcional)" htmlFor="ap-province">
+        <AdminField label="Provincia" optional htmlFor="ap-province">
           <AdminInput id="ap-province" value={f.province} maxLength={80} onChange={(e) => setF({ ...f, province: e.target.value })} />
         </AdminField>
-        <AdminField label="Distrito (opcional)" htmlFor="ap-district">
+        <AdminField label="Distrito" optional htmlFor="ap-district">
           <AdminInput id="ap-district" value={f.district} maxLength={80} onChange={(e) => setF({ ...f, district: e.target.value })} />
         </AdminField>
-        <AdminField label="Bio (opcional)" htmlFor="ap-bio">
+        <AdminField label="Bio" optional htmlFor="ap-bio">
           <AdminTextarea id="ap-bio" rows={4} maxLength={500} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />
         </AdminField>
         </>

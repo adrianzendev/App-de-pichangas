@@ -1,14 +1,19 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useMutation } from "@tanstack/react-query";
-import { NightInput } from "@/components/pichangas/night-controls";
-import { PitchButton } from "@/components/pichangas/night-ui";
-import { AdminTextarea } from "@/components/pichangas/admin-ui";
+import { NightField, NightInput, NightTextarea } from "@/components/pichangas/night-controls";
+import { NightHeading, PitchButton } from "@/components/pichangas/night-ui";
+import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { GeoFields } from "@/components/pichangas/geo-fields";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCountries } from "@/hooks/use-countries";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, birthDateRange, useHostProfile, usePlayerProfile, type PlayerGender, type PlayerPosition } from "@/lib/pichangas";
+
+/** Selector con el tema night (el de ui/select es blanco). */
+const SELECT_CLASS = "border-night-border bg-night-lowest text-night-text hover:bg-night-low focus-visible:border-night-border focus-visible:ring-pitch";
 
 function splitPhone(full: string, countries: { code: string; phoneCode?: string | null }[]) {
   const digits = full.replace(/[^\d+]/g, "");
@@ -16,22 +21,19 @@ function splitPhone(full: string, countries: { code: string; phoneCode?: string 
   return match ? { country: match.code, number: digits.slice(match.phoneCode!.length) } : { country: "PE", number: digits.replace(/^\+/, "") };
 }
 
-// Editar cuenta del jugador: nombre (tabla de usuarios), edad y posicion (tabla player_profiles). El correo no se cambia aqui.
 /**
- * Perfil de jugador (nombre, correo, telefono, fecha de nacimiento, posicion) o de anfitrion (nombre, correo, telefono y presentacion).
+ * Perfil de jugador (nombre, correo, telefono, fecha de nacimiento, posicion...) o de anfitrion (nombre, correo, telefono y presentacion).
  * Son perfiles distintos: el de anfitrion no pide fecha de nacimiento ni posicion.
+ * "(opcional)" marca lo que el guardado no exige (todo menos nombre y correo, que llevan asterisco); Region, Provincia y Distrito van sin la palabra por pedido expreso.
+ * Sin el perfil cargado no se puede guardar (se pisarian los datos guardados con vacios).
  */
 export function ProfileForm({ user, profile: kind = "player" }: { user: { id: string; name: string; email: string; whatsapp?: string | null }; profile?: "player" | "host" }) {
   const isHostProfile = kind === "host";
-  const nameId = useId();
-  const emailId = useId();
-  const passwordId = useId();
-  const phoneId = useId();
-  const ageId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const { data: profile, isLoading } = usePlayerProfile();
-  const { data: hostProfile } = useHostProfile(isHostProfile);
-  const bioId = useId();
-  const [bio, setBio] = useState("");
+  const { data: hostProfile, isLoading: hostLoading, isError: hostError, refetch: refetchHost, isRefetching: hostRefetching } = useHostProfile(isHostProfile);
+  const ready = isHostProfile ? !!hostProfile : !!profile;
+  const [bio, setBio] = useState(hostProfile?.bio ?? "");
   const [name, setName] = useState(user.name);
   const countries = useCountries().filter((c) => c.phoneCode);
   // El telefono se guarda junto (+51987654321): se separa en pais (prefijo mas largo que coincida) y numero.
@@ -40,17 +42,15 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
   const [currentPassword, setCurrentPassword] = useState("");
   const [country, setCountry] = useState(initial.country);
   const [number, setNumber] = useState(initial.number);
-  const [birthDate, setBirthDate] = useState("");
-  const [position, setPosition] = useState<PlayerPosition | null>(null);
+  const [birthDate, setBirthDate] = useState(profile?.birthDate ?? "");
+  const [position, setPosition] = useState<PlayerPosition | null>(profile?.position ?? null);
   // Datos personales opcionales del jugador.
-  const [alias, setAlias] = useState("");
-  const [gender, setGender] = useState<PlayerGender | null>(null);
-  const [region, setRegion] = useState("");
-  const [province, setProvince] = useState("");
-  const [district, setDistrict] = useState("");
-  const [playerBio, setPlayerBio] = useState("");
-  const aliasId = useId();
-  const playerBioId = useId();
+  const [alias, setAlias] = useState(profile?.alias ?? "");
+  const [gender, setGender] = useState<PlayerGender | null>(profile?.gender ?? null);
+  const [region, setRegion] = useState(profile?.region ?? "");
+  const [province, setProvince] = useState(profile?.province ?? "");
+  const [district, setDistrict] = useState(profile?.district ?? "");
+  const [playerBio, setPlayerBio] = useState(profile?.bio ?? "");
   const [submitted, setSubmitted] = useState(false);
 
   // Cuando llega el perfil guardado, se rellena el formulario.
@@ -116,110 +116,121 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    if (nameError || (!isHostProfile && ageError) || phoneError || emailError || passwordError) return;
+    if (!ready) return;
+    // Los errores se pintan en el mismo render y el foco va al primer campo con error.
+    flushSync(() => setSubmitted(true));
+    if (nameError || (!isHostProfile && ageError) || phoneError || emailError || passwordError) {
+      formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+      return;
+    }
     save.mutate();
   };
 
-  return (
-    <form onSubmit={onSubmit} className="space-y-field-gap" aria-label="Editar cuenta" aria-busy={isLoading}>
-      <h2 className="text-subheading font-bold text-night-text">{isHostProfile ? "Editar perfil de anfitrión" : "Editar cuenta"}</h2>
-
-      <div className="space-y-2">
-        <label htmlFor={nameId} className="text-label font-bold text-night-muted">Nombre</label>
-        <NightInput id={nameId} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" aria-invalid={submitted && !!nameError} />
-        {submitted && nameError && <p className="text-caption font-bold text-crimson">{nameError}</p>}
+  if (isHostProfile && hostLoading) {
+    return (
+      <div className="space-y-field-gap" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Cargando tu perfil…</span>
+        {[0, 1, 2, 3].map((i) => <NightSkeleton key={i} className="h-field w-full rounded-control" />)}
       </div>
+    );
+  }
+  if (isHostProfile && (hostError || !hostProfile)) {
+    return <LoadError title="No pudimos cargar tu perfil" onRetry={() => void refetchHost()} retrying={hostRefetching} />;
+  }
+
+  const saveReason = !ready ? "Cargando tu perfil…" : !dirty ? "No hay cambios por guardar." : null;
+  const saveReasonId = "profile-save-reason";
+
+  return (
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-field-gap" aria-label="Editar cuenta" aria-busy={isLoading}>
+      <NightHeading level={2}>Tus datos</NightHeading>
+
+      <NightField label="Nombre" required error={submitted && nameError}>
+        {(c) => <NightInput {...c} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" />}
+      </NightField>
 
       {!isHostProfile && (
-        <div className="space-y-2">
-          <label htmlFor={aliasId} className="text-label font-bold text-night-muted">Alias (opcional)</label>
-          <NightInput id={aliasId} value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} placeholder="Cómo te dicen en la cancha" />
-        </div>
+        <NightField label="Alias" optional>
+          {(c) => <NightInput {...c} value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} placeholder="Cómo te dicen en la cancha" />}
+        </NightField>
       )}
 
-      <div className="space-y-2">
-        <label htmlFor={emailId} className="text-label font-bold text-night-muted">Correo</label>
-        <NightInput id={emailId} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} aria-invalid={submitted && !!emailError} />
-        {submitted && emailError && <p className="text-caption font-bold text-crimson">{emailError}</p>}
-      </div>
+      <NightField label="Correo" required error={submitted && emailError}>
+        {(c) => <NightInput {...c} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} />}
+      </NightField>
 
       {emailChanged && (
-        <div className="space-y-2">
-          <label htmlFor={passwordId} className="text-label font-bold text-night-muted">Contraseña actual</label>
-          <NightInput id={passwordId} type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} aria-invalid={submitted && !!passwordError} />
-          {submitted && passwordError && <p className="text-caption font-bold text-crimson">{passwordError}</p>}
-        </div>
+        <NightField label="Contraseña actual" required error={submitted && passwordError}>
+          {(c) => <NightInput {...c} type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />}
+        </NightField>
       )}
 
-      <div className="space-y-2">
-        <label htmlFor={phoneId} className="text-label font-bold text-night-muted">Teléfono</label>
-        <div className="flex gap-3">
-          <Select value={country} onValueChange={setCountry}>
-            <SelectTrigger aria-label="País del teléfono" className="w-28 shrink-0 border-night-border bg-night-lowest px-3 hover:bg-night-low"><SelectValue>{dial}</SelectValue></SelectTrigger>
-            <SelectContent>
-              {countries.map((c) => <SelectItem key={c.code} value={c.code}>{c.name} ({c.phoneCode})</SelectItem>)}
-            </SelectContent>
-          </Select>
-          <NightInput className="min-w-0 flex-1" id={phoneId} type="tel" inputMode="tel" autoComplete="tel-national" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={15} placeholder="987 654 321" aria-invalid={submitted && !!phoneError} />
-        </div>
-        {submitted && phoneError && <p className="text-caption font-bold text-crimson">{phoneError}</p>}
-      </div>
+      <NightField label="Teléfono" optional error={submitted && phoneError}>
+        {(c) => (
+          <div className="flex gap-3">
+            <Select value={country} onValueChange={setCountry}>
+              <SelectTrigger aria-label="País del teléfono" className={cn("w-28 shrink-0 px-3", SELECT_CLASS)}><SelectValue>{dial}</SelectValue></SelectTrigger>
+              <SelectContent>
+                {countries.map((k) => <SelectItem key={k.code} value={k.code}>{k.name} ({k.phoneCode})</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <NightInput {...c} className="min-w-0 flex-1" type="tel" inputMode="tel" autoComplete="tel-national" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={15} placeholder="987 654 321" />
+          </div>
+        )}
+      </NightField>
 
       {isHostProfile ? (
         <>
-      <div className="space-y-2">
-        <label htmlFor={bioId} className="text-label font-bold text-night-muted">Presentación (opcional)</label>
-        <AdminTextarea id={bioId} rows={5} maxLength={500} value={bio} placeholder="Cuéntales a los jugadores quién eres, cómo organizas tus partidos y qué pueden esperar." onChange={(e) => setBio(e.target.value)} />
-        <p className="text-caption text-night-muted">Se muestra en el detalle de tus partidos. {bio.length}/500</p>
-        {hostProfile?.hostSince && <p className="text-caption text-night-muted">Anfitrión desde {new Date(hostProfile.hostSince).toLocaleDateString("es-PE", { month: "long", year: "numeric" })}.</p>}
-      </div>
-
+          <NightField label="Presentación" optional hint={`Se muestra en el detalle de tus partidos. ${bio.length}/500`}>
+            {(c) => <NightTextarea {...c} rows={5} maxLength={500} value={bio} placeholder="Cuéntales a los jugadores quién eres, cómo organizas tus partidos y qué pueden esperar." onChange={(e) => setBio(e.target.value)} />}
+          </NightField>
+          {hostProfile?.hostSince && <p className="text-caption text-night-muted">Anfitrión desde {new Date(hostProfile.hostSince).toLocaleDateString("es-PE", { month: "long", year: "numeric" })}.</p>}
         </>
       ) : (
         <>
-      <div className="space-y-2">
-        <label htmlFor={ageId} className="text-label font-bold text-night-muted">Fecha de nacimiento</label>
-        <NightInput id={ageId} type="date" min={dates.min} max={dates.max} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} aria-invalid={submitted && !!ageError} />
-        {submitted && ageError && <p className="text-caption font-bold text-crimson">{ageError}</p>}
-      </div>
+          <NightField label="Fecha de nacimiento" optional error={submitted && ageError}>
+            {(c) => <NightInput {...c} type="date" min={dates.min} max={dates.max} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />}
+          </NightField>
 
-      <div className="space-y-2">
-        <p className="text-label font-bold text-night-muted" id={`${ageId}-pos`}>Posición</p>
-        <Select value={position ?? "none"} onValueChange={(v) => setPosition(v === "none" ? null : (v as PlayerPosition))}>
-          <SelectTrigger aria-labelledby={`${ageId}-pos`} className="border-night-border bg-night-lowest hover:bg-night-low"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">Sin posición</SelectItem>
-            {POSITION_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
+          <NightField label="Posición" optional>
+            {({ id }) => (
+              <Select value={position ?? "none"} onValueChange={(v) => setPosition(v === "none" ? null : (v as PlayerPosition))}>
+                <SelectTrigger id={id} className={SELECT_CLASS}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Sin posición</SelectItem>
+                  {POSITION_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+          </NightField>
 
-      <div className="space-y-2">
-        <p className="text-label font-bold text-night-muted" id={`${ageId}-sex`}>Sexo (opcional)</p>
-        <Select value={gender ?? "none"} onValueChange={(v) => setGender(v === "none" ? null : (v as PlayerGender))}>
-          <SelectTrigger aria-labelledby={`${ageId}-sex`} className="border-night-border bg-night-lowest hover:bg-night-low"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">Prefiero no decirlo</SelectItem>
-            {SEX_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-          </SelectContent>
-        </Select>
-      </div>
+          <NightField label="Sexo" optional>
+            {({ id }) => (
+              <Select value={gender ?? "none"} onValueChange={(v) => setGender(v === "none" ? null : (v as PlayerGender))}>
+                <SelectTrigger id={id} className={SELECT_CLASS}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Prefiero no decirlo</SelectItem>
+                  {SEX_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+          </NightField>
 
-      <GeoFields region={region} province={province} district={district} onRegionChange={setRegion} onProvinceChange={setProvince} onDistrictChange={setDistrict} />
+          {/* Region, provincia y distrito: sin "(opcional)" por pedido expreso; Provincia y Distrito quedan deshabilitados hasta elegir el nivel superior. */}
+          <GeoFields region={region} province={province} district={district} onRegionChange={setRegion} onProvinceChange={setProvince} onDistrictChange={setDistrict} />
 
-      <div className="space-y-2">
-        <label htmlFor={playerBioId} className="text-label font-bold text-night-muted">Bio (opcional)</label>
-        <AdminTextarea id={playerBioId} rows={4} maxLength={500} value={playerBio} placeholder="Cuéntanos de ti: con qué equipo juegas, cuánto tiempo llevas, qué te gusta del fútbol…" onChange={(e) => setPlayerBio(e.target.value)} />
-        <p className="text-caption text-night-muted">{playerBio.length}/500</p>
-      </div>
-
+          <NightField label="Bio" optional hint={`${playerBio.length}/500`}>
+            {(c) => <NightTextarea {...c} rows={4} maxLength={500} value={playerBio} placeholder="Cuéntanos de ti: con qué equipo juegas, cuánto tiempo llevas, qué te gusta del fútbol…" onChange={(e) => setPlayerBio(e.target.value)} />}
+          </NightField>
         </>
       )}
 
-      <PitchButton type="submit" className="w-full" disabled={save.isPending || isLoading || !dirty}>
-        {save.isPending ? "Guardando…" : "Guardar cambios"}
-      </PitchButton>
+      <div className="space-y-2">
+        <PitchButton type="submit" className="w-full" disabled={!ready || !dirty} isLoading={save.isPending} aria-describedby={saveReason ? saveReasonId : undefined}>
+          {save.isPending ? "Guardando…" : "Guardar cambios"}
+        </PitchButton>
+        {saveReason && !save.isPending && <p id={saveReasonId} className="text-center text-caption text-night-muted">{saveReason}</p>}
+      </div>
     </form>
   );
 }

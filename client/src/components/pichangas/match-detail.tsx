@@ -2,37 +2,45 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { markMatchSeen } from "@/lib/seen-matches";
-import { surfaceClass } from "@/components/pichangas/surface";
 import { useLocation } from "wouter";
-import { CalendarDays, Clock, FileText, Layers, MapPin, Search, Timer, Users } from "lucide-react";
+import { FileText } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
-import { UserAvatar } from "@/components/ui/user-avatar";
 import { RuleList } from "@/components/pichangas/rule-list";
 import { PlayerRow } from "@/components/pichangas/player-row";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
-import { CollapsibleCard, InfoTitle, InfoValue, OrganizerCard, SectionCard } from "@/components/pichangas/detail-cards";
-import { DirectionsButton } from "@/components/pichangas/directions-button";
+import { CollapsibleCard, SectionCard } from "@/components/pichangas/detail-cards";
 import { squadOf } from "@/lib/squad";
-import { Button } from "@/components/ui/button";
 import { SeatStepper } from "@/components/pichangas/seat-stepper";
 import { HoldCountdown, useSecondsLeft } from "@/components/pichangas/hold-countdown";
 import { UnpaidLeaveGuard } from "@/components/pichangas/unpaid-leave-guard";
 import { SquadList } from "@/components/pichangas/squad-list";
 import { InfoRow, MatchInfo } from "@/components/pichangas/match-info";
-import { NightBadge, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
+import { NightBadge, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { DetailSkeleton, LoadError } from "@/components/pichangas/night-states";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { pluralizeEs } from "@/lib/pluralize";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import {
-  FORMAT_LABEL, HOLD_MINUTES, SURFACE_LABEL, coverPhotos, dayLabel, hasEnded, hasStarted, priceLabel, spotsLeft, time12Label,
-  timeRange12, useJoinLeave, useMatch, type MatchDetail,
+  HOLD_MINUTES, coverPhotos, hasEnded, hasStarted, priceLabel, spotsLeft, time12Label,
+  useJoinLeave, useMatch, type MatchDetail,
 } from "@/lib/pichangas";
 
 interface MatchDetailViewProps {
   matchId: string;
   currentUserId?: string;
+  /** Nivel del titulo del partido: 1 en escritorio; 2 cuando la cabecera movil (`MobileSubHeader`) ya es el h1. */
+  titleLevel?: 1 | 2;
+}
+
+/** Estado del partido en lugar del boton de accion (cancelado, pago en verificacion...): texto con role=status, no un boton deshabilitado. */
+function StatusBlock({ children }: { children: ReactNode }) {
+  return (
+    <p role="status" className="flex min-h-12 w-full items-center justify-center rounded-full bg-night-high px-5 py-2 text-center text-label font-bold text-night-text lg:basis-full">
+      {children}
+    </p>
+  );
 }
 
 
@@ -52,7 +60,7 @@ function HoldExpiryWatcher({ iso, onExpire }: { iso: string; onExpire: () => voi
   return null;
 }
 
-export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps) {
+export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: MatchDetailViewProps) {
   const [, setLocation] = useLocation();
   const { data: match, isLoading, isError, refetch } = useMatch(matchId);
   const { join, leave } = useJoinLeave(matchId);
@@ -82,26 +90,9 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   }, [selecting]);
   const bumpExtra = (n: number) => { setExtraTouched(true); setExtraCount(n); };
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4 p-4" aria-busy="true">
-        <Skeleton className="h-8 w-2/3 bg-night-container" />
-        <Skeleton className="h-24 w-full bg-night-container" />
-        <Skeleton className="h-40 w-full bg-night-container" />
-      </div>
-    );
-  }
+  if (isLoading) return <DetailSkeleton className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")} />;
   if (isError || !match) {
-    return (
-      <div className="p-4">
-        <NightEmpty
-          icon={<Search className="size-icon-empty" />}
-          title="No pudimos cargar este partido"
-          description="Revisa tu conexión e inténtalo de nuevo."
-          action={<PitchButton onClick={() => refetch()}>Reintentar</PitchButton>}
-        />
-      </div>
-    );
+    return <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}><LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} /></div>;
   }
 
   const waitlist = match.players.filter((p) => p.status === "waitlist" && p.userId !== match.organizerId);
@@ -214,8 +205,8 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   const stepper = canPick || reservedUnpaid ? (
     <SeatStepper className="lg:ml-auto lg:shrink-0" label="Entradas" value={seatCount} min={minSeats} max={maxSeats} onAdd={addSeat} onRemove={removeSeat} />
   ) : null;
-  const joinLabel = left > 0 ? (seatCount > 1 ? "Comprar entradas" : "Comprar entrada") : "Inscribirme de suplente";
-  const payLabel = seatCount > 1 ? "Comprar entradas" : "Comprar entrada";
+  const joinLabel = left > 0 ? pluralizeEs(seatCount, "Comprar entrada", "Comprar entradas") : "Inscribirme de suplente";
+  const payLabel = pluralizeEs(seatCount, "Comprar entrada", "Comprar entradas");
   // Anotado sin pagar: va al pago con todos los cupos (los que ya tenia + los marcados).
   const payNow = () => {
     const go = () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?entradas=${seatCount}` : ""}`);
@@ -229,40 +220,44 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   };
 
   let cta: ReactNode;
+  // cta de solo estado (sin accion): la barra no muestra el total.
+  let statusOnly = false;
   if (cancelled) {
-    cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Partido cancelado</Button>;
+    statusOnly = true;
+    cta = <StatusBlock>Partido cancelado</StatusBlock>;
   } else if (isOrganizer) {
-    cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Eres el anfitrión de este partido</Button>;
+    statusOnly = true;
+    cta = <StatusBlock>Eres el anfitrión de este partido</StatusBlock>;
   } else if (started && !me?.paid) {
-    cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Inscripciones cerradas · el partido ya empezó</Button>;
+    statusOnly = true;
+    cta = <StatusBlock>Inscripciones cerradas · el partido ya empezó</StatusBlock>;
   } else if (me) {
     if (me.status === "waitlist") {
       cta = (
-        <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled={busy} onClick={() => setConfirmLeave(true)}>Salir de suplentes</Button>
+        <PitchButton variant="secondary" className="w-full lg:basis-full" isLoading={leave.isPending} disabled={busy} onClick={() => setConfirmLeave(true)}>Salir de suplentes</PitchButton>
       );
     } else if (me.paid && pending > 0 && me.receiptStatus === "pending") {
-      cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Pago en verificación</Button>;
+      cta = <StatusBlock>Pago en verificación</StatusBlock>;
     } else if (me.paid && pending > 0) {
       // Entradas extra reservados: se pagan aparte, sin tocar lo que ya pagaste.
       cta = (
         <div className="space-y-2 lg:contents">
-          {pending > 0 && (
-            <SeatStepper
-              className="lg:ml-auto lg:shrink-0" label="Entradas" value={pending} min={1} max={pending + extraMax}
-              onAdd={() => changeHeld(1)}
-              onRemove={() => changeHeld(-1)}
-            />
-          )}
-          <PitchButton className="w-full uppercase lg:basis-full" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pending === 1 ? "Comprar entrada" : "Comprar entradas"}</PitchButton>
+          <SeatStepper
+            className="lg:ml-auto lg:shrink-0" label="Entradas" value={pending} min={1} max={pending + extraMax}
+            onAdd={() => changeHeld(1)}
+            onRemove={() => changeHeld(-1)}
+          />
+          <PitchButton className="w-full lg:basis-full" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pluralizeEs(pending, "Comprar entrada", "Comprar entradas")}</PitchButton>
         </div>
       );
     } else if (!me.paid && me.receiptStatus === "pending") {
-      cta = <Button variant="night-secondary" size="lg" className="w-full uppercase" disabled>Pago en verificación</Button>;
+      statusOnly = true;
+      cta = <StatusBlock>Pago en verificación</StatusBlock>;
     } else if (!me.paid) {
       cta = (
         <div className="space-y-2 lg:contents">
           {stepper}
-          <PitchButton className="w-full uppercase lg:basis-full" disabled={busy} onClick={payNow}>{payLabel}</PitchButton>
+          <PitchButton className="w-full lg:basis-full" isLoading={join.isPending} disabled={busy} onClick={payNow}>{payLabel}</PitchButton>
         </div>
       );
     } else if (extraMax > 0) {
@@ -272,7 +267,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
         <div className="space-y-2 lg:contents">
           <SeatStepper className="lg:ml-auto lg:shrink-0" label="Entradas extra" value={n} min={1} max={extraMax} onAdd={() => bumpExtra(n + 1)} onRemove={() => bumpExtra(Math.max(1, n - 1))} />
           <PitchButton
-            className="w-full uppercase lg:basis-full" disabled={busy}
+            className="w-full lg:basis-full" isLoading={join.isPending} disabled={busy}
             onClick={() => join.mutate({ extra: n }, {
               onSuccess: async () => {
                 await qc.refetchQueries({ queryKey: matchKey });
@@ -282,7 +277,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
               onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar las entradas", description: e instanceof Error ? e.message : undefined }),
             })}
           >
-            {join.isPending ? "Reservando tu entrada…" : n > 1 ? "Comprar entradas" : "Comprar entrada"}
+            {join.isPending ? "Reservando tu entrada…" : pluralizeEs(n, "Comprar entrada", "Comprar entradas")}
           </PitchButton>
         </div>
       );
@@ -293,7 +288,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     cta = (
       <div className="space-y-2 lg:contents">
         {stepper}
-        <PitchButton className="w-full uppercase lg:basis-full" disabled={busy} onClick={requestJoin}>{join.isPending ? "Reservando tu entrada…" : joinLabel}</PitchButton>
+        <PitchButton className="w-full lg:basis-full" isLoading={join.isPending} disabled={busy} onClick={requestJoin}>{join.isPending ? "Reservando tu entrada…" : joinLabel}</PitchButton>
       </div>
     );
   }
@@ -304,39 +299,38 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   if (!cancelled && !isOrganizer) {
     if (me && me.status !== "waitlist" && (!me.paid || pending > 0) && me.holdExpiresAt) {
       holdIso = me.holdExpiresAt;
-      holdNote = <>Paga en <HoldCountdown iso={me.holdExpiresAt} /> (antes de las {time12Label(me.holdExpiresAt)}) o perderás {(me.paid ? pending : seatCount) > 1 ? "tus entradas" : "tu entrada"}.</>;
+      holdNote = <>Paga en <HoldCountdown iso={me.holdExpiresAt} /> (antes de las {time12Label(me.holdExpiresAt)}) o perderás {pluralizeEs(me.paid ? pending : seatCount, "tu entrada", "tus entradas")}.</>;
     } else if (me?.paid && pending === 0 && extraMax > 0 && extraTouched) {
-      holdNote = selDeadline ? <>Paga en <HoldCountdown iso={selDeadline} /> o perderás {Math.min(extraCount, extraMax) > 1 ? "tus entradas" : "tu entrada"}.</> : null;
+      holdNote = selDeadline ? <>Paga en <HoldCountdown iso={selDeadline} /> o perderás {pluralizeEs(Math.min(extraCount, extraMax), "tu entrada", "tus entradas")}.</> : null;
     } else if (!me && left > 0 && picks.length > 0) {
-      holdNote = selDeadline ? <>Paga en <HoldCountdown iso={selDeadline} /> o perderás {picks.length > 1 ? "tus entradas" : "tu entrada"}.</> : null;
+      holdNote = selDeadline ? <>Paga en <HoldCountdown iso={selDeadline} /> o perderás {pluralizeEs(picks.length, "tu entrada", "tus entradas")}.</> : null;
     }
   }
 
+  const Title = titleLevel === 1 ? "h1" : "h2";
+  const totalSeats = me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount);
+
   return (
     <div className="flex min-h-full flex-col">
-      {/* Movil: una columna en este orden. Escritorio: cuadricula de 2 columnas con posiciones fijas (lg:col-start-1 / lg:col-start-2), cada columna apila sus tarjetas. */}
-      <div className="flex-1 space-y-section-gap p-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 lg:p-0 lg:pb-6">
-        <div className="space-y-2 lg:col-span-2 lg:row-start-1">
-          <h1 className="text-heading font-extrabold uppercase text-night-text">{match.title}</h1>
+      {/* Una columna de lectura (672px) en todos los anchos: titulo, portada, datos, plantilla, reglas, suplentes y descripcion. */}
+      <div className={cn(PAGE_NARROW, "flex-1 space-y-section-gap px-page-h py-4 lg:px-0 lg:pb-6")}>
+        <div className="space-y-2">
+          <Title className="text-heading font-bold text-night-text">{match.title}</Title>
           <div className="flex flex-wrap gap-2">
-            {started && !hasEnded(match) && !cancelled && <NightBadge tone="crimson">En juego</NightBadge>}
+            {started && !hasEnded(match) && !cancelled && <NightBadge tone="accent">En juego</NightBadge>}
             {(hasEnded(match) || match.status === "finished") && match.status !== "cancelled" && <NightBadge tone="muted">Finalizado</NightBadge>}
+            {match.status === "cancelled" && <NightBadge tone="crimson">Cancelado</NightBadge>}
             {left === 1 && !cancelled && !started && <NightBadge tone="crimson">Última entrada</NightBadge>}
             {me?.status === "waitlist" && <NightBadge tone="pitch">Suplente</NightBadge>}
           </div>
         </div>
 
-        {/* Dos columnas independientes: cada una apila sus tarjetas, asi la altura de una no abre huecos en la otra. */}
-        <div className="space-y-section-gap lg:col-start-1 lg:row-start-2">
         <div className="relative h-36 overflow-hidden rounded-lg bg-night-high lg:h-72">
           <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className="h-full w-full" />
         </div>
 
         <MatchInfo match={match} organizer={{ name: organizerName, avatar: organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
 
-        </div>
-
-        <div className="space-y-section-gap lg:col-start-2 lg:row-start-2">
         <SquadList
           players={players}
           seatOf={seatOf}
@@ -370,24 +364,24 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
           </SectionCard>
         )}
 
-        </div>
-
-        {/* La descripcion va fuera de las cajas, a todo el ancho en escritorio (debajo de la plantilla y los datos): mismo InfoRow. */}
+        {/* La descripcion va fuera de las cajas: mismo InfoRow que los datos del partido. */}
         {match.description && (
-          <InfoRow icon={FileText} title="Descripción" className="px-1 lg:col-span-2 lg:row-start-3">
+          <InfoRow icon={FileText} title="Descripción" className="px-1">
             <span className="whitespace-pre-line">{match.description}</span>
           </InfoRow>
         )}
       </div>
 
-      {/* Accion principal fija al fondo: superficie propia (night-high, mas clara que el fondo) para que no se funda con la pagina; sin sombra. El boton se estira a todo el ancho, alineado con el contenido. */}
-      <div className="sticky bottom-0 border border-night-high bg-night-container p-4 lg:rounded-lg lg:p-6">
-        {/* Escritorio en dos filas: arriba el total y el selector de cupos; abajo el boton a todo el ancho. */}
+      {/* Accion principal fija al fondo: superficie propia (night-container) para que no se funda con la pagina; sin sombra. El boton se estira a todo el ancho, alineado con el contenido. */}
+      <div className={cn(PAGE_NARROW, "sticky bottom-0 border border-night-high bg-night-container px-page-h py-4 lg:rounded-lg lg:p-6")}>
+        {/* Dos filas: arriba el total y el selector de entradas (desde lg lado a lado); abajo la accion a todo el ancho. */}
         <div className="w-full lg:flex lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
-          <div className="mb-3 flex items-baseline justify-between lg:mb-0 lg:shrink-0 lg:flex-col lg:items-start lg:gap-1">
-            <span className="text-label font-bold uppercase text-night-muted">Total</span>
-            <span className="text-subheading font-extrabold text-pitch">{priceLabel(Number(match.pricePerPlayer) * (me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount)))}</span>
-          </div>
+          {!statusOnly && (
+            <div className="mb-3 flex items-baseline justify-between lg:mb-0 lg:shrink-0 lg:flex-col lg:items-start lg:gap-1">
+              <span className="text-label font-bold text-night-muted">Total</span>
+              <span className="text-subheading font-bold text-pitch">{priceLabel(Number(match.pricePerPlayer) * totalSeats)}</span>
+            </div>
+          )}
           {cta}
         </div>
         {/* Plazos de los DEMAS: cuando vence el primero se refresca el partido y sus entradas se liberan para el resto. */}
@@ -397,15 +391,17 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
         {holdIso && <HoldExpiryWatcher iso={holdIso} onExpire={() => { noticeExpired(holdIso); void refetch(); setPicked([]); setExtraCount(1); }} />}
         {selDeadline && !holdIso && <HoldExpiryWatcher iso={selDeadline} onExpire={() => { noticeExpired(selDeadline); setPicked([]); setExtraTouched(false); setExtraCount(1); }} />}
         {holdNote && <p className="mt-4 border-t border-night-high pt-3 text-center text-label font-bold text-crimson">{holdNote}</p>}
+        {/* Zona segura del telefono (barra de gestos) bajo el contenido de la barra. */}
+        <div className="h-safe-bottom lg:hidden" aria-hidden />
       </div>
 
       <Dialog open={expiredOpen} onOpenChange={setExpiredOpen}>
-        <DialogContent className="border-night-highest bg-night text-night-text">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-night-text">Se acabó el tiempo</DialogTitle>
-            <DialogDescription className="text-night-muted">No pagaste a tiempo y liberamos tus entradas para los demás jugadores. Si todavía quedan lugares, puedes volver a comprarlas.</DialogDescription>
+            <DialogTitle>Se acabó el tiempo</DialogTitle>
+            <DialogDescription>No pagaste a tiempo y liberamos tus entradas para los demás jugadores. Si todavía quedan lugares, puedes volver a comprarlas.</DialogDescription>
           </DialogHeader>
-          <PitchButton className="w-full uppercase" onClick={() => setExpiredOpen(false)}>Entendido</PitchButton>
+          <PitchButton className="w-full" onClick={() => setExpiredOpen(false)}>Entendido</PitchButton>
         </DialogContent>
       </Dialog>
 
@@ -414,7 +410,6 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
         onOpenChange={setConfirmLeave}
         title="¿Salir de la lista de suplentes?"
         confirmLabel="Salir"
-        cancelLabel="Quedarme"
         destructive
         onConfirm={onLeave}
       />

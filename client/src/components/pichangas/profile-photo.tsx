@@ -1,10 +1,13 @@
 import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
-import { NightInput } from "@/components/pichangas/night-controls";
+import { NightInput, RING } from "@/components/pichangas/night-controls";
+import { AvatarBadge } from "@/components/pichangas/host-avatar";
+import { Spinner } from "@/components/ui/spinner";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -40,13 +43,14 @@ export function ProfilePhoto({ name, avatar }: { name: string; avatar?: string |
         type="button"
         onClick={() => fileRef.current?.click()}
         disabled={upload.isPending}
+        aria-busy={upload.isPending || undefined}
         aria-label="Cambiar foto de perfil"
-        className="relative shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch disabled:opacity-60"
+        className={cn("relative shrink-0 rounded-full disabled:opacity-50", RING)}
       >
         <UserAvatar name={name} avatar={avatar} size="lg" />
-        <span aria-hidden className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full bg-night-high text-pitch">
-          <Camera className="size-icon-sm" />
-        </span>
+        <AvatarBadge size="lg" className="-bottom-1 -right-1 bg-night-high text-pitch">
+          {upload.isPending ? <Spinner size="xs" /> : <Camera className="size-icon-md" aria-hidden />}
+        </AvatarBadge>
       </button>
       <NightInput ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={onPick} />
     </>
