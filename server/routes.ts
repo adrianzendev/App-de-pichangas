@@ -13,7 +13,7 @@ import { z } from "zod";
 const deleteNativeTokenSchema = z.object({ token: z.string().trim().min(1).max(4096) });
 import { forceUserOffline } from "./presence-system.js";
 import { getVapidPublicKey, sendPushNotification, sendNewUserNotification } from "./push-notifications";
-import { sendWelcomeStudentEmail, sendActivationEmail, EMAIL_PREVIEWS } from "./email";
+import { sendWelcomeEmail, sendActivationEmail, EMAIL_PREVIEWS } from "./email";
 import { DEFAULT_PASSWORD, GENERIC_LOGIN_ERROR, DUMMY_PASSWORD_HASH, passwordProblem, newActivationToken, hashActivationToken, isActivationTokenShape, loginIpLimiter, loginAccountLimiter, registerLimiter, requestActivationIpLimiter, requestActivationAccountLimiter, activateLimiter, changePasswordLimiter } from "./auth-security";
 import { registerObjectStorageRoutes, ObjectStorageService } from "./object_storage";
 import sharp from "sharp";
@@ -437,7 +437,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('[Push] Error notifying admin of new user:', err)
       );
 
-      sendWelcomeStudentEmail(normalizedEmail, name)
+      sendWelcomeEmail(normalizedEmail, name)
         .catch(err => console.error('[EMAIL] Welcome email error:', err));
 
       res.json({ 
@@ -514,7 +514,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           supabaseUid: supabaseAuthUid || null,
         } as any);
         sendNewUserNotification(name || normalizedEmail, normalizedEmail, 'student', '').catch(() => {});
-        sendWelcomeStudentEmail(normalizedEmail, name || normalizedEmail.split('@')[0])
+        sendWelcomeEmail(normalizedEmail, name || normalizedEmail.split('@')[0])
           .catch(err => console.error('[EMAIL] Welcome email error (social):', err));
       }
 
