@@ -89,7 +89,7 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
       className={cn(
         surfaceClass(),
         onSelect && !disabled && "transition-colors duration-fast hover:bg-night-high",
-        selected && "bg-brand/30",
+        selected && "bg-night-highest",
         className,
       )}
     >
