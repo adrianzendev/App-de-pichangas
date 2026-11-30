@@ -821,6 +821,28 @@ export const PLAYER_POSITIONS = ["portero", "defensa", "mediocampista", "delante
 export const PLAYER_AGE_MIN = 10;
 export const PLAYER_AGE_MAX = 80;
 
+/** Fecha de nacimiento "YYYY-MM-DD" valida y dentro del rango de edad (+-1 dia: la zona horaria del navegador puede diferir de UTC). */
+export function isBirthDateInRange(v: string): boolean {
+  const d = new Date(`${v}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return false;
+  const now = new Date();
+  const min = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MAX, now.getUTCMonth(), now.getUTCDate() - 1));
+  const max = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MIN, now.getUTCMonth(), now.getUTCDate() + 1));
+  return d >= min && d <= max;
+}
+
+/** Campos del perfil de jugador que valida igual el jugador (PUT /api/player/profile) y el administrador. */
+export const playerProfileFields = {
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha de nacimiento no válida")
+    .refine(isBirthDateInRange, `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años`).nullable().optional(),
+  alias: z.string().trim().max(40).nullable().optional(),
+  gender: z.enum(PLAYER_GENDERS).nullable().optional(),
+  region: z.string().trim().max(80).nullable().optional(),
+  province: z.string().trim().max(80).nullable().optional(),
+  district: z.string().trim().max(80).nullable().optional(),
+  bio: z.string().trim().max(500).nullable().optional(),
+};
+
 // Perfil de jugador de pichangas (edad y posicion). Tabla propia: la de usuarios la comparten otras apps.
 export const playerProfiles = pgTable("player_profiles", {
   userId: varchar("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),

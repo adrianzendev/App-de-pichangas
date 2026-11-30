@@ -31,3 +31,18 @@ test("seatNumber: 0 para organizador, suplente y desconocido", () => {
 test("partido vacio", () => {
   assert.deepEqual(squadOf({ organizerId: "org", players: [player("org")] }), { players: [], seatOf: [], nextSeat: 1 });
 });
+
+test("las entradas extra sin pagar van al final y no mueven a los demás", () => {
+  const m = {
+    organizerId: "org",
+    players: [
+      { ...player("ana", 3), pendingSeats: 2 }, // pago 1+1 y reservo 2 extra
+      player("beto", 1),
+      player("carla"),
+    ],
+  };
+  const { seatOf, nextSeat } = squadOf(m);
+  // ana ocupa 1-2 (su lugar y 1 invitado pagado); beto 3-4; carla 5; las 2 extra de ana van despues: 6-7
+  assert.deepEqual(seatOf, [1, 3, 5]);
+  assert.equal(nextSeat, 8);
+});

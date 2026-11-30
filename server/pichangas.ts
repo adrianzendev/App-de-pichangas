@@ -12,7 +12,7 @@ import { venueDistrictCodes } from "@shared/peru-geo";
 import { IS_VERCEL, RUN_MIGRATIONS } from "./runtime";
 import {
   venues, matches, matchPlayers, matchMessages, openMessages, users, playerProfiles, bankAccounts,
-  PLAYER_POSITIONS, PLAYER_GENDERS, PLAYER_AGE_MIN, PLAYER_AGE_MAX,
+  PLAYER_POSITIONS, PLAYER_AGE_MIN, PLAYER_AGE_MAX, playerProfileFields,
   insertVenueSchema, insertMatchSchema,
   MATCH_FORMATS, MATCH_LEVELS, MATCH_GENDERS,
 } from "@shared/schema";
@@ -234,7 +234,6 @@ export async function releaseExpiredHolds() {
         // Una reserva sin pagar siempre vence: sin confirmed_at (filas viejas o de prueba) corre desde que se anoto.
         sql`coalesce(${matchPlayers.confirmedAt}, ${matchPlayers.joinedAt}) < now() - (${HOLD_MINUTES} * interval '1 minute')`,
         sql`${matchPlayers.userId} <> (select ${matches.organizerId} from ${matches} where ${matches.id} = ${matchPlayers.matchId})`,
-        sql`(select ${matches.startsAt} from ${matches} where ${matches.id} = ${matchPlayers.matchId}) > now()`,
       ))
       .returning({ matchId: matchPlayers.matchId });
     // Compras adicionales sin pagar a tiempo: se liberan SOLO los entradas extra; los ya pagados siguen intactos.
@@ -247,13 +246,13 @@ export async function releaseExpiredHolds() {
         sql`${matchPlayers.pendingSeats} > 0`,
         sql`${matchPlayers.receiptStatus} IS DISTINCT FROM 'pending'`,
         sql`coalesce(${matchPlayers.confirmedAt}, ${matchPlayers.joinedAt}) < now() - (${HOLD_MINUTES} * interval '1 minute')`,
-        sql`(select ${matches.startsAt} from ${matches} where ${matches.id} = ${matchPlayers.matchId}) > now()`,
       ))
       .returning({ matchId: matchPlayers.matchId });
     for (const matchId of new Set([...freed, ...freedExtra].map((f) => f.matchId))) {
       await db.transaction(async (tx) => {
         const [match] = await tx.select().from(matches).where(eq(matches.id, matchId)).for("update");
-        if (match && match.status !== "cancelled" && match.status !== "finished") await promoteWaitlist(tx, match);
+        // Ya empezado no admite inscripciones: se libera el lugar pero no se asciende a nadie de la lista de espera.
+        if (match && match.status !== "cancelled" && match.status !== "finished" && match.startsAt.getTime() > Date.now()) await promoteWaitlist(tx, match);
       });
     }
   } catch (error) {
@@ -312,20 +311,8 @@ export function registerPichangas(app: Express) {
     if (!userId) return;
     try {
       const parsed = z.object({
-        birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha de nacimiento no válida").refine((v) => {
-          const d = new Date(`${v}T00:00:00Z`);
-          const now = new Date();
-          const min = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MAX, now.getUTCMonth(), now.getUTCDate() - 1)); // +-1 dia: la zona horaria del navegador puede diferir de UTC
-          const max = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MIN, now.getUTCMonth(), now.getUTCDate() + 1));
-          return !Number.isNaN(d.getTime()) && d >= min && d <= max;
-        }, `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años`).nullable().optional(),
+        ...playerProfileFields,
         position: z.enum(PLAYER_POSITIONS).nullable(),
-        alias: z.string().trim().max(40).nullable().optional(),
-        gender: z.enum(PLAYER_GENDERS).nullable().optional(),
-        region: z.string().trim().max(80).nullable().optional(),
-        province: z.string().trim().max(80).nullable().optional(),
-        district: z.string().trim().max(80).nullable().optional(),
-        bio: z.string().trim().max(500).nullable().optional(),
       }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? "Datos inválidos" });
       // isHost NO se acepta aqui: solo el administrador asigna el rol de host (un jugador no puede promoverse).

@@ -197,7 +197,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     if (Number(match.pricePerPlayer) <= 0) { doJoin(true); return; }
     // Al ir a pagar los cupos se reservan por 10 minutos: si no se paga a tiempo se liberan para los demas.
     join.mutate({ paid: false, guests: seatCount - 1 }, {
-      onSuccess: () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?cupos=${seatCount}` : ""}`),
+      onSuccess: () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?entradas=${seatCount}` : ""}`),
       onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar tus entradas", description: e instanceof Error ? e.message : undefined }),
     });
   };
@@ -217,7 +217,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   const payLabel = seatCount > 1 ? "Comprar entradas" : "Comprar entrada";
   // Anotado sin pagar: va al pago con todos los cupos (los que ya tenia + los marcados).
   const payNow = () => {
-    const go = () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?cupos=${seatCount}` : ""}`);
+    const go = () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?entradas=${seatCount}` : ""}`);
     // Si marco mas cupos, se reservan tambien antes de pasar al pago.
     if (seatCount > baseSeats) {
       join.mutate({ paid: false, guests: seatCount - 1 }, {

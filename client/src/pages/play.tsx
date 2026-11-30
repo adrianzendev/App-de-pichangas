@@ -29,7 +29,7 @@ import { backTarget, rememberListRoute } from "@/lib/nav-origin";
 import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES, PLAY_PATTERNS, PLAY_RESERVED, PLAY_ROUTES, ROUTES, matchIdFromParam } from "@/lib/routes";
 import {
-  FORMAT_LABEL, FORMAT_OPTIONS, GENDER_LABEL, GENDER_OPTIONS, LEVEL_LABEL, LEVEL_OPTIONS, SORT_OPTIONS, WHEN_OPTIONS, useDisabledFilters, citiesOf, dayLabel, loadCity, saveCity, searchAndSort,
+  FORMAT_LABEL, FORMAT_OPTIONS, GENDER_LABEL, GENDER_OPTIONS, LEVEL_LABEL, LEVEL_OPTIONS, SORT_OPTIONS, WHEN_OPTIONS, useDisabledFilters, citiesOf, dayLabel, hasEnded, loadCity, saveCity, searchAndSort,
   useMatches, useMyMatches, usePlayerProfile, useVenues,
   type MatchFilters, type MatchSort, type MatchSummary,
 } from "@/lib/pichangas";
@@ -311,8 +311,8 @@ function MineView() {
   const data = useMemo(() => all.filter((m) => m.playerPaid), [all]);
 
   const { upcoming, past } = useMemo(() => {
-    const now = Date.now();
-    const isUpcoming = (m: MatchSummary) => new Date(m.startsAt).getTime() >= now && m.status !== "cancelled" && m.status !== "finished";
+    // Vigente = no terminado: una entrada de un partido en juego sigue en "Próximas" (el QR se muestra en la puerta).
+    const isUpcoming = (m: MatchSummary) => !hasEnded(m) && m.status !== "cancelled" && m.status !== "finished";
     return { upcoming: data.filter(isUpcoming), past: data.filter((m) => !isUpcoming(m)).reverse() };
   }, [data]);
   const list = tab === "upcoming" ? upcoming : past;

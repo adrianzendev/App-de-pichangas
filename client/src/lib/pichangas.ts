@@ -251,6 +251,12 @@ export function whenLabel(iso: string, durationMinutes: number): string {
   return `${dayLabel(iso).toUpperCase()}, ${timeRange12(iso, durationMinutes)}`;
 }
 
+/** Cantidad de entradas pedida en la URL del pago: `?entradas=N` (se sigue leyendo `?cupos=N` de enlaces ya enviados). */
+export function seatsFromSearch(search: string): number {
+  const q = new URLSearchParams(search);
+  return Number(q.get("entradas") ?? q.get("cupos")) || 1;
+}
+
 /** Porcentaje de cupos ocupados (0-100, redondeado hacia abajo: 13 de 14 = 92%). */
 export function fillPercent(m: Pick<MatchSummary, "maxPlayers" | "confirmedCount">): number {
   if (m.maxPlayers <= 0) return 0;

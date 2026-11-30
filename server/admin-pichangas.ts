@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "./db";
-import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, PLAYER_POSITIONS, PLAYER_GENDERS, venues, matches, matchPlayers, users, playerProfiles, insertMatchSchema, insertVenueSchema } from "@shared/schema";
+import { PLAYER_POSITIONS, playerProfileFields, venues, matches, matchPlayers, users, playerProfiles, insertMatchSchema, insertVenueSchema } from "@shared/schema";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -550,20 +550,8 @@ export function registerAdminPichangas(app: Express) {
   });
   // Perfil de jugador (mismos campos que el jugador edita en su perfil): edad, posicion y tipo de perfil (anfitrion).
   const profileSchema = z.object({
-    birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha de nacimiento no válida").refine((v) => {
-      const d = new Date(`${v}T00:00:00Z`);
-      const now = new Date();
-      const min = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MAX, now.getUTCMonth(), now.getUTCDate() - 1)); // +-1 dia: la zona horaria del navegador puede diferir de UTC
-      const max = new Date(Date.UTC(now.getUTCFullYear() - PLAYER_AGE_MIN, now.getUTCMonth(), now.getUTCDate() + 1));
-      return !Number.isNaN(d.getTime()) && d >= min && d <= max;
-    }, `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años`).nullable().optional(),
+    ...playerProfileFields,
     position: z.enum(PLAYER_POSITIONS).nullable().optional(),
-    alias: z.string().trim().max(40).nullable().optional(),
-    gender: z.enum(PLAYER_GENDERS).nullable().optional(),
-    region: z.string().trim().max(80).nullable().optional(),
-    province: z.string().trim().max(80).nullable().optional(),
-    district: z.string().trim().max(80).nullable().optional(),
-    bio: z.string().trim().max(500).nullable().optional(),
     isHost: z.boolean().optional(),
   });
   const saveProfile = async (userId: string, p: z.infer<typeof profileSchema>) => {

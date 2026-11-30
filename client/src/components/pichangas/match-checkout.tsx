@@ -8,7 +8,7 @@ import { NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
-import { spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
+import { seatsFromSearch, spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
 
 // ───────────── Plazo y formato ─────────────
 // El plazo para pagar es real: al reservar, el servidor guarda holdExpiresAt (10 min) y libera el cupo si no se paga a tiempo.
@@ -74,7 +74,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     if (match.players.some((p) => p.userId === me.id)) return;
     if (spotsLeft(match) === 0 || match.status === "cancelled" || match.status === "finished") return;
     holdAsked.current = true;
-    const wanted = Math.min(Math.max(Number(new URLSearchParams(window.location.search).get("cupos")) || 1, 1), Math.max(1, spotsLeft(match)), 6);
+    const wanted = Math.min(Math.max(seatsFromSearch(window.location.search), 1), Math.max(1, spotsLeft(match)), 6);
     join.mutate({ paid: false, guests: wanted - 1 });
   }, [match, me.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -156,7 +156,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const owned = mine?.status === "confirmed" ? 1 + mine.guests : 0;
   // Compra adicional (ya pagaste tu inscripcion): se pagan solo los entradas extra pendientes.
   const extraPending = mine?.paid ? (mine.pendingSeats ?? 0) : 0;
-  const seats = extraPending > 0 ? extraPending : Math.min(Math.max(Number(new URLSearchParams(window.location.search).get("cupos")) || 1, 1), Math.max(1, spotsLeft(match) + owned), 6);
+  const seats = extraPending > 0 ? extraPending : Math.min(Math.max(seatsFromSearch(window.location.search), 1), Math.max(1, spotsLeft(match) + owned), 6);
   const price = Number(match.pricePerPlayer) * seats;
   const total = price;
   const lock = `${String(Math.floor(lockLeft / 60)).padStart(2, "0")}:${String(lockLeft % 60).padStart(2, "0")}`;

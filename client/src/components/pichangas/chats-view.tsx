@@ -7,7 +7,7 @@ import { NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
-import { coverOf, coverPhotos, dayLabel, time12Label, useChatPreviews, useMyMatches, type ChatPreview, type MatchSummary } from "@/lib/pichangas";
+import { coverOf, coverPhotos, dayLabel, hasEnded, time12Label, useChatPreviews, useMyMatches, type ChatPreview, type MatchSummary } from "@/lib/pichangas";
 
 interface ChatsViewProps {
   /** Id (corto) del partido abierto, o "general"; sin id, en escritorio se abre el primero y en movil se ve la lista. */
@@ -36,10 +36,9 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
 
   // Proximos primero (el mas cercano arriba) y luego los pasados (el mas reciente arriba). Los cancelados no tienen chat.
   const chats = useMemo(() => {
-    const now = Date.now();
     const mine = all.filter((m) => m.status !== "cancelled" && (m.playerPaid || m.organizerId === me.id));
-    const upcoming = mine.filter((m) => new Date(m.startsAt).getTime() >= now).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-    const past = mine.filter((m) => new Date(m.startsAt).getTime() < now).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
+    const upcoming = mine.filter((m) => !hasEnded(m)).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+    const past = mine.filter((m) => hasEnded(m)).sort((a, b) => b.startsAt.localeCompare(a.startsAt));
     // Como en cualquier app de chat: arriba los que tienen actividad reciente; sin mensajes, por fecha del partido.
     const last = (m: MatchSummary) => previews?.matches[m.id]?.createdAt ?? "";
     const withMsg = [...upcoming, ...past].filter((m) => last(m)).sort((a, b) => last(b).localeCompare(last(a)));
