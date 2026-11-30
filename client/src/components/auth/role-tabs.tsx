@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 export type AuthRole = "student" | "tutor";
 
 const ROLES: { value: AuthRole; label: string }[] = [
-  { value: "student", label: "Soy estudiante" },
+  { value: "student", label: "Soy jugador" },
   { value: "tutor", label: "Soy tutor" },
 ];
 

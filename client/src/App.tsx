@@ -34,6 +34,7 @@ const Home = lazy(() => import("@/pages/home"));
 const Play = lazy(() => import("@/pages/play"));
 const AdminPlay = lazy(() => import("@/pages/admin-play"));
 const AdminDashboard = lazy(() => import("@/pages/admin-dashboard"));
+const NotFound = lazy(() => import("@/pages/not-found"));
 const Login = lazy(() => import("@/pages/login"));
 const Register = lazy(() => import("@/pages/register"));
 const ChatFullscreenRoute = lazy(() => import("@/pages/chat-fullscreen-route"));
@@ -123,7 +124,7 @@ function Router() {
         </Route>
       ))}
 
-      <Route>404 - Page not found</Route>
+      <Route component={NotFound} />
     </Switch>
   );
 }

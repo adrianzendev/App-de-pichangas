@@ -150,7 +150,7 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
                 return (
                   <button key={slot} type="button" aria-pressed={active} disabled={disabled} data-selected={active} onClick={() => handleSelectTime(slot)}
                     className={`w-full h-10 px-2 rounded-row border text-label text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${disabled ? 'border-transparent text-gray-700 opacity-40 cursor-not-allowed' : active ? 'border-primary-600 bg-white text-gray-900 font-semibold' : 'border-transparent text-gray-700 hover:bg-gray-50 font-medium'}`}>
-                    {slot}
+                    {slot.replace(/^0/, "")}
                   </button>
                 );
               })}

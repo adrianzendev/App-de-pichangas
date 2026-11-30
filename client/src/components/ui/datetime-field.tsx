@@ -28,7 +28,7 @@ export function DateTimeField({ value, onChange, placeholder = "Seleccionar fech
   const [draft, setDraft] = useState(value);
 
   const parsed = value ? new Date(value) : null;
-  const label = parsed && !isNaN(parsed.getTime()) ? format(parsed, "d 'de' MMMM hh:mm a", { locale: es }) : "";
+  const label = parsed && !isNaN(parsed.getTime()) ? format(parsed, "d 'de' MMMM h:mm a", { locale: es }) : "";
 
   const handleOpenChange = (next: boolean) => {
     if (next) setDraft(value);

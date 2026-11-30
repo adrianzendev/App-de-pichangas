@@ -167,7 +167,7 @@ export default function Register() {
             title="Crear cuenta"
             subtitle={userType === "tutor"
               ? "Encuentra pedidos y gana ayudando a otros alumnos."
-              : "Publica tu pedido y recibe ofertas de tutores."}
+              : "Crea tu cuenta para anotarte a pichangas."}
           />
 
           <RoleTabs value={userType} onChange={setUserType} />

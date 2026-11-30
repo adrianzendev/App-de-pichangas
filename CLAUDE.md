@@ -170,6 +170,19 @@ son solo base de layout (canvas gris + tarjetas blancas sin sombra) y no compite
   - No mezclar: no usar `Button` base dentro de superficies `night` ni primitivas `night` fuera de ellas. Los variantes
     `pitch*`/`night-secondary` de `Button` son por compatibilidad; en `night` la primera opcion son las primitivas.
 
+#### Consistencia (ronda 3, 2026-11-30)
+
+- **Hora y fecha**: la hora va sin cero a la izquierda ("8:00 PM", nunca "08:00 PM"); el dia se escribe con `dayLabel` (Hoy, Mañana, "Mié 2") y la hora con `time12Label`/`timeRange12` (`lib/pichangas.ts`). Entre dia y hora va un espacio, no un punto. Los selectores de fecha usan `DateTimeField`, no `datetime-local`.
+- **Encabezados**: titulo de pantalla = `NightHeading` (h1, `text-heading` negrita); titulo de seccion = h2 `text-subheading` semibold. Excepcion: el titulo del ticket (`match-pass.tsx`) y el nombre del departamento en `admin-geo.tsx` usan h2 `text-heading` a proposito.
+- **Estados duplicados**: en pichangas se usan los de `night-states.tsx` / `night-ui.tsx` (`NightEmpty`, `NightSkeleton`, `DetailSkeleton`, `LoadError`); `EmptyState`, `Skeleton` y `Spinner` de `components/ui` quedan para el modulo de tutorias.
+- **Espaciado**: `section-gap` y `card-pad` son responsivos (16→24 px y 12→16 px). Un `gap-4`/`p-4` suelto es valido cuando se quiere 16 px fijos en todos los anchos; no se sustituye a ciegas por el token.
+- **Tamanos**: `size-N`/`h-N w-N` en contenedores, avatares, esqueletos y puntos es normal; los iconos de lucide llevan siempre `size-icon-*`.
+- **Rutas inexistentes**: `pages/not-found.tsx` (español, tema night). `public/offline.html` usa la paleta actual; al cambiarlo, subir `CACHE_NAME` en `public/service-worker.js`.
+
+#### Deuda: modulo de tutorias (fuera de la auditoria de pichangas)
+
+Sigue enrutado en `App.tsx`: Home, pedidos, jobs, publicar, tutores, perfiles de tutor/alumno, `admin-dashboard`, `chat-fullscreen` y el registro de tutor. Usa los componentes de `components/ui`, `sections`, `admin` y `chat`. Decidir mas adelante si se retira o se migra al sistema night.
+
 Reglas ya decididas (extender con el mismo criterio a pantallas nuevas):
 - **Perfil / cuenta**: en el sidebar de escritorio el trigger es avatar `sm` + nombre truncado en una linea
   (`UserProfileSelector` con `showName`); en el header movil/tablet (`ProfileMenuButton`) solo el avatar. Sin borde,
