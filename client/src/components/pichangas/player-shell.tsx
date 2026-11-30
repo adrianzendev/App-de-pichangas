@@ -5,8 +5,7 @@ import { CalendarPlus, ChevronDown, LogOut, MessageSquare, Search, Ticket, User,
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { logout } from "@/lib/logout";
-import { NightIconButton, NightNavButton } from "@/components/pichangas/night-controls";
-import { UserAvatar } from "@/components/ui/user-avatar";
+import { NightNavButton } from "@/components/pichangas/night-controls";
 import { BrandLogo } from "@/components/brand-logo";
 import { ProfileMenuButton } from "@/components/layout/profile-menu-button";
 import type { AccountAction } from "@/components/account/use-account-actions";
@@ -86,7 +85,6 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
   const { data: playerProfile } = useQuery<{ isHost: boolean }>({ queryKey: ["/api/player/profile"], enabled: itemsProp === PLAYER_NAV });
   const isHost = itemsProp === PLAYER_NAV && !!playerProfile?.isHost;
   const items = isHost ? HOST_ITEMS : itemsProp;
-  const { data: me } = useQuery<{ name: string; avatar?: string | null } | null>({ queryKey: ["/api/user/current"] });
   const actions: AccountAction[] = accountActions ?? [
     { id: "profile", label: "Mi perfil", icon: User, onSelect: () => setLocation(PLAY_ROUTES.profile), testId: "menu-profile" },
     LOGOUT_ACTION,
@@ -95,7 +93,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
   return (
     <div className="min-h-dvh bg-night font-satoshi text-night-text">
       <div className="shell-grid min-h-dvh lg:mx-auto lg:grid lg:w-full lg:max-w-shell lg:grid-cols-12 lg:gap-6 lg:px-6">
-        <aside className="hidden flex-col gap-1 p-4 lg:sticky lg:top-0 lg:col-span-2 lg:flex lg:h-dvh" aria-label="Menú principal">
+        <aside className="hidden flex-col gap-1 p-4 lg:sticky lg:top-0 lg:z-sticky lg:col-span-2 lg:flex lg:h-dvh" aria-label="Menú principal">
           <div className="px-4 pb-4 pt-2">
             <Link href={isHost ? PLAY_ROUTES.host : PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
               <BrandLogo size="md" />
@@ -113,15 +111,8 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
           </nav>
           {/* Cuenta: avatar + nombre abajo del menu; el popover abre hacia arriba. */}
           <div className="mt-auto space-y-1 pb-2">
-            {accountActions ? (
-              <ProfileMenuButton align="left" placement="above" actions={actions} nameClassName="text-night-text" />
-            ) : (
-              // Jugador: el nombre de abajo y "Perfil" del menu abren la misma pantalla (ProfileView), no dos cosas distintas.
-              <NightNavButton variant="profile" active={active === "profile"} aria-label="Mi perfil" onClick={() => setLocation(PLAY_ROUTES.profile)}>
-                <UserAvatar name={me?.name ?? "Usuario"} avatar={me?.avatar ?? undefined} size="sm" />
-                <span className="min-w-0 truncate">{me?.name ?? "Usuario"}</span>
-              </NightNavButton>
-            )}
+            {/* Estilo X: al tocar la cuenta se abre un popover con "Mi perfil" y "Cerrar sesión". */}
+            <ProfileMenuButton align="left" placement="above" actions={actions} nameClassName="text-night-text" />
           </div>
         </aside>
 
@@ -133,9 +124,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
             </Link>
               <div className="flex items-center gap-2">
                 {headerAction}
-                <NightIconButton tone="ghost" aria-label="Mi perfil" onClick={() => setLocation(PLAY_ROUTES.profile)}>
-                  <UserAvatar name={me?.name ?? "Usuario"} avatar={me?.avatar ?? undefined} size="sm" />
-                </NightIconButton>
+                <ProfileMenuButton align="right" actions={actions} showName={false} />
               </div>
             </header>
           )}

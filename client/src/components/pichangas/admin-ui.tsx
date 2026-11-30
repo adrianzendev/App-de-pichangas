@@ -176,7 +176,7 @@ export function AdminTableState({ isLoading, isError, empty, columns, onRetry, c
 
 // ───────────── Campos de formulario ─────────────
 
-const CONTROL = "w-full rounded-control bg-night-lowest px-3 text-base text-night-text placeholder:text-night-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-crimson";
+const CONTROL = "w-full rounded-control border border-night-border bg-night-lowest px-3 text-base text-night-text placeholder:text-placeholder focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-crimson";
 
 export function AdminField({ label, htmlFor, error, hint, children }: { label: string; htmlFor: string; error?: string | false; hint?: string; children: ReactNode }) {
   return (

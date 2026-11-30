@@ -52,7 +52,7 @@ function FileMeta({ url, filename, size }: { url: string; filename: string; size
   const { data } = useFileMeta(url);
   const nameExt = filename.includes(".") ? filename.split(".").pop()!.toUpperCase() : "";
   const text = fileMetaText(data?.type || nameExt, size || data?.size);
-  return text ? <span className="block text-caption text-gray-500">{text}</span> : null;
+  return text ? <span className="block text-caption text-gray-700">{text}</span> : null;
 }
 
 // Misma insignia por tipo que el chat (Word azul, Excel verde, PDF coral...).

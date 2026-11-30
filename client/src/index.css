@@ -144,16 +144,16 @@
   --nav-height: 56px;
 
   /* === 1.3 COLORES - ESCALA DE MARCA (negro) === */
-  --primary-50: #f5f5f5;
-  --primary-100: #ebebeb;
-  --primary-200: #d4d4d4;
-  --primary-300: #a3a3a3;
-  --primary-400: #737373;
-  --primary-500: #171717;   /* = --pitch */
-  --primary-600: #0a0a0a;   /* relleno de botones: texto blanco >=4.5:1; = --color-primary-dark */
-  --primary-700: #000000;   /* hover */
-  --primary-800: #262626;
-  --primary-900: #171717;
+  --primary-50: var(--gray-100);
+  --primary-100: var(--gray-200);
+  --primary-200: var(--gray-400);
+  --primary-300: var(--gray-600);
+  --primary-400: var(--gray-700);
+  --primary-500: var(--gray-900);   /* = --pitch */
+  --primary-600: var(--black);   /* relleno de botones: texto blanco >=4.5:1; = --color-primary-dark */
+  --primary-700: var(--black);   /* hover */
+  --primary-800: var(--gray-900);
+  --primary-900: var(--gray-900);
 
   /* === 1.4 COLORES - ESCALA GRIS (HSL) === */
   --white: hsl(0, 0%, 100%);
@@ -165,9 +165,9 @@
   --gray-300: hsl(0, 0%, 87%);       /* Border */
   --gray-400: hsl(0, 0%, 81%);
   --gray-500: hsl(0, 0%, 71%);       /* Placeholder/Hint */
-  --gray-600: hsl(0, 0%, 61%);
-  --gray-700: hsl(0, 0%, 40%);       /* Secondary text (>=4.5:1 sobre blanco y gray-100) */
-  --gray-800: hsl(0, 0%, 27%);
+  --gray-600: hsl(0, 0%, 55%);       /* pasos parejos de 71 a 40 (antes 61, salto de 21 hasta gray-700) */
+  --gray-700: hsl(0, 0%, 38%);       /* Secondary text (>=4.5:1 sobre blanco y gray-100) */
+  --gray-800: hsl(0, 0%, 25%);
   --gray-900: hsl(0, 0%, 11%);       /* Primary text */
   
   /* === 1.5 COLORES - ESTADOS: salen del sistema F7 (morado, orquidea, aqua, crimson); no hay verde, coral, amarillo ni azul === */
@@ -211,29 +211,30 @@
 
   /* ---- F7: tokens del jugador y del panel (/play y /admin/play). Un solo tema, claro y morado (ya no hay tema oscuro).
      Texto sobre fondos: >=4.5:1. Excepcion acotada a esa zona: aqui hay brillo de acento. Usar solo desde PlayerShell. ---- */
-  --night: #ffffff;                     /* fondo de la app */
-  --night-lowest: #ffffff;              /* barra inferior, campo de busqueda interno, cancha tactica */
-  --night-low: #f5f5f5;                 /* cajas internas de una tarjeta */
-  --night-container: #ffffff;           /* tarjetas */
-  --night-high: #ebebeb;                /* chips, campos, superficies elevadas */
-  --night-highest: #d4d4d4;             /* chips activos suaves, barras de progreso vacias */
-  --night-border: #8a8a8a;              /* borde de controles (campos, chips, botones de contorno): 3.4:1 sobre blanco (WCAG 1.4.11) */
-  --night-text: #0a0a0a;                /* texto principal (>=4.5:1 sobre --night) */
-  --night-muted: #525252;               /* texto secundario (>=4.5:1 sobre --night-container) */
-  --night-outline: #737373;             /* texto terciario, solo tamaños >=12px sobre --night */
-  --pitch: #171717;                     /* morado de acento: acciones, estados activos, cifras clave */
-  --pitch-strong: #0a0a0a;              /* relleno del segmento activo */
-  --on-pitch: #ffffff;                  /* texto sobre --pitch (>=4.5:1) */
+  /* Los grises de esta zona NO tienen valores propios: son alias de la escala unica --gray-* (1.4). Para cambiar un tono, cambiar la escala. */
+  --night: var(--gray-0);               /* fondo de la app */
+  --night-lowest: var(--gray-0);        /* barra inferior, campo de busqueda interno, cancha tactica */
+  --night-low: var(--gray-100);         /* cajas internas de una tarjeta */
+  --night-container: var(--gray-0);     /* tarjetas */
+  --night-high: var(--gray-200);        /* chips, superficies elevadas */
+  --night-highest: var(--gray-300);     /* chips activos suaves, barras de progreso vacias */
+  --night-border: var(--gray-200);      /* borde de controles (campos, chips, botones de contorno): ~1.2:1 sobre blanco, bajo el 3:1 de WCAG 1.4.11 (decision de diseno) */
+  --night-text: var(--gray-900);        /* texto principal (>=4.5:1 sobre --night) */
+  --night-muted: var(--gray-700);       /* texto secundario (>=4.5:1 sobre --night-container) */
+  --night-outline: var(--gray-700);     /* texto terciario, solo tamaños >=12px sobre --night */
+  --pitch: var(--gray-900);                     /* morado de acento: acciones, estados activos, cifras clave */
+  --pitch-strong: var(--black);              /* relleno del segmento activo */
+  --on-pitch: var(--gray-0);                  /* texto sobre --pitch (>=4.5:1) */
   --brand: #ffd60a;                     /* amarillo del logo: relleno de la accion principal (CTA). Con texto --brand-on: 14:1. Nunca como color de texto sobre blanco. */
   --brand-strong: #f2c800;              /* hover del CTA */
-  --brand-on: #0a0a0a;                  /* texto sobre --brand */
-  --aqua: #262626;                      /* datos en tiempo real, Plin, ubicacion */
-  --orchid: #525252;                    /* Yape, suplentes, calificacion */
+  --brand-on: var(--gray-900);                  /* texto sobre --brand */
+  --aqua: var(--gray-900);                      /* datos en tiempo real, Plin, ubicacion */
+  --orchid: var(--gray-800);                    /* Yape, suplentes, calificacion */
   --yape: #742284;                      /* fondo de marca Yape */
   --crimson: #b3261e;                   /* urgencia: ultimo cupo, pago pendiente */
-  --on-crimson: #ffffff;                /* texto sobre --crimson */
+  --on-crimson: var(--gray-0);                /* texto sobre --crimson */
   --crimson-container: #fde4e1;
-  --poster: #0a0a0a;                    /* morado oscuro: etiquetas sobre fotos y fondo del tema poster */
+  --poster: var(--gray-900);                    /* morado oscuro: etiquetas sobre fotos y fondo del tema poster */
   --shadow-night-card: none;
   --shadow-night-bar: 0 4px 24px rgba(10, 10, 10, 0.10);
   --shadow-night-nav: 0 -4px 24px rgba(10, 10, 10, 0.10);
@@ -540,7 +541,7 @@
   --color-primary-text: var(--primary-600);       /* texto verde sobre superficies claras (>=4.5:1) */
   --color-text: var(--gray-900);
   --color-text-muted: var(--gray-700);
-  --color-text-placeholder: var(--gray-500); /* Placeholder: un paso mas claro que gray-700; no es texto de lectura */
+  --color-text-placeholder: var(--gray-500); /* Placeholder: tres pasos mas claro que el texto escrito (gray-900); 2.05:1 sobre blanco, decision de diseno */
   --color-text-hint: var(--gray-500);
   --color-background: var(--gray-100);
   --color-surface: var(--gray-0);

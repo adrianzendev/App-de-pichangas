@@ -23,7 +23,7 @@ export const NightInput = forwardRef<HTMLInputElement, NightInputProps>(function
       ref={ref}
       aria-invalid={invalid || props["aria-invalid"] || undefined}
       className={cn(
-        "h-field w-full border-0 bg-night-high px-4 text-base text-night-text placeholder:text-night-muted",
+        "h-field w-full border border-night-border bg-night-lowest px-4 text-base text-night-text placeholder:text-placeholder",
         RING,
         shape === "pill" ? "rounded-full" : "rounded-control",
         invalid && "ring-2 ring-crimson",

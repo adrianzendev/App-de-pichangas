@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { NightInput } from "@/components/pichangas/night-controls";
 import { PitchButton } from "@/components/pichangas/night-ui";
 import { AdminTextarea } from "@/components/pichangas/admin-ui";
+import { GeoFields } from "@/components/pichangas/geo-fields";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCountries } from "@/hooks/use-countries";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -49,9 +50,6 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
   const [district, setDistrict] = useState("");
   const [playerBio, setPlayerBio] = useState("");
   const aliasId = useId();
-  const regionId = useId();
-  const provinceId = useId();
-  const districtId = useId();
   const playerBioId = useId();
   const [submitted, setSubmitted] = useState(false);
 
@@ -81,10 +79,12 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
   const emailChanged = email.trim().toLowerCase() !== user.email.toLowerCase();
   const emailError = emailChanged && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? "Escribe un correo válido." : null;
   const passwordError = emailChanged && !currentPassword ? "Escribe tu contraseña actual para cambiar el correo." : null;
+  // Un WhatsApp guardado sin numero (solo el prefijo, o texto basura) el formulario lo muestra vacio: cuenta como "sin telefono", no como un cambio.
+  const savedPhone = splitPhone(user.whatsapp ?? "", countries).number === "" ? "" : (user.whatsapp ?? "");
   const dirty =
     name.trim() !== user.name ||
     emailChanged ||
-    phone !== (user.whatsapp ?? "") ||
+    phone !== savedPhone ||
     (isHostProfile ? bio.trim() !== (hostProfile?.bio ?? "") : dateValue !== (profile?.birthDate ?? null) || position !== (profile?.position ?? null) ||
       alias.trim() !== (profile?.alias ?? "") || gender !== (profile?.gender ?? null) || region.trim() !== (profile?.region ?? "") ||
       province.trim() !== (profile?.province ?? "") || district.trim() !== (profile?.district ?? "") || playerBio.trim() !== (profile?.bio ?? ""));
@@ -156,7 +156,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
         <label htmlFor={phoneId} className="text-label font-bold text-night-muted">Teléfono</label>
         <div className="flex gap-3">
           <Select value={country} onValueChange={setCountry}>
-            <SelectTrigger aria-label="País del teléfono" className="w-28 shrink-0 border-0 bg-night-high px-3 hover:bg-night-highest"><SelectValue>{dial}</SelectValue></SelectTrigger>
+            <SelectTrigger aria-label="País del teléfono" className="w-28 shrink-0 border-night-border bg-night-lowest px-3 hover:bg-night-low"><SelectValue>{dial}</SelectValue></SelectTrigger>
             <SelectContent>
               {countries.map((c) => <SelectItem key={c.code} value={c.code}>{c.name} ({c.phoneCode})</SelectItem>)}
             </SelectContent>
@@ -187,7 +187,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
       <div className="space-y-2">
         <p className="text-label font-bold text-night-muted" id={`${ageId}-pos`}>Posición</p>
         <Select value={position ?? "none"} onValueChange={(v) => setPosition(v === "none" ? null : (v as PlayerPosition))}>
-          <SelectTrigger aria-labelledby={`${ageId}-pos`} className="border-0 bg-night-high hover:bg-night-highest"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-labelledby={`${ageId}-pos`} className="border-night-border bg-night-lowest hover:bg-night-low"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="none">Sin posición</SelectItem>
             {POSITION_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -198,7 +198,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
       <div className="space-y-2">
         <p className="text-label font-bold text-night-muted" id={`${ageId}-sex`}>Sexo (opcional)</p>
         <Select value={gender ?? "none"} onValueChange={(v) => setGender(v === "none" ? null : (v as PlayerGender))}>
-          <SelectTrigger aria-labelledby={`${ageId}-sex`} className="border-0 bg-night-high hover:bg-night-highest"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-labelledby={`${ageId}-sex`} className="border-night-border bg-night-lowest hover:bg-night-low"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="none">Prefiero no decirlo</SelectItem>
             {SEX_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -206,20 +206,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
         </Select>
       </div>
 
-      <div className="space-y-2">
-        <label htmlFor={regionId} className="text-label font-bold text-night-muted">Región (opcional)</label>
-        <NightInput id={regionId} value={region} onChange={(e) => setRegion(e.target.value)} maxLength={80} autoComplete="address-level1" placeholder="Ej. Cusco" />
-      </div>
-
-      <div className="space-y-2">
-        <label htmlFor={provinceId} className="text-label font-bold text-night-muted">Provincia (opcional)</label>
-        <NightInput id={provinceId} value={province} onChange={(e) => setProvince(e.target.value)} maxLength={80} placeholder="Ej. Cusco" />
-      </div>
-
-      <div className="space-y-2">
-        <label htmlFor={districtId} className="text-label font-bold text-night-muted">Distrito (opcional)</label>
-        <NightInput id={districtId} value={district} onChange={(e) => setDistrict(e.target.value)} maxLength={80} autoComplete="address-level2" placeholder="Ej. San Jerónimo" />
-      </div>
+      <GeoFields region={region} province={province} district={district} onRegionChange={setRegion} onProvinceChange={setProvince} onDistrictChange={setDistrict} />
 
       <div className="space-y-2">
         <label htmlFor={playerBioId} className="text-label font-bold text-night-muted">Bio (opcional)</label>

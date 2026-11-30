@@ -354,7 +354,7 @@ function ProfileView({ user }: { user: CurrentUser }) {
   const { data: playerProfile } = usePlayerProfile();
   const isHost = !!playerProfile?.isHost;
   return (
-    <div className="space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
+    <div className="mx-auto w-full max-w-content space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
       <NightHeading>{isHost ? "Perfil de anfitrión" : "Perfil"}</NightHeading>
       <section className="flex items-center gap-4">
         <ProfilePhoto name={user.name} avatar={user.avatar} />

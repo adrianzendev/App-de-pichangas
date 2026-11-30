@@ -62,6 +62,8 @@ interface ComboboxProps {
   popularOptions?: ComboboxOption[]
   onCreateOption?: (inputValue: string) => Promise<void> | void
   createLabel?: string
+  /** id del <input>, para enlazarlo con un <label htmlFor>. */
+  id?: string
 }
 
 export function Combobox({
@@ -80,6 +82,7 @@ export function Combobox({
   popularOptions = [],
   onCreateOption,
   createLabel = "Usar",
+  id,
 }: ComboboxProps) {
   const [searchTerm, setSearchTerm] = React.useState("")
   const [isOpen, setIsOpen] = React.useState(false)
@@ -334,6 +337,7 @@ export function Combobox({
       <div className="relative flex items-center">
         <input
           ref={inputRef}
+          id={id}
           type="text"
           value={searchTerm || selectedLabel}
           onChange={handleInputChange}

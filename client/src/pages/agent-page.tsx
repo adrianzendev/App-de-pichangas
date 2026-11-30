@@ -128,7 +128,7 @@ export default function AgentPage() {
             className={`flex items-center gap-2 px-4 py-3 text-label font-medium border-b-2 transition-colors ${
               activeTab === "pedidos"
                 ? "border-primary text-primary-600"
-                : "border-transparent text-gray-500 hover:text-gray-700"
+                : "border-transparent text-gray-700 hover:text-gray-900"
             }`}
           >
             <FileText className="w-4 h-4" />
@@ -139,7 +139,7 @@ export default function AgentPage() {
             className={`flex items-center gap-2 px-4 py-3 text-label font-medium border-b-2 transition-colors ${
               activeTab === "agregar"
                 ? "border-primary text-primary-600"
-                : "border-transparent text-gray-500 hover:text-gray-700"
+                : "border-transparent text-gray-700 hover:text-gray-900"
             }`}
           >
             <UserPlus className="w-4 h-4" />
@@ -156,7 +156,7 @@ export default function AgentPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h1 className="text-heading font-bold text-gray-900">Pedidos</h1>
-              <span className="text-label text-gray-500">{filteredTasks.length} pedidos</span>
+              <span className="text-label text-gray-700">{filteredTasks.length} pedidos</span>
             </div>
 
             {/* Search */}

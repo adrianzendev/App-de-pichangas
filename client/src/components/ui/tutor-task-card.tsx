@@ -146,7 +146,7 @@ export function TutorTaskCard({ task, proposedPrice, onClick, lastMessage, showL
       {showLastMessage && lastMessage && (
         <div className="flex items-center gap-2 mt-3 px-2 py-2 bg-gray-50 rounded-md">
           <MessageCircle className="w-3.5 h-3.5 text-gray-700 flex-shrink-0" />
-          <span className="text-caption text-gray-600 truncate flex-1">
+          <span className="text-caption text-gray-700 truncate flex-1">
             {lastMessage.fromCurrentUser ? 'Tú: ' : ''}{lastMessage.message.slice(0, 40)}{lastMessage.message.length > 40 ? '...' : ''}
           </span>
           <div className="flex items-center gap-2 flex-shrink-0">

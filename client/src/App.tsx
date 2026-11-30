@@ -388,7 +388,7 @@ function App() {
               <p className="text-gray-700">
                 El pago de <span className="font-semibold text-success-fg">{formatPrice(paymentModalData?.amount || '0', paymentModalData?.currency)}</span> ha sido verificado.
               </p>
-              <p className="text-label text-gray-500">
+              <p className="text-label text-gray-700">
                 Ya puedes iniciar con el pedido: <span className="font-medium">{paymentModalData?.taskTitle}</span>
               </p>
               <Button 
