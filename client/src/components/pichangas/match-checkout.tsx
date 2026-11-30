@@ -151,7 +151,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     );
   }
 
-  // Cupos de esta inscripcion (?cupos=N desde el detalle): el total es la cuota por persona por cada cupo.
+  // Entradas de esta compra (?entradas=N desde el detalle): el total es la cuota por persona por cada entrada.
   // Si ya estoy anotado, mi cupo (y los de mis acompañantes) ya no cuentan como libres: se suman al tope.
   const owned = mine?.status === "confirmed" ? 1 + mine.guests : 0;
   // Compra adicional (ya pagaste tu inscripcion): se pagan solo los entradas extra pendientes.
