@@ -25,12 +25,12 @@ export function InfoRow({ icon: Icon, title, children, action, className }: { ic
 }
 
 /**
- * Datos del partido (Fecha, Hora, Duracion, Formato, Superficie, Direccion con "Como llegar" y Anfitrion).
- * Una sola fuente: la usan el detalle del partido y la entrada con QR.
+ * Datos del partido (Fecha, Hora, Duracion, Formato, Superficie, Direccion con "Como llegar" y, si se pasa `organizer`, el Anfitrion).
+ * Una sola fuente: la usan el detalle del partido y la entrada con QR (que la lleva dentro del ticket, sin anfitrion).
  */
 export function MatchInfo({ match, organizer, className }: {
   match: Pick<MatchSummary, "startsAt" | "durationMinutes" | "format" | "venue">;
-  organizer: { name: string; avatar?: string | null; bio?: string | null; isMe?: boolean };
+  organizer?: { name: string; avatar?: string | null; bio?: string | null; isMe?: boolean };
   className?: string;
 }) {
   return (
@@ -60,7 +60,7 @@ export function MatchInfo({ match, organizer, className }: {
       </div>
 
       {/* El anfitrion vive dentro de los datos del partido, debajo de la direccion. */}
-      <OrganizerCard name={organizer.name} avatar={organizer.avatar} bio={organizer.bio} isMe={organizer.isMe} className="mt-4 border-t border-night-high pt-4" />
+      {organizer && <OrganizerCard name={organizer.name} avatar={organizer.avatar} bio={organizer.bio} isMe={organizer.isMe} className="mt-4 border-t border-night-high pt-4" />}
     </section>
   );
 }

@@ -239,6 +239,15 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     </section>
   );
 
+  // Linea perforada con muescas a los lados: separa el partido, el codigo y los datos dentro del mismo ticket.
+  const perforation = (
+    <div className="relative" aria-hidden>
+      <div className="mx-5 border-t-2 border-dashed border-night-border" />
+      <span className="absolute -left-3 top-1/2 size-6 -translate-y-1/2 rounded-full bg-night" />
+      <span className="absolute -right-3 top-1/2 size-6 -translate-y-1/2 rounded-full bg-night" />
+    </div>
+  );
+
   return (
     <div className={cn(PAGE_NARROW, "space-y-section-gap px-page-h py-4 lg:px-0")}>
       <div className="space-y-section-gap">
@@ -268,12 +277,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
             </p>
           </div>
 
-          {/* Linea perforada con muescas a los lados */}
-          <div className="relative" aria-hidden>
-            <div className="mx-5 border-t-2 border-dashed border-night-border" />
-            <span className="absolute -left-3 top-1/2 size-6 -translate-y-1/2 rounded-full bg-night" />
-            <span className="absolute -right-3 top-1/2 size-6 -translate-y-1/2 rounded-full bg-night" />
-          </div>
+          {perforation}
 
           <div className="flex flex-col items-center gap-3 px-5 pb-6 pt-5 text-center">
             {cancelled || finished || waitlist ? (
@@ -296,12 +300,16 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
               </>
             )}
           </div>
+
+          {/* Datos del partido y anfitrion dentro del ticket: el mismo componente del detalle */}
+          {perforation}
+          <div className="px-5 pb-6 pt-5">
+            <MatchInfo match={match} organizer={{ name: match.organizerName, avatar: match.organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
+          </div>
         </section>
 
         {guestsPending && guestsBlock}
 
-        {/* 3. Datos del partido: el mismo componente del detalle */}
-        <MatchInfo match={match} organizer={{ name: match.organizerName, avatar: match.organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
 
         {!guestsPending && guestsBlock}
 
