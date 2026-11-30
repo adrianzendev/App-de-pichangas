@@ -6,7 +6,7 @@ export const isGoalkeeper = (position?: string | null): boolean => position === 
 
 /**
  * Guante de guardameta: palma abierta (cuatro dedos y pulgar) con la munequera. Dibujo propio: ni lucide ni react-icons
- * traen guantes de arquero. Lo llevan los guardametas junto a su nombre.
+ * traen guantes de arquero. Los guardametas lo llevan en una insignia amarilla sobre el avatar (AvatarBadge).
  */
 export function GoalkeeperIcon({ className }: { className?: string }) {
   return (

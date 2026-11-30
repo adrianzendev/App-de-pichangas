@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { GoalkeeperIcon } from "@/components/pichangas/goalkeeper-icon";
+import { AvatarBadge } from "@/components/pichangas/host-avatar";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { motion, useReducedMotion } from "framer-motion";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -25,7 +26,7 @@ export interface PlayerRowProps {
   onSelect?: () => void;
   /** Marcada (solo con `onSelect`). */
   selected?: boolean;
-  /** Guardameta (arquero): muestra el icono de guantes junto al nombre. */
+  /** Guardameta (arquero): el guante va en una insignia amarilla sobre el avatar, como el pito del anfitrion. */
   goalkeeper?: boolean;
   /** Posicion en la lista: escalona la entrada de las filas. */
   index?: number;
@@ -69,11 +70,15 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
       {/* El cupo libre no lleva numero, pero reserva el ancho para alinear con las demas filas. */}
       <span className="w-4 shrink-0 text-right text-label font-bold text-night-muted tabular-nums">{number ?? ""}</span>
       {guest && <GuestAvatar />}
-      {!placeholder && !guest && <UserAvatar name={name} avatar={avatar} size="sm" />}
+      {!placeholder && !guest && (
+        <span className="relative shrink-0">
+          <UserAvatar name={name} avatar={avatar} size="sm" />
+          {goalkeeper && <AvatarBadge><GoalkeeperIcon className="size-3 text-brand-on" /></AvatarBadge>}
+        </span>
+      )}
       <span className={cn("min-w-0 flex-1 truncate text-label", highlight ? "text-pitch" : muted ? "text-night-muted" : "text-night-text")}>
         {isMe ? `${name} (tú)` : name}
       </span>
-      {goalkeeper && <GoalkeeperIcon />}
       {action && (
         // El boton rebota al entrar (escalonado por fila) y responde al mouse y al toque. El hover y el toque se mantienen
         // aun con "reducir movimiento": son un cambio de tamano corto, no un desplazamiento.
