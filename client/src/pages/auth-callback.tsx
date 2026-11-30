@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AUTH_ROUTES, ROUTES } from "@/lib/routes";
+import { ADMIN_ROUTES, AUTH_ROUTES, ROUTES } from "@/lib/routes";
 import { completeAuthFromUrl } from '@/lib/auth-session';
 import { clearAuthIntent, readAuthIntent } from '@/lib/auth-intent';
 import { useLocation, useSearch } from 'wouter';
@@ -36,9 +36,8 @@ async function loginWithServer(accessToken: string, intent: 'student' | 'tutor' 
 }
 
 function destinationFor(userType?: string) {
-  if (userType === 'admin' || userType === 'agent') return ROUTES.dashboard;
-  if (userType === 'tutor') return ROUTES.root;
-  return ROUTES.home;
+  if (userType === 'admin' || userType === 'agent') return ADMIN_ROUTES.overview;
+  return ROUTES.root;
 }
 
 export default function AuthCallback() {

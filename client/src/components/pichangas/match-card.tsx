@@ -55,7 +55,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
           <NightBadge tone="crimson" size="sm" className="pointer-events-none absolute left-3 top-3" data-testid="badge-low">{left === 1 ? "Última entrada" : `Quedan ${left} entradas`}</NightBadge>
         )}
         {isNew && (
-          <NightBadge tone="brand" size="sm" className="pointer-events-none absolute bottom-3 left-3 uppercase" data-testid="badge-new">Nuevo</NightBadge>
+          <NightBadge tone="white" size="sm" className="pointer-events-none absolute bottom-3 left-3 uppercase" data-testid="badge-new">Nuevo</NightBadge>
         )}
       </div>
 

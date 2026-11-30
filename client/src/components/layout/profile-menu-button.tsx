@@ -45,21 +45,6 @@ export function ProfileMenuButton({ className = "", align = "right", placement =
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  if (!isDesktop && !customActions) {
-    return (
-      <div className={cn("relative", className)}>
-        <button
-          type="button"
-          onClick={() => setLocation(ROUTES.account)}
-          aria-label={displayName}
-          data-testid="header-profile"
-          className="flex items-center rounded-full p-1 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <UserAvatar name={user?.name || "Usuario"} avatar={user?.avatar || undefined} size="sm" />
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className={cn("relative", className)}>

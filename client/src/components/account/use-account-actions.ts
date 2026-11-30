@@ -1,5 +1,5 @@
-import { HelpCircle, Lock, LogOut, User, type LucideIcon } from "lucide-react";
-import { ROUTES } from "@/lib/routes";
+import { HelpCircle, LogOut, User, type LucideIcon } from "lucide-react";
+import { PLAY_ROUTES } from "@/lib/routes";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { logout } from "@/lib/logout";
@@ -36,14 +36,7 @@ export function useAccountActions() {
   const userType = (user as { userType?: string } | undefined)?.userType;
 
   const actions: AccountAction[] = [
-    {
-      id: "profile",
-      label: "Mi perfil",
-      icon: User,
-      onSelect: () => setLocation(userType === "tutor" ? ROUTES.tutorProfile : ROUTES.studentProfile),
-      testId: "menu-profile",
-    },
-    { id: "password", label: "Cambiar contraseña", icon: Lock, onSelect: () => setLocation(ROUTES.changePassword), testId: "menu-settings" },
+    { id: "profile", label: "Mi perfil", icon: User, onSelect: () => setLocation(PLAY_ROUTES.profile), testId: "menu-profile" },
     {
       id: "help",
       label: "Centro de ayuda",

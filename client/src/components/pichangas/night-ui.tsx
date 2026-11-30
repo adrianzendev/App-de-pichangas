@@ -9,7 +9,7 @@ import { VenueGallery } from "@/components/pichangas/venue-gallery";
 
 // Piezas del tema "Pichanga Black" (jugador). Los colores salen de los tokens night/pitch de index.css.
 
-type BadgeTone = "plain" | "pitch" | "crimson" | "muted" | "accent" | "brand";
+type BadgeTone = "plain" | "pitch" | "crimson" | "muted" | "accent" | "brand" | "white";
 const BADGE_TONE: Record<BadgeTone, string> = {
   plain: "bg-night-high text-night-text",
   pitch: "bg-pitch/15 text-pitch",
@@ -17,6 +17,8 @@ const BADGE_TONE: Record<BadgeTone, string> = {
   muted: "bg-night-low text-night-muted",
   accent: "bg-night-highest text-pitch",
   brand: "bg-brand text-brand-on",
+  /** Etiqueta sobre una foto (p. ej. "Nuevo" en la tarjeta): fondo blanco, texto del tema. */
+  white: "bg-white text-night-text",
 };
 
 /** Pastilla de estado/dato ("Inscrito", "Ultimo cupo", "+2"): una sola fuente. `md` para titulos, `sm` dentro de filas y cabeceras. */

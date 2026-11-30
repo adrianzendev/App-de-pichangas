@@ -13,6 +13,7 @@ import { AuthAlert } from '@/components/auth/auth-alert';
 import { AuthDivider, GoogleAuthButton } from '@/components/auth/google-auth-button';
 import { LegalLinks } from '@/components/auth/legal-links';
 import { PitchButton } from '@/components/pichangas/night-ui';
+import { ADMIN_ROUTES } from "@/lib/routes";
 
 const loginSchema = z.object({
   email: z.string().email('Ingresa un email válido'),
@@ -66,7 +67,7 @@ export default function LoginPage() {
       queryClient.clear();
       queryClient.setQueryData(["/api/user/current"], data.user);
       if (data?.user?.userType === 'agent') {
-        setLocation('/dashboard');
+        setLocation(ADMIN_ROUTES.overview);
       } else {
         setLocation('/');
       }

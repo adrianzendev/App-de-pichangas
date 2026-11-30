@@ -17,16 +17,10 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => { finished: Promise<unknown> };
 };
 
-// Raices de las pestanas del shell (`home.tsx`).
-const TAB_ROOTS: ReadonlySet<string> = new Set([
-  ROUTES.root, ROUTES.home, ROUTES.orders, ROUTES.jobs, ROUTES.tutors, ROUTES.messages,
-]);
-// Pantallas profundas del shell: se abren "encima" de una pestana.
-const DEEP_ROUTES: readonly string[] = [
-  ROUTES.chatFullscreen, ROUTES.publish, ROUTES.account, ROUTES.profile,
-  ROUTES.studentProfile, ROUTES.tutorProfile, ROUTES.changePassword,
-];
-const DEEP_PREFIXES = [`${ROUTES.orders}/`, `${ROUTES.home}/`, "/tutor/"];
+// La app de pichangas no usa transiciones de pagina: solo la raiz cuenta como pantalla de la app.
+const TAB_ROOTS: ReadonlySet<string> = new Set([ROUTES.root]);
+const DEEP_ROUTES: readonly string[] = [];
+const DEEP_PREFIXES: readonly string[] = [];
 
 const pathOf = (url: string): string => url.split(/[?#]/)[0] || ROUTES.root;
 const isDeep = (path: string): boolean => DEEP_ROUTES.includes(path) || DEEP_PREFIXES.some((p) => path.startsWith(p));
