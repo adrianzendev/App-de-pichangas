@@ -18,6 +18,7 @@ import { squadOf } from "@/lib/squad";
 import { Button } from "@/components/ui/button";
 import { SeatStepper } from "@/components/pichangas/seat-stepper";
 import { HoldCountdown, useSecondsLeft } from "@/components/pichangas/hold-countdown";
+import { UnpaidLeaveGuard } from "@/components/pichangas/unpaid-leave-guard";
 import { SquadList } from "@/components/pichangas/squad-list";
 import { InfoRow, MatchInfo } from "@/components/pichangas/match-info";
 import { NightBadge, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
@@ -391,6 +392,8 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
         </div>
         {/* Plazos de los DEMAS: cuando vence el primero se refresca el partido y sus entradas se liberan para el resto. */}
         {otherHoldIso && <HoldExpiryWatcher key={otherHoldIso} iso={otherHoldIso} onExpire={() => { void refetch(); }} />}
+        {/* Reserva sin pagar y sin comprobante enviado: al retroceder se avisa que falta completar el pago. */}
+        {holdIso && me?.receiptStatus !== "pending" && <UnpaidLeaveGuard iso={holdIso} payPath={PLAY_ROUTES.pay(match)} />}
         {holdIso && <HoldExpiryWatcher iso={holdIso} onExpire={() => { noticeExpired(holdIso); void refetch(); setPicked([]); setExtraCount(1); }} />}
         {selDeadline && !holdIso && <HoldExpiryWatcher iso={selDeadline} onExpire={() => { noticeExpired(selDeadline); setPicked([]); setExtraTouched(false); setExtraCount(1); }} />}
         {holdNote && <p className="mt-4 border-t border-night-high pt-3 text-center text-label font-bold text-crimson">{holdNote}</p>}

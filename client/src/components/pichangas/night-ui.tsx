@@ -1,7 +1,8 @@
-import { type ButtonHTMLAttributes, type ReactNode } from "react";
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { ChevronDown, MapPin } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { NightLinkButton } from "@/components/pichangas/night-controls";
+import { NightLinkButton, RING } from "@/components/pichangas/night-controls";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 import { coverOf } from "@/lib/pichangas";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
@@ -13,7 +14,7 @@ const BADGE_TONE: Record<BadgeTone, string> = {
   plain: "bg-night-high text-night-text",
   pitch: "bg-pitch/15 text-pitch",
   crimson: "bg-crimson text-crimson-on",
-  muted: "bg-night-container text-night-muted",
+  muted: "bg-night-low text-night-muted",
   accent: "bg-night-highest text-pitch",
   brand: "bg-brand text-brand-on",
 };
@@ -27,11 +28,11 @@ export function NightBadge({ tone = "plain", size = "md", className, children, .
   );
 }
 
-/** Titulo de pantalla (h1, "Pichangas") o de seccion (h2, "PICHANGAS DISPONIBLES"): un solo origen de tamano y peso. */
+/** Titulo de pantalla (h1, "Pichangas") o de seccion (h2, "Plantilla"): un solo origen de tamano y peso. */
 export function NightHeading({ level = 1, className, children }: { level?: 1 | 2; className?: string; children: ReactNode }) {
   return level === 1
     ? <h1 className={cn("text-heading font-bold text-night-text", className)}>{children}</h1>
-    : <h2 className={cn("text-body font-extrabold uppercase text-night-text", className)}>{children}</h2>;
+    : <h2 className={cn("text-subheading font-semibold text-night-text", className)}>{children}</h2>;
 }
 
 interface PillProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
@@ -40,14 +41,15 @@ interface PillProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"
   pin?: boolean;
 }
 
-/** Chip del tema (distrito, posicion...): redondo, sin fondo y con borde; el activo lleva el borde y el texto en el color de acento. */
-export function NightChip({ active, pin = true, className, children, ...props }: PillProps) {
+/** Chip del tema (posicion, filtro...): redondo; el activo va relleno en negro. `pin` agrega el punto de ubicacion (solo chips de distrito). */
+export function NightChip({ active, pin = false, className, children, ...props }: PillProps) {
   return (
     <button
       type="button"
       aria-pressed={active}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-label font-bold transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch",
+        "inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-label font-bold transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
+        RING,
         active ? "border-transparent bg-pitch text-pitch-on" : "border-transparent bg-night-high text-night-text hover:bg-night-highest",
         className,
       )}
@@ -59,14 +61,15 @@ export function NightChip({ active, pin = true, className, children, ...props }:
   );
 }
 
-/** Filtro rapido (Hoy, Mañana, Fútbol 7...): pastilla chica en mayusculas; tambien es la del filtro activo (con X). */
-export function QuickPill({ active, pin = true, className, children, ...props }: PillProps) {
+/** Filtro rapido (Hoy, Mañana, Fútbol 7...): pastilla chica en mayusculas; tambien es la del filtro activo (con X). `pin` solo en distrito. */
+export function QuickPill({ active, pin = false, className, children, ...props }: PillProps) {
   return (
     <button
       type="button"
       aria-pressed={active}
       className={cn(
-        "relative inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0 font-bold uppercase transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch",
+        "relative inline-flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0 font-bold uppercase transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
+        RING,
         active ? "border-transparent bg-pitch text-pitch-on" : "border-transparent bg-night-high text-night-text hover:bg-night-highest",
         className,
       )}
@@ -83,26 +86,27 @@ export function CoverImage({ venue, alt = "", className }: { venue: { photos?: s
   return <VenueGallery venue={{ photos: [coverOf(venue)] }} alt={alt} className={className} />;
 }
 
-/** Menu desplegable del tema: UN solo estilo para "Ordenar", la ciudad y cualquier lista corta. La opcion elegida va en negrita. */
-export function NightMenu<T extends string>({ value, options, onSelect, trigger, ariaLabel, align = "end", className }: {
+/** Menu desplegable del tema: UN solo estilo para "Ordenar", la ciudad y cualquier lista corta. La opcion elegida va en negrita y se anuncia (`aria-checked`). */
+export function NightMenu<T extends string>({ value, options, onSelect, trigger, ariaLabel, testId, align = "end", className }: {
   value: T;
   options: readonly { id: T; label: string }[];
   onSelect: (id: T) => void;
   trigger: ReactNode;
   ariaLabel: string;
+  testId?: string;
   align?: "start" | "end";
   className?: string;
 }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <NightLinkButton aria-label={ariaLabel} className={cn("gap-1", className)} data-testid={ariaLabel === "Ciudad" ? "city-select" : undefined}>
+        <NightLinkButton aria-label={ariaLabel} className={cn("gap-1", className)} data-testid={testId}>
           {trigger}
         </NightLinkButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align}>
         {options.map((o) => (
-          <DropdownMenuItem key={o.id} onSelect={() => onSelect(o.id)} className={cn(value === o.id && "font-bold")}>{o.label}</DropdownMenuItem>
+          <DropdownMenuItem key={o.id} role="menuitemradio" aria-checked={value === o.id} onSelect={() => onSelect(o.id)} className={cn(value === o.id && "font-bold")}>{o.label}</DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -117,7 +121,8 @@ export function CitySelect({ value, cities, onChange, className }: { value: stri
       value={value}
       options={cities.map((c) => ({ id: c, label: c }))}
       onSelect={onChange}
-      ariaLabel="Ciudad"
+      ariaLabel={`Ciudad: ${value}`}
+      testId="city-select"
       className={className}
       trigger={<>{value}<ChevronDown className="size-icon-md" aria-hidden /></>}
     />
@@ -125,9 +130,9 @@ export function CitySelect({ value, cities, onChange, className }: { value: stri
 }
 
 /** Estado vacio o de error sobre fondo oscuro. */
-export function NightEmpty({ icon, title, description, action, fill }: { icon: ReactNode; title: string; description?: string; action?: ReactNode; /** Ocupa todo el alto libre de su contenedor (el mensaje queda centrado). */ fill?: boolean }) {
+export function NightEmpty({ icon, title, description, action, fill, tone }: { icon: ReactNode; title: string; description?: string; action?: ReactNode; /** Ocupa todo el alto libre de su contenedor (el mensaje queda centrado). */ fill?: boolean; /** "error": se anuncia a los lectores de pantalla (role="alert"). */ tone?: "error" }) {
   return (
-    <div className={cn("flex flex-col items-center gap-2 px-6 py-10 text-center", fill && "flex-1 justify-center")}>
+    <div role={tone === "error" ? "alert" : undefined} className={cn("flex flex-col items-center gap-2 px-6 py-10 text-center", fill && "flex-1 justify-center")}>
       <span className="text-night-muted" aria-hidden>{icon}</span>
       <p className="text-body font-semibold text-night-text">{title}</p>
       {description && <p className="text-label text-night-muted">{description}</p>}
@@ -136,16 +141,43 @@ export function NightEmpty({ icon, title, description, action, fill }: { icon: R
   );
 }
 
-/** Boton principal del tema: verde electrico con brillo. */
-export function PitchButton({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+type ButtonVariant = "primary" | "secondary" | "danger";
+const BUTTON_VARIANT: Record<ButtonVariant, string> = {
+  /** Accion principal: amarillo de marca. */
+  primary: "bg-brand text-brand-on hover:bg-brand-strong disabled:hover:bg-brand",
+  /** Accion secundaria (Cancelar, Volver, Quitar). */
+  secondary: "bg-night-high text-night-text hover:bg-night-highest disabled:hover:bg-night-high",
+  /** Accion destructiva (Cerrar sesion, Eliminar): contorno rojo. */
+  danger: "border border-error bg-transparent text-error-fg hover:bg-error-bg disabled:hover:bg-transparent",
+};
+
+interface PitchButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  /** Muestra un spinner, anuncia aria-busy y bloquea el clic (el texto se mantiene: p. ej. "Guardando…"). */
+  isLoading?: boolean;
+}
+
+/** Boton del tema: UNA altura (48px) y UN texto (16px negrita). variant: primary (amarillo), secondary (gris) o danger (contorno rojo). */
+export const PitchButton = forwardRef<HTMLButtonElement, PitchButtonProps>(function PitchButton({ variant = "primary", isLoading, disabled, className, children, ...props }, ref) {
   return (
     <button
+      ref={ref}
       type="button"
+      disabled={disabled || isLoading}
+      aria-busy={isLoading || undefined}
       className={cn(
-        "inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand px-5 text-body font-bold text-brand-on transition-colors duration-fast hover:bg-brand-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch focus-visible:ring-offset-2 focus-visible:ring-offset-night disabled:opacity-50",
+        "inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-body font-bold transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
+        RING,
+        BUTTON_VARIANT[variant],
         className,
       )}
       {...props}
-    />
+    >
+      {isLoading && <Spinner size="sm" />}
+      {children}
+    </button>
   );
-}
+});
+
+/** Ancho de lectura de las pantallas de formulario y detalle (perfil, pase, pago, partido): 672px centrado. Las listas ocupan toda la columna. */
+export const PAGE_NARROW = "mx-auto w-full max-w-content";

@@ -13,3 +13,19 @@ export function rememberListRoute(path: string) {
 
 /** A donde vuelve el boton "Volver" del detalle. */
 export const backTarget = (): string => origin ?? PLAY_ROUTES.feed;
+
+// Aviso antes de salir de una pantalla con algo pendiente (p. ej. entradas reservadas sin pagar). La pantalla registra su guardia
+// con `setLeaveGuard`; los botones "Volver" pasan por `leaveWith`. La guardia devuelve true si mostro el aviso: entonces
+// `go` solo se ejecuta cuando la persona elige salir.
+type LeaveGuard = (go: () => void) => boolean;
+let leaveGuard: LeaveGuard | null = null;
+
+export function setLeaveGuard(guard: LeaveGuard | null) {
+  leaveGuard = guard;
+}
+
+/** Ejecuta `go` (navegar) salvo que haya una guardia activa que pida confirmar antes. */
+export function leaveWith(go: () => void) {
+  if (leaveGuard?.(go)) return;
+  go();
+}

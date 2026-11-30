@@ -25,7 +25,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { MQ } from "@/lib/breakpoints";
 import { logout } from "@/lib/logout";
 import { markMatchSeen } from "@/lib/seen-matches";
-import { backTarget, rememberListRoute } from "@/lib/nav-origin";
+import { backTarget, leaveWith, rememberListRoute } from "@/lib/nav-origin";
 import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES, PLAY_PATTERNS, PLAY_RESERVED, PLAY_ROUTES, ROUTES, matchIdFromParam } from "@/lib/routes";
 import {
@@ -212,8 +212,8 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
         {advanced && (
           <div className={cn(surfaceClass(), "space-y-3 p-3")} role="group" aria-label="Filtros">
             <FilterGroup label="Distrito">
-              <QuickPill active={!filters.district} onClick={() => update({ ...filters, district: undefined })}>Todos</QuickPill>
-              {districts.map((d) => <QuickPill key={d} active={filters.district === d} onClick={() => toggle("district", d)}>{d}</QuickPill>)}
+              <QuickPill pin active={!filters.district} onClick={() => update({ ...filters, district: undefined })}>Todos</QuickPill>
+              {districts.map((d) => <QuickPill pin key={d} active={filters.district === d} onClick={() => toggle("district", d)}>{d}</QuickPill>)}
             </FilterGroup>
             {shown("when", WHEN_OPTIONS).length > 0 && (
               <FilterGroup label="Cuándo">
@@ -282,7 +282,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
     return (
       <PlayerShell active="feed">
         <div className="space-y-3 py-6">
-          <NightBackLink label="Volver a las pichangas" onClick={() => setLocation(PLAY_ROUTES.feed)} />
+          <NightBackLink label="Volver a las pichangas" onClick={() => leaveWith(() => setLocation(PLAY_ROUTES.feed))} />
           <MatchDetailView key={selectedId} matchId={selectedId} currentUserId={userId} />
         </div>
       </PlayerShell>
@@ -378,7 +378,7 @@ function MatchPage({ matchId, userId }: { matchId: string; userId: string }) {
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
       <header className="sticky top-0 z-sticky flex h-16 items-center gap-2 bg-night/90 px-page-h shadow-night-bar">
-        <NightIconButton aria-label="Volver" onClick={() => setLocation(backTarget())}>
+        <NightIconButton aria-label="Volver" onClick={() => leaveWith(() => setLocation(backTarget()))}>
           <ArrowLeft className="size-icon-lg" aria-hidden />
         </NightIconButton>
         <p className="text-body font-bold uppercase text-night-text">Detalle del partido</p>
