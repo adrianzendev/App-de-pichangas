@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useCountries } from "@/hooks/use-countries";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
-import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, birthDateRange, useHostProfile, usePlayerProfile, type PlayerPosition } from "@/lib/pichangas";
+import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, birthDateRange, useHostProfile, usePlayerProfile, type PlayerGender, type PlayerPosition } from "@/lib/pichangas";
 
 function splitPhone(full: string, countries: { code: string; phoneCode?: string | null }[]) {
   const digits = full.replace(/[^\d+]/g, "");
@@ -41,6 +41,18 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
   const [number, setNumber] = useState(initial.number);
   const [birthDate, setBirthDate] = useState("");
   const [position, setPosition] = useState<PlayerPosition | null>(null);
+  // Datos personales opcionales del jugador.
+  const [alias, setAlias] = useState("");
+  const [gender, setGender] = useState<PlayerGender | null>(null);
+  const [region, setRegion] = useState("");
+  const [province, setProvince] = useState("");
+  const [district, setDistrict] = useState("");
+  const [playerBio, setPlayerBio] = useState("");
+  const aliasId = useId();
+  const regionId = useId();
+  const provinceId = useId();
+  const districtId = useId();
+  const playerBioId = useId();
   const [submitted, setSubmitted] = useState(false);
 
   // Cuando llega el perfil guardado, se rellena el formulario.
@@ -49,6 +61,12 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
     if (!profile) return;
     setBirthDate(profile.birthDate ?? "");
     setPosition(profile.position);
+    setAlias(profile.alias ?? "");
+    setGender(profile.gender);
+    setRegion(profile.region ?? "");
+    setProvince(profile.province ?? "");
+    setDistrict(profile.district ?? "");
+    setPlayerBio(profile.bio ?? "");
   }, [profile]);
 
   // Telefono: opcional; solo digitos; entre 7 y 15 contando el prefijo del pais.
@@ -67,7 +85,9 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
     name.trim() !== user.name ||
     emailChanged ||
     phone !== (user.whatsapp ?? "") ||
-    (isHostProfile ? bio.trim() !== (hostProfile?.bio ?? "") : dateValue !== (profile?.birthDate ?? null) || position !== (profile?.position ?? null));
+    (isHostProfile ? bio.trim() !== (hostProfile?.bio ?? "") : dateValue !== (profile?.birthDate ?? null) || position !== (profile?.position ?? null) ||
+      alias.trim() !== (profile?.alias ?? "") || gender !== (profile?.gender ?? null) || region.trim() !== (profile?.region ?? "") ||
+      province.trim() !== (profile?.province ?? "") || district.trim() !== (profile?.district ?? "") || playerBio.trim() !== (profile?.bio ?? ""));
   const nameError = name.trim() === "" ? "Escribe tu nombre." : null;
   const ageError = dateValue !== null && (dateValue < dates.min || dateValue > dates.max)
     ? `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años.`
@@ -81,7 +101,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
       if (phone !== (user.whatsapp ?? "")) userUpdates.whatsapp = phone;
       if (Object.keys(userUpdates).length > 0) await apiRequest("PUT", "/api/user/current", userUpdates);
       if (isHostProfile) await apiRequest("PUT", "/api/host/profile", { bio: bio.trim() || null });
-      else await apiRequest("PUT", "/api/player/profile", { birthDate: dateValue, position });
+      else await apiRequest("PUT", "/api/player/profile", { birthDate: dateValue, position, alias: alias.trim() || null, gender, region: region.trim() || null, province: province.trim() || null, district: district.trim() || null, bio: playerBio.trim() || null });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
@@ -110,6 +130,13 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
         <NightInput id={nameId} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" aria-invalid={submitted && !!nameError} />
         {submitted && nameError && <p className="text-caption font-bold text-crimson">{nameError}</p>}
       </div>
+
+      {!isHostProfile && (
+        <div className="space-y-2">
+          <label htmlFor={aliasId} className="text-label font-bold text-night-muted">Alias (opcional)</label>
+          <NightInput id={aliasId} value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} placeholder="Cómo te dicen en la cancha" />
+        </div>
+      )}
 
       <div className="space-y-2">
         <label htmlFor={emailId} className="text-label font-bold text-night-muted">Correo</label>
@@ -166,6 +193,38 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
             {POSITION_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>
         </Select>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-label font-bold text-night-muted" id={`${ageId}-sex`}>Sexo (opcional)</p>
+        <Select value={gender ?? "none"} onValueChange={(v) => setGender(v === "none" ? null : (v as PlayerGender))}>
+          <SelectTrigger aria-labelledby={`${ageId}-sex`} className="border-0 bg-night-high hover:bg-night-highest"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">Prefiero no decirlo</SelectItem>
+            {SEX_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor={regionId} className="text-label font-bold text-night-muted">Región (opcional)</label>
+        <NightInput id={regionId} value={region} onChange={(e) => setRegion(e.target.value)} maxLength={80} autoComplete="address-level1" placeholder="Ej. Cusco" />
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor={provinceId} className="text-label font-bold text-night-muted">Provincia (opcional)</label>
+        <NightInput id={provinceId} value={province} onChange={(e) => setProvince(e.target.value)} maxLength={80} placeholder="Ej. Cusco" />
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor={districtId} className="text-label font-bold text-night-muted">Distrito (opcional)</label>
+        <NightInput id={districtId} value={district} onChange={(e) => setDistrict(e.target.value)} maxLength={80} autoComplete="address-level2" placeholder="Ej. San Jerónimo" />
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor={playerBioId} className="text-label font-bold text-night-muted">Bio (opcional)</label>
+        <AdminTextarea id={playerBioId} rows={4} maxLength={500} value={playerBio} placeholder="Cuéntanos de ti: con qué equipo juegas, cuánto tiempo llevas, qué te gusta del fútbol…" onChange={(e) => setPlayerBio(e.target.value)} />
+        <p className="text-caption text-night-muted">{playerBio.length}/500</p>
       </div>
 
         </>

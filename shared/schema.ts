@@ -815,6 +815,8 @@ export type InsertContactFilterRule = z.infer<typeof insertContactFilterRuleSche
 export const VENUE_SURFACES = ["grass_sintetico", "grass_natural", "loza", "futsal"] as const;
 export const MATCH_FORMATS = ["futbol_5", "futbol_6", "futbol_7", "futbol_8", "futbol_11"] as const;
 export const MATCH_LEVELS = ["recreativo", "intermedio", "competitivo"] as const;
+// Sexo del jugador (opcional).
+export const PLAYER_GENDERS = ["hombre", "mujer", "otro"] as const;
 export const PLAYER_POSITIONS = ["portero", "defensa", "mediocampista", "delantero"] as const;
 export const PLAYER_AGE_MIN = 10;
 export const PLAYER_AGE_MAX = 80;
@@ -825,6 +827,13 @@ export const playerProfiles = pgTable("player_profiles", {
   age: integer("age"), // en desuso: se reemplazo por birth_date (la edad cambia cada ano)
   birthDate: date("birth_date"), // "YYYY-MM-DD"
   position: text("position"), // PLAYER_POSITIONS
+  // Datos personales opcionales del perfil de jugador.
+  alias: text("alias"),
+  gender: text("gender"), // PLAYER_GENDERS
+  region: text("region"),
+  province: text("province"),
+  district: text("district"),
+  bio: text("bio"),
   // Perfil de host: puede crear y organizar partidos.
   isHost: boolean("is_host").notNull().default(false),
   // Perfil de anfitrion (distinto del de jugador): presentacion publica y desde cuando organiza.

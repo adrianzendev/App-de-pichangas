@@ -45,6 +45,12 @@ export interface AdminPlayer {
   position: string | null;
   /** Fecha de nacimiento "YYYY-MM-DD". */
   birthDate: string | null;
+  alias: string | null;
+  gender: string | null;
+  region: string | null;
+  province: string | null;
+  district: string | null;
+  bio: string | null;
 }
 
 export interface AdminAdmin {
@@ -156,6 +162,7 @@ export interface AdminPlayerInput {
   name: string; email: string; whatsapp: string | null;
   /** Perfil de jugador (los mismos campos que el jugador edita en su perfil). */
   birthDate?: string | null; position?: string | null; isHost?: boolean;
+  alias?: string | null; gender?: string | null; region?: string | null; province?: string | null; district?: string | null; bio?: string | null;
 }
 export const createPlayerRequest = (data: AdminPlayerInput) => apiRequest("POST", "/api/admin/pichangas/players", data);
 export const updatePlayerRequest = ({ id, data }: { id: string; data: AdminPlayerInput }) => apiRequest("PATCH", `/api/admin/pichangas/players/${id}`, data);

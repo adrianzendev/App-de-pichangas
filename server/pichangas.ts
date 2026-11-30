@@ -12,7 +12,7 @@ import { venueDistrictCodes } from "@shared/peru-geo";
 import { IS_VERCEL, RUN_MIGRATIONS } from "./runtime";
 import {
   venues, matches, matchPlayers, matchMessages, openMessages, users, playerProfiles, bankAccounts,
-  PLAYER_POSITIONS, PLAYER_AGE_MIN, PLAYER_AGE_MAX,
+  PLAYER_POSITIONS, PLAYER_GENDERS, PLAYER_AGE_MIN, PLAYER_AGE_MAX,
   insertVenueSchema, insertMatchSchema,
   MATCH_FORMATS, MATCH_LEVELS, MATCH_GENDERS,
 } from "@shared/schema";
@@ -162,6 +162,7 @@ async function ensurePlayerProfilesTable() {
     )`);
     await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS is_host boolean NOT NULL DEFAULT false`);
     await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS birth_date date`);
+    for (const col of ["alias", "gender", "region", "province", "district", "bio"]) await db.execute(sql.raw(`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS ${col} text`));
     await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS host_bio text`);
     await db.execute(sql`ALTER TABLE player_profiles ADD COLUMN IF NOT EXISTS host_since timestamp`);
     await db.execute(sql`UPDATE player_profiles SET host_since = coalesce(updated_at, now()) WHERE is_host = true AND host_since IS NULL`);
@@ -298,8 +299,8 @@ export function registerPichangas(app: Express) {
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
-      const [row] = await db.select({ birthDate: playerProfiles.birthDate, position: playerProfiles.position, isHost: playerProfiles.isHost }).from(playerProfiles).where(eq(playerProfiles.userId, userId));
-      res.json({ birthDate: row?.birthDate ?? null, position: row?.position ?? null, isHost: row?.isHost ?? false });
+      const [row] = await db.select({ birthDate: playerProfiles.birthDate, position: playerProfiles.position, isHost: playerProfiles.isHost, alias: playerProfiles.alias, gender: playerProfiles.gender, region: playerProfiles.region, province: playerProfiles.province, district: playerProfiles.district, bio: playerProfiles.bio }).from(playerProfiles).where(eq(playerProfiles.userId, userId));
+      res.json({ birthDate: row?.birthDate ?? null, position: row?.position ?? null, isHost: row?.isHost ?? false, alias: row?.alias ?? null, gender: row?.gender ?? null, region: row?.region ?? null, province: row?.province ?? null, district: row?.district ?? null, bio: row?.bio ?? null });
     } catch (error) {
       console.error("[GET /api/player/profile] error:", error);
       res.status(500).json({ message: "No se pudo cargar tu perfil" });
@@ -319,12 +320,26 @@ export function registerPichangas(app: Express) {
           return !Number.isNaN(d.getTime()) && d >= min && d <= max;
         }, `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años`).nullable().optional(),
         position: z.enum(PLAYER_POSITIONS).nullable(),
+        alias: z.string().trim().max(40).nullable().optional(),
+        gender: z.enum(PLAYER_GENDERS).nullable().optional(),
+        region: z.string().trim().max(80).nullable().optional(),
+        province: z.string().trim().max(80).nullable().optional(),
+        district: z.string().trim().max(80).nullable().optional(),
+        bio: z.string().trim().max(500).nullable().optional(),
       }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? "Datos inválidos" });
       // isHost NO se acepta aqui: solo el administrador asigna el rol de host (un jugador no puede promoverse).
-      const values = { ...(parsed.data.birthDate !== undefined && { birthDate: parsed.data.birthDate }), position: parsed.data.position, updatedAt: new Date() };
+      const d = parsed.data;
+      const text = (v: string | null | undefined) => (v ? v : null); // vacio = sin dato
+      const values = {
+        ...(d.birthDate !== undefined && { birthDate: d.birthDate }), position: d.position,
+        ...(d.alias !== undefined && { alias: text(d.alias) }), ...(d.gender !== undefined && { gender: d.gender }),
+        ...(d.region !== undefined && { region: text(d.region) }), ...(d.province !== undefined && { province: text(d.province) }),
+        ...(d.district !== undefined && { district: text(d.district) }), ...(d.bio !== undefined && { bio: text(d.bio) }),
+        updatedAt: new Date(),
+      };
       const [saved] = await db.insert(playerProfiles).values({ userId, ...values }).onConflictDoUpdate({ target: playerProfiles.userId, set: values }).returning({ isHost: playerProfiles.isHost });
-      res.json({ birthDate: values.birthDate ?? null, position: values.position, isHost: saved?.isHost ?? false });
+      res.json({ ...values, birthDate: values.birthDate ?? null, isHost: saved?.isHost ?? false });
     } catch (error) {
       console.error("[PUT /api/player/profile] error:", error);
       res.status(500).json({ message: "No se pudo guardar tu perfil" });

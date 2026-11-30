@@ -4,9 +4,9 @@ import { Camera } from "lucide-react";
 import { NightInput } from "@/components/pichangas/night-controls";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { toast } from "@/hooks/use-toast";
-import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SURFACE_LABEL, birthDateRange } from "@/lib/pichangas";
+import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange } from "@/lib/pichangas";
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
-import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas/admin-ui";
+import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
 
 const SURFACES = Object.entries(SURFACE_LABEL).map(([value, label]) => ({ value, label }));
 
@@ -108,7 +108,7 @@ interface PlayerFormProps {
 
 export function AdminPlayerForm({ open, profile = "player", player, saving, onClose, onSubmit }: PlayerFormProps) {
   const isHostProfile = profile === "host";
-  const [f, setF] = useState({ name: "", email: "", whatsapp: "", birthDate: "", position: "none", isHost: "player" });
+  const [f, setF] = useState({ name: "", email: "", whatsapp: "", birthDate: "", position: "none", isHost: "player", alias: "", gender: "none", region: "", province: "", district: "", bio: "" });
   const [tried, setTried] = useState(false);
   const qc = useQueryClient();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -119,8 +119,8 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
     setTried(false);
     setPhoto(player?.avatar ?? null);
     setF(player
-      ? { name: player.name, email: player.email, whatsapp: (player.whatsapp ?? "").replace(/[^\d+]/g, ""), birthDate: player.birthDate ?? "", position: player.position ?? "none", isHost: player.isHost ? "host" : "player" }
-      : { name: "", email: "", whatsapp: "", birthDate: "", position: "none", isHost: "player" });
+      ? { name: player.name, email: player.email, whatsapp: (player.whatsapp ?? "").replace(/[^\d+]/g, ""), birthDate: player.birthDate ?? "", position: player.position ?? "none", isHost: player.isHost ? "host" : "player", alias: player.alias ?? "", gender: player.gender ?? "none", region: player.region ?? "", province: player.province ?? "", district: player.district ?? "", bio: player.bio ?? "" }
+      : { name: "", email: "", whatsapp: "", birthDate: "", position: "none", isHost: "player", alias: "", gender: "none", region: "", province: "", district: "", bio: "" });
   }, [open, player?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changePhoto = async (file?: File) => {
@@ -149,7 +149,7 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
     if (badName || badEmail || (!isHostProfile && badAge) || badPhone) return;
     onSubmit({
       name: f.name.trim(), email: f.email.trim(), whatsapp: f.whatsapp.trim() || null,
-      ...(isHostProfile ? { isHost: f.isHost === "host" } : { birthDate: f.birthDate === "" ? null : f.birthDate, position: f.position === "none" ? null : f.position }),
+      ...(isHostProfile ? { isHost: f.isHost === "host" } : { birthDate: f.birthDate === "" ? null : f.birthDate, position: f.position === "none" ? null : f.position, alias: f.alias.trim() || null, gender: f.gender === "none" ? null : f.gender, region: f.region.trim() || null, province: f.province.trim() || null, district: f.district.trim() || null, bio: f.bio.trim() || null }),
     });
   };
 
@@ -198,6 +198,24 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
         </AdminField>
         <AdminField label="Posición" htmlFor="ap-pos">
           <AdminSelect id="ap-pos" value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} options={[{ value: "none", label: "Sin posición" }, ...POSITION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
+        </AdminField>
+        <AdminField label="Alias (opcional)" htmlFor="ap-alias">
+          <AdminInput id="ap-alias" value={f.alias} maxLength={40} onChange={(e) => setF({ ...f, alias: e.target.value })} />
+        </AdminField>
+        <AdminField label="Sexo (opcional)" htmlFor="ap-sex">
+          <AdminSelect id="ap-sex" value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })} options={[{ value: "none", label: "Sin especificar" }, ...SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
+        </AdminField>
+        <AdminField label="Región (opcional)" htmlFor="ap-region">
+          <AdminInput id="ap-region" value={f.region} maxLength={80} onChange={(e) => setF({ ...f, region: e.target.value })} />
+        </AdminField>
+        <AdminField label="Provincia (opcional)" htmlFor="ap-province">
+          <AdminInput id="ap-province" value={f.province} maxLength={80} onChange={(e) => setF({ ...f, province: e.target.value })} />
+        </AdminField>
+        <AdminField label="Distrito (opcional)" htmlFor="ap-district">
+          <AdminInput id="ap-district" value={f.district} maxLength={80} onChange={(e) => setF({ ...f, district: e.target.value })} />
+        </AdminField>
+        <AdminField label="Bio (opcional)" htmlFor="ap-bio">
+          <AdminTextarea id="ap-bio" rows={4} maxLength={500} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />
         </AdminField>
         </>
       )}

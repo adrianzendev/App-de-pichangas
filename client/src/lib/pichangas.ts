@@ -29,6 +29,12 @@ export const POSITION_OPTIONS = [
   { value: "mediocampista", label: "Mediocampista" },
   { value: "delantero", label: "Delantero" },
 ] as const;
+export const SEX_OPTIONS = [
+  { value: "hombre", label: "Hombre" },
+  { value: "mujer", label: "Mujer" },
+  { value: "otro", label: "Otro" },
+] as const;
+export type PlayerGender = (typeof SEX_OPTIONS)[number]["value"];
 export type PlayerPosition = (typeof POSITION_OPTIONS)[number]["value"];
 export const PLAYER_AGE_MIN = 10;
 export const PLAYER_AGE_MAX = 80;
@@ -44,6 +50,13 @@ export interface PlayerProfile {
   /** Fecha de nacimiento "YYYY-MM-DD" (la edad se calcula; guardar la fecha evita que quede desactualizada). */
   birthDate: string | null;
   position: PlayerPosition | null;
+  /** Datos personales opcionales. */
+  alias: string | null;
+  gender: PlayerGender | null;
+  region: string | null;
+  province: string | null;
+  district: string | null;
+  bio: string | null;
   /** Perfil de host: puede crear y organizar partidos. */
   isHost: boolean;
 }

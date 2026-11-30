@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "./db";
-import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, PLAYER_POSITIONS, venues, matches, matchPlayers, users, playerProfiles, insertMatchSchema, insertVenueSchema } from "@shared/schema";
+import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, PLAYER_POSITIONS, PLAYER_GENDERS, venues, matches, matchPlayers, users, playerProfiles, insertMatchSchema, insertVenueSchema } from "@shared/schema";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -468,6 +468,12 @@ export function registerAdminPichangas(app: Express) {
           // Anfitrion: tiene activado su perfil de host (puede crear partidos).
           isHost: sql<boolean>`coalesce((select ph.is_host from player_profiles ph where ph.user_id = ${users.id}), false)`,
           birthDate: sql<string | null>`(select ph.birth_date::text from player_profiles ph where ph.user_id = ${users.id})`,
+          alias: sql<string | null>`(select ph.alias from player_profiles ph where ph.user_id = ${users.id})`,
+          gender: sql<string | null>`(select ph.gender from player_profiles ph where ph.user_id = ${users.id})`,
+          region: sql<string | null>`(select ph.region from player_profiles ph where ph.user_id = ${users.id})`,
+          province: sql<string | null>`(select ph.province from player_profiles ph where ph.user_id = ${users.id})`,
+          district: sql<string | null>`(select ph.district from player_profiles ph where ph.user_id = ${users.id})`,
+          bio: sql<string | null>`(select ph.bio from player_profiles ph where ph.user_id = ${users.id})`,
           // Posicion de juego del perfil ("portero" = guardameta).
           position: sql<string | null>`(select ph.position from player_profiles ph where ph.user_id = ${users.id})`,
         })
@@ -552,11 +558,18 @@ export function registerAdminPichangas(app: Express) {
       return !Number.isNaN(d.getTime()) && d >= min && d <= max;
     }, `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años`).nullable().optional(),
     position: z.enum(PLAYER_POSITIONS).nullable().optional(),
+    alias: z.string().trim().max(40).nullable().optional(),
+    gender: z.enum(PLAYER_GENDERS).nullable().optional(),
+    region: z.string().trim().max(80).nullable().optional(),
+    province: z.string().trim().max(80).nullable().optional(),
+    district: z.string().trim().max(80).nullable().optional(),
+    bio: z.string().trim().max(500).nullable().optional(),
     isHost: z.boolean().optional(),
   });
   const saveProfile = async (userId: string, p: z.infer<typeof profileSchema>) => {
-    if (p.birthDate === undefined && p.position === undefined && p.isHost === undefined) return;
-    const row = { userId, ...(p.birthDate !== undefined && { birthDate: p.birthDate }), ...(p.position !== undefined && { position: p.position }), ...(p.isHost !== undefined && { isHost: p.isHost }), updatedAt: new Date() };
+    const extra = { alias: p.alias, gender: p.gender, region: p.region, province: p.province, district: p.district, bio: p.bio };
+    if (p.birthDate === undefined && p.position === undefined && p.isHost === undefined && Object.values(extra).every((v) => v === undefined)) return;
+    const row = { userId, ...Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined).map(([k, v]) => [k, v || null])), ...(p.birthDate !== undefined && { birthDate: p.birthDate }), ...(p.position !== undefined && { position: p.position }), ...(p.isHost !== undefined && { isHost: p.isHost }), updatedAt: new Date() };
     await db.insert(playerProfiles).values(row).onConflictDoUpdate({ target: playerProfiles.userId, set: row });
   };
   const isUniqueViolation = (e: unknown) => (e as { code?: string })?.code === "23505";

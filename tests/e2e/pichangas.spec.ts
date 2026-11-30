@@ -265,6 +265,28 @@ test.describe("Pago manual con comprobante", () => {
   });
 });
 
+test.describe("Perfil de jugador", () => {
+  test("guarda alias, sexo, región, provincia, distrito y bio; rechaza un sexo inválido", async ({ page, context }) => {
+    const api = await prepare(page, context);
+    await loginApi(api, "luis@pichangas.test");
+    const before = await (await api.get("/api/player/profile")).json();
+    try {
+      const put = await api.put("/api/player/profile", { data: { birthDate: before.birthDate, position: before.position, alias: "Lucho", gender: "hombre", region: "Cusco", province: "Cusco", district: "San Jerónimo", bio: "Juego de central." } });
+      expect(put.status()).toBe(200);
+      const saved = await (await api.get("/api/player/profile")).json();
+      expect(saved).toMatchObject({ alias: "Lucho", gender: "hombre", region: "Cusco", province: "Cusco", district: "San Jerónimo", bio: "Juego de central." });
+      expect((await api.put("/api/player/profile", { data: { position: null, gender: "x" } })).status()).toBe(400);
+      // El formulario los muestra
+      await page.goto("/play/profile", { waitUntil: "networkidle" });
+      await expect(page.getByLabel("Alias (opcional)")).toHaveValue("Lucho");
+      await expect(page.getByLabel("Distrito (opcional)")).toHaveValue("San Jerónimo");
+      await expect(page.getByLabel("Bio (opcional)")).toHaveValue("Juego de central.");
+    } finally {
+      await api.put("/api/player/profile", { data: { birthDate: before.birthDate, position: before.position, alias: null, gender: null, region: null, province: null, district: null, bio: null } });
+    }
+  });
+});
+
 test.describe("Anfitrión", () => {
   const HOST = "carlos@pichangas.test";
 
