@@ -133,13 +133,15 @@ export const NightLinkButton = forwardRef<HTMLButtonElement, ButtonHTMLAttribute
   );
 });
 
-/** "← Volver a ...": enlace de regreso de las pantallas de escritorio. */
+/** "← Volver a ...": enlace de regreso de las pantallas de escritorio. Queda FIJO arriba al hacer scroll (sticky) sobre un fondo liso. */
 export function NightBackLink({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <NightLinkButton onClick={onClick}>
-      <ArrowLeft className="size-icon-lg" aria-hidden />
-      {label}
-    </NightLinkButton>
+    <div className="sticky top-0 z-sticky bg-night py-3">
+      <NightLinkButton onClick={onClick}>
+        <ArrowLeft className="size-icon-lg" aria-hidden />
+        {label}
+      </NightLinkButton>
+    </div>
   );
 }
 

@@ -26,9 +26,11 @@ interface ProfileMenuButtonProps {
   pill?: boolean;
   /** Estilo extra del nombre junto al avatar (p. ej. texto claro sobre fondo oscuro). */
   nameClassName?: string;
+  /** Clases extra del boton (disparador) en escritorio, para ajustarlo a la fila de menu de cada pantalla. */
+  selectorClassName?: string;
 }
 
-export function ProfileMenuButton({ className = "", align = "right", placement = "above", actions: customActions, showName, avatarSize, pill, nameClassName }: ProfileMenuButtonProps) {
+export function ProfileMenuButton({ className = "", align = "right", placement = "above", actions: customActions, showName, avatarSize, pill, nameClassName, selectorClassName }: ProfileMenuButtonProps) {
   const isDesktop = useMediaQuery(MQ.lg);
   const [, setLocation] = useLocation();
   const [open, setOpen] = useState(false);
@@ -67,7 +69,7 @@ export function ProfileMenuButton({ className = "", align = "right", placement =
         showName={showName ?? align === "left"}
         nameClassName={nameClassName}
         avatarSize={avatarSize}
-        className={align === "left" ? (pill ? "w-fit max-w-full rounded-full py-3 pl-3 pr-6 hover:bg-gray-50" : "w-full") : undefined}
+        className={cn(align === "left" ? (pill ? "w-fit max-w-full rounded-full py-3 pl-3 pr-6 hover:bg-gray-50" : "w-full") : undefined, selectorClassName)}
         isOpen={open}
         onClick={() => setOpen(!open)}
         data-testid="header-profile"

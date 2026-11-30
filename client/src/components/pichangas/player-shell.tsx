@@ -120,7 +120,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
             {/* Cuenta: avatar + nombre abajo del menu; el popover abre hacia arriba. */}
             <div className="mt-auto space-y-1 pb-2">
               {/* Estilo X: al tocar la cuenta se abre un popover con "Mi perfil" y "Cerrar sesión". */}
-              <ProfileMenuButton align="left" placement="above" actions={actions} nameClassName="text-night-text" />
+              <ProfileMenuButton align="left" placement="above" actions={actions} pill selectorClassName="w-full pr-3 hover:bg-night-low" nameClassName="text-nav font-medium text-night-text" />
             </div>
           </aside>
         )}
