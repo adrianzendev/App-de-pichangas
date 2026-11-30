@@ -88,6 +88,10 @@ export interface MatchSummary {
   photos?: string[] | null;
   venue: Venue;
   confirmedCount: number;
+  /** Inscritos (pagados) en orden de inscripcion: nombre y foto, para mostrar el grupo en las tarjetas. */
+  squad?: { name: string; avatar: string | null; guest?: boolean }[];
+  /** Cuantos inscritos (pagados) hay en total: `squad` trae solo las primeras fotos. */
+  squadTotal?: number;
   /** Solo en /api/matches/mine: mi estado en el partido. */
   playerStatus?: "confirmed" | "waitlist";
   /** Solo en /api/matches/mine: si ya pague mi cupo (el pase solo existe despues de pagar). */

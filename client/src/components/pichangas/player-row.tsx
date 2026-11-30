@@ -34,9 +34,9 @@ export interface PlayerRowProps {
 }
 
 /** Avatar de un invitado sin foto: silueta gris sobre fondo claro, como el de "sin foto de perfil" de las redes sociales. */
-function GuestAvatar() {
+export function GuestAvatar({ className = "size-8" }: { className?: string }) {
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-night-highest" aria-hidden>
+    <span className={cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-night-highest", className)} aria-hidden>
       <svg viewBox="0 0 32 32" className="h-full w-full text-night-outline" fill="currentColor">
         <circle cx="16" cy="12.5" r="5.5" />
         <path d="M5 32c0-6.6 4.9-11 11-11s11 4.4 11 11z" />

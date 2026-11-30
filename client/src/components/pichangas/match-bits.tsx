@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/ui/user-avatar";
+import { GuestAvatar } from "@/components/pichangas/player-row";
 import { dayLabel, priceLabel, timeRange12, type MatchSummary } from "@/lib/pichangas";
 
 type MatchTimes = Pick<MatchSummary, "startsAt" | "durationMinutes">;
@@ -24,11 +26,26 @@ export function MatchPrice({ match, className }: { match: Pick<MatchSummary, "pr
 }
 
 /** Entradas ocupadas / total ("3/14"). Sin la palabra visible; el lector de pantalla la lee como "Entradas 3 de 14". */
-export function SeatCount({ match, className }: { match: Pick<MatchSummary, "confirmedCount" | "maxPlayers">; className?: string }) {
+export function SeatCount({ match, className }: { match: Pick<MatchSummary, "confirmedCount" | "maxPlayers" | "squad" | "squadTotal">; className?: string }) {
+  const shown = (match.squad ?? []).slice(0, 5);
+  const extra = (match.squadTotal ?? shown.length) - shown.length;
   return (
-    <p className={cn("text-label font-bold text-night-text", className)}>
-      <span className="sr-only">Entradas </span>
-      {match.confirmedCount}/{match.maxPlayers}
-    </p>
+    <div className={cn("flex items-center gap-2", className)}>
+      {/* Fotos de los inscritos (hasta 5), encimadas; el resto va como +N. */}
+      {shown.length > 0 && (
+        <ul className="flex -space-x-2" aria-label="Inscritos">
+          {shown.map((p, i) => (
+            <li key={i} className="rounded-full ring-2 ring-night-low">
+              {p.guest ? <GuestAvatar className="size-6" /> : <UserAvatar name={p.name} avatar={p.avatar} size="xs" />}
+            </li>
+          ))}
+          {extra > 0 && <li className="flex size-6 items-center justify-center rounded-full bg-night-high text-caption font-bold text-night-text ring-2 ring-night-low">+{extra}</li>}
+        </ul>
+      )}
+      <p className="text-label font-bold text-night-text">
+        <span className="sr-only">Entradas </span>
+        {match.confirmedCount}/{match.maxPlayers}
+      </p>
+    </div>
   );
 }

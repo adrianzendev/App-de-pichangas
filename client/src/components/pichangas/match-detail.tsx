@@ -208,7 +208,9 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
     });
   };
 
-  const stepper = canPick && maxSeats > minSeats ? (
+  // El selector se muestra siempre que se pueda comprar; con un solo lugar libre queda en 1 y el "+" deshabilitado.
+  const reservedUnpaid = !!me && me.status === "confirmed" && !me.paid && !cancelled && !started && !isOrganizer;
+  const stepper = canPick || reservedUnpaid ? (
     <SeatStepper className="lg:ml-auto lg:shrink-0" label="Entradas" value={seatCount} min={minSeats} max={maxSeats} onAdd={addSeat} onRemove={removeSeat} />
   ) : null;
   const joinLabel = left > 0 ? (seatCount > 1 ? "Comprar entradas" : "Comprar entrada") : "Inscribirme de suplente";
@@ -243,7 +245,7 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
       // Entradas extra reservados: se pagan aparte, sin tocar lo que ya pagaste.
       cta = (
         <div className="space-y-2 lg:contents">
-          {(pending > 1 || extraMax > 0) && (
+          {pending > 0 && (
             <SeatStepper
               className="lg:ml-auto lg:shrink-0" label="Entradas" value={pending} min={1} max={pending + extraMax}
               onAdd={() => changeHeld(1)}

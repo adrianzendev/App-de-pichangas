@@ -97,6 +97,11 @@ test.describe("Feed y tarjetas", () => {
     // Las disponibles no incluyen las que ya terminaron
     const feed: { title: string }[] = await (await api.get("/api/matches")).json();
     expect(feed.some((m) => m.title === past[0].title)).toBe(false);
+    // Ni las que ya empezaron (en juego): no admiten inscripciones, van al historial
+    const feedFull: { startsAt: string }[] = await (await api.get("/api/matches")).json();
+    expect(feedFull.every((m) => Date.parse(m.startsAt) > Date.now())).toBe(true);
+    const history: { startsAt: string }[] = await (await api.get("/api/matches?history=1")).json();
+    expect(history.every((m) => Date.parse(m.startsAt) <= Date.now())).toBe(true);
   });
 
   test("la entrada muestra la franja de cuenta regresiva y la entrada con QR", async ({ page, context }) => {
@@ -171,9 +176,9 @@ test.describe("Compra adicional (como el cine)", () => {
       await page.goto(`/play/${slugOf(m)}`, { waitUntil: "networkidle" });
       await expect(page.getByRole("button", { name: /Ver mi entrada/ })).toHaveCount(0); // la barra del detalle ya no lo lleva
       // El plazo de pago corre desde que selecciono (no desde que abro la pantalla): antes no hay cuenta regresiva en las filas
-      await expect(page.getByText(/Reservado ·/)).toHaveCount(0);
+      const reservedBefore = await page.getByText(/Reservado ·/).count(); // reservas de otros jugadores que ya hubiera
       await page.getByRole("button", { name: "Agregar una entrada" }).click();
-      await expect(page.getByText(/Reservado · \d\d:\d\d/).first()).toBeVisible();
+      await expect(page.getByText(/Reservado · \d\d:\d\d/)).toHaveCount(reservedBefore + 2);
       await page.getByRole("button", { name: "Comprar entradas" }).click();
       await expect(page).toHaveURL(/\/pay/);
       // Recién comprada la extra, el pago muestra el comprobante (no «Ya tienes tu entrada»)

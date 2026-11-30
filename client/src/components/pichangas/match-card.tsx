@@ -32,6 +32,9 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
   const cancelled = match.status === "cancelled";
   const live = hasStarted(match) && !ended && !cancelled;
   // "Nuevo": creado hace poco y que esta persona todavia no abrio (ni esta anotada).
+  // Urgencia: pocas entradas libres (hasta 5, o el 25% del cupo si es menor; minimo 2). Con 1 sola: "Última entrada".
+  const lowThreshold = Math.min(5, Math.max(2, Math.ceil(match.maxPlayers * 0.25)));
+  const lowLeft = !paid && !ended && !live && !cancelled && left > 0 && left <= lowThreshold;
   const isNew = !seen.has(match.id) && isRecent(match.createdAt) && !match.playerStatus;
   // Solo dos botones: "Inscrito" si ya pague, "Unirme" en cualquier otro caso (no anotado o anotado sin pagar).
   paid = paid === true;
@@ -51,6 +54,9 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
         <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className={cn("h-full w-full", row && "lg:absolute lg:inset-0")} />
         {/* Movil: "Inscrito" va sobre la foto, arriba a la derecha; en escritorio queda junto a la fecha. */}
         {paid && <NightBadge tone="brand" size="sm" className="pointer-events-none absolute right-3 top-3 lg:hidden">Inscrito</NightBadge>}
+        {lowLeft && (
+          <NightBadge tone="crimson" size="sm" className="pointer-events-none absolute left-3 top-3 font-extrabold" data-testid="badge-low">{left === 1 ? "Última entrada" : `Quedan ${left} entradas`}</NightBadge>
+        )}
         {isNew && (
           <NightBadge tone="brand" size="sm" className="pointer-events-none absolute bottom-3 left-3 font-extrabold uppercase" data-testid="badge-new">Nuevo</NightBadge>
         )}
@@ -71,16 +77,13 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
           <span className="truncate">{match.venue.name} · {match.venue.district}</span>
         </p>
       </header>
-      {row && <MatchPrice match={match} className="hidden lg:block" />}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      {/* Abajo: quienes ya estan inscritos a la izquierda y el precio a la derecha (siempre en la esquina inferior). */}
+      <div className="mt-auto flex items-end justify-between gap-3">
         <SeatCount match={match} />
+        <MatchPrice match={match} />
       </div>
-
-      <footer className={cn("mt-2 flex items-center gap-3", row && "lg:hidden")}>
-        <MatchPrice match={match} className={cn("ml-auto", row && "lg:hidden")} />
-      </footer>
       </div>
     </article>
   );

@@ -407,12 +407,12 @@ export function registerPichangas(app: Express) {
       await releaseExpiredHolds();
       const q = req.query;
       // "full" se lista igual: se puede entrar como suplente.
-      // Visibles hasta que termina el partido (en juego incluido): ya empezado no admite inscripciones, pero se ve como "En juego".
-      // Historial (?history=1): las que ya terminaron, sin las canceladas, la mas reciente primero.
+      // El feed solo trae los que aun no empezaron: uno en juego ya no admite inscripciones, asi que no se ofrece (quien esta inscrito lo ve en Mis entradas).
+      // Historial (?history=1): las que ya empezaron (en juego o terminadas), sin las canceladas, la mas reciente primero.
       const history = q.history === "1";
       const conds = history
-        ? [ne(matches.status, "cancelled"), sql`${matches.startsAt} + (${matches.durationMinutes} * interval '1 minute') <= now()`]
-        : [inArray(matches.status, ["open", "full"]), sql`${matches.startsAt} + (${matches.durationMinutes} * interval '1 minute') > now()`];
+        ? [ne(matches.status, "cancelled"), sql`${matches.startsAt} <= now()`]
+        : [inArray(matches.status, ["open", "full"]), sql`${matches.startsAt} > now()`];
       if (typeof q.format === "string" && (MATCH_FORMATS as readonly string[]).includes(q.format)) conds.push(eq(matches.format, q.format));
       if (typeof q.level === "string" && (MATCH_LEVELS as readonly string[]).includes(q.level)) conds.push(eq(matches.level, q.level));
       if (typeof q.gender === "string" && (MATCH_GENDERS as readonly string[]).includes(q.gender)) conds.push(eq(matches.gender, q.gender));
@@ -432,7 +432,32 @@ export function registerPichangas(app: Express) {
       const visible = rows.filter((r) => inActiveGeo(activeGeo, r.venue));
       const counts = await confirmedCounts(visible.map((r) => r.match.id));
       rememberMatchIds(visible.map((r) => r.match));
-      res.json(visible.map((r) => ({ ...r.match, venue: r.venue, organizerName: r.organizerName, organizerAvatar: r.organizerAvatar, confirmedCount: counts.get(r.match.id) ?? 0 })));
+      // Inscritos (pagados) de cada partido, en orden de inscripcion: la tarjeta muestra sus fotos junto al contador.
+      const ids = visible.map((r) => r.match.id);
+      // Solo viajan las primeras 5 fotos por partido (el resto va como "+N"): la lista no carga todos los inscritos.
+      const SQUAD_PHOTOS = 5;
+      const squads = new Map<string, { total: number; photos: { name: string; avatar: string | null; guest?: boolean }[] }>();
+      if (ids.length > 0) {
+        const squadRows = await db
+          .select({ matchId: matchPlayers.matchId, name: users.name, avatar: users.avatar, organizerId: matches.organizerId, userId: matchPlayers.userId, guests: matchPlayers.guests, pendingSeats: matchPlayers.pendingSeats })
+          .from(matchPlayers)
+          .innerJoin(users, eq(matchPlayers.userId, users.id))
+          .innerJoin(matches, eq(matchPlayers.matchId, matches.id))
+          .where(and(inArray(matchPlayers.matchId, ids), eq(matchPlayers.status, "confirmed"), eq(matchPlayers.paid, true)))
+          .orderBy(asc(matchPlayers.joinedAt));
+        for (const p of squadRows) {
+          if (p.userId === p.organizerId) continue;
+          const entry = squads.get(p.matchId) ?? { total: 0, photos: [] };
+          // Cada entrada pagada es un lugar: el jugador y sus invitados (con silueta, no tienen foto).
+          const seats = 1 + Math.max(0, p.guests - (p.pendingSeats ?? 0));
+          for (let i = 0; i < seats; i++) {
+            entry.total += 1;
+            if (entry.photos.length < SQUAD_PHOTOS) entry.photos.push(i === 0 ? { name: p.name, avatar: p.avatar } : { name: "Invitado", avatar: null, guest: true });
+          }
+          squads.set(p.matchId, entry);
+        }
+      }
+      res.json(visible.map((r) => ({ ...r.match, venue: r.venue, organizerName: r.organizerName, organizerAvatar: r.organizerAvatar, confirmedCount: counts.get(r.match.id) ?? 0, squad: squads.get(r.match.id)?.photos ?? [], squadTotal: squads.get(r.match.id)?.total ?? 0 })));
     } catch (error) {
       console.error("[GET /api/matches] error:", error);
       res.status(500).json({ message: "No se pudieron cargar los partidos" });
