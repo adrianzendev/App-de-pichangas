@@ -67,10 +67,10 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
       } : {})}
     >
       {/* El cupo libre no lleva numero, pero reserva el ancho para alinear con las demas filas. */}
-      <span className="w-4 shrink-0 text-right text-caption font-bold text-night-muted tabular-nums">{number ?? ""}</span>
+      <span className="w-4 shrink-0 text-right text-label font-bold text-night-muted tabular-nums">{number ?? ""}</span>
       {guest && <GuestAvatar />}
       {!placeholder && !guest && <UserAvatar name={name} avatar={avatar} size="sm" />}
-      <span className={cn("min-w-0 flex-1 truncate text-body", highlight ? "text-pitch" : muted ? "text-night-muted" : "text-night-text")}>
+      <span className={cn("min-w-0 flex-1 truncate text-label", highlight ? "text-pitch" : muted ? "text-night-muted" : "text-night-text")}>
         {isMe ? `${name} (tú)` : name}
       </span>
       {goalkeeper && <GoalkeeperIcon />}

@@ -6,6 +6,7 @@ import { surfaceClass } from "@/components/pichangas/surface";
 import { useLocation } from "wouter";
 import { CalendarDays, Clock, FileText, Layers, MapPin, Search, Timer, Users } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { RuleList } from "@/components/pichangas/rule-list";
@@ -68,6 +69,10 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   // Cola de cambios de entradas reservadas (+/-): una peticion a la vez, en orden. Van aqui arriba: los hooks no pueden ir despues de un return.
   const heldQueue = useRef<Promise<unknown>>(Promise.resolve());
   const heldInflight = useRef(0);
+  // Aviso cuando se acaba el plazo de pago y se pierden las entradas (una sola vez por plazo).
+  const [expiredOpen, setExpiredOpen] = useState(false);
+  const noticedRef = useRef<string | null>(null);
+  const noticeExpired = (iso: string) => { if (noticedRef.current !== iso) { noticedRef.current = iso; setExpiredOpen(true); } };
   const [extraTouched, setExtraTouched] = useState(false);
   const [selDeadline, setSelDeadline] = useState<string | null>(null);
   const selecting = (match?.players.find((p) => p.userId === currentUserId)?.paid ? extraTouched : picked.length > 0);
@@ -107,6 +112,8 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
   const organizerAvatar = organizer?.avatar ?? match.organizerAvatar ?? null;
   const { players, seatOf, nextSeat } = squadOf(match);
   const left = spotsLeft(match);
+  // El plazo que vence primero entre los demas jugadores (reservas sin pagar o compras extra pendientes).
+  const otherHoldIso = match.players.filter((p) => p.userId !== currentUserId && p.holdExpiresAt).map((p) => p.holdExpiresAt as string).sort()[0] ?? null;
   const cancelled = match.status === "cancelled" || match.status === "finished";
   // Ya empezo (en juego): no admite inscripciones ni entradas extra.
   const started = hasStarted(match);
@@ -375,15 +382,27 @@ export function MatchDetailView({ matchId, currentUserId }: MatchDetailViewProps
         {/* Escritorio en dos filas: arriba el total y el selector de cupos; abajo el boton a todo el ancho. */}
         <div className="w-full lg:flex lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
           <div className="mb-3 flex items-baseline justify-between lg:mb-0 lg:shrink-0 lg:flex-col lg:items-start lg:gap-1">
-            <span className="text-caption font-bold uppercase text-night-muted">Total</span>
+            <span className="text-label font-bold uppercase text-night-muted">Total</span>
             <span className="text-subheading font-extrabold text-pitch">{priceLabel(Number(match.pricePerPlayer) * (me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount)))}</span>
           </div>
           {cta}
         </div>
-        {holdIso && <HoldExpiryWatcher iso={holdIso} onExpire={() => { void refetch(); setPicked([]); setExtraCount(1); }} />}
-        {selDeadline && !holdIso && <HoldExpiryWatcher iso={selDeadline} onExpire={() => { setPicked([]); setExtraTouched(false); setExtraCount(1); }} />}
-        {holdNote && <p className="mt-4 border-t border-night-high pt-3 text-center text-caption font-bold text-crimson">{holdNote}</p>}
+        {/* Plazos de los DEMAS: cuando vence el primero se refresca el partido y sus entradas se liberan para el resto. */}
+        {otherHoldIso && <HoldExpiryWatcher key={otherHoldIso} iso={otherHoldIso} onExpire={() => { void refetch(); }} />}
+        {holdIso && <HoldExpiryWatcher iso={holdIso} onExpire={() => { noticeExpired(holdIso); void refetch(); setPicked([]); setExtraCount(1); }} />}
+        {selDeadline && !holdIso && <HoldExpiryWatcher iso={selDeadline} onExpire={() => { noticeExpired(selDeadline); setPicked([]); setExtraTouched(false); setExtraCount(1); }} />}
+        {holdNote && <p className="mt-4 border-t border-night-high pt-3 text-center text-label font-bold text-crimson">{holdNote}</p>}
       </div>
+
+      <Dialog open={expiredOpen} onOpenChange={setExpiredOpen}>
+        <DialogContent className="border-night-highest bg-night text-night-text">
+          <DialogHeader>
+            <DialogTitle className="text-night-text">Se acabó el tiempo</DialogTitle>
+            <DialogDescription className="text-night-muted">No pagaste a tiempo y liberamos tus entradas para los demás jugadores. Si todavía quedan lugares, puedes volver a comprarlas.</DialogDescription>
+          </DialogHeader>
+          <PitchButton className="w-full uppercase" onClick={() => setExpiredOpen(false)}>Entendido</PitchButton>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={confirmLeave}

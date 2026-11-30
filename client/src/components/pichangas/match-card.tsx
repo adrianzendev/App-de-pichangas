@@ -1,7 +1,6 @@
 import { MapPin } from "lucide-react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
-import { OrganizerCard } from "@/components/pichangas/detail-cards";
 import { NightBadge } from "@/components/pichangas/night-ui";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
 import { isRecent, useSeenMatches } from "@/lib/seen-matches";
@@ -76,8 +75,6 @@ export function MatchCard({ match, paid, selected, onOpen, onDetail, row }: Matc
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-        {/* Anfitrion: el mismo componente que el detalle del partido. */}
-        <OrganizerCard compact name={match.organizerName} avatar={match.organizerAvatar} className="min-w-0 px-1" />
         <SeatCount match={match} />
       </div>
 

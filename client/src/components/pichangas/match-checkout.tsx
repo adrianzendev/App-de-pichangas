@@ -183,8 +183,8 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      {/* Igual que el detalle y el pase: columna de lectura en movil; desde lg ocupa todo el ancho de la columna (sin max-w ni relleno propio). */}
-      <div className="mx-auto w-full max-w-content flex-1 space-y-3 p-4 lg:max-w-none lg:p-0 lg:pb-6">
+      {/* Mismo ancho que la entrada (pase): columna de lectura centrada, tambien en escritorio. */}
+      <div className="mx-auto w-full max-w-content flex-1 space-y-3 p-4 lg:p-0 lg:pb-6">
         <div className="flex justify-end">
           <span className="flex items-center gap-2 rounded-full bg-night-high px-3 py-1 text-caption font-bold text-pitch" role="timer" aria-label={`Tiempo para pagar: ${lock}`}>
             <span className="size-2 rounded-full bg-pitch" aria-hidden />
@@ -260,8 +260,8 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
           </div>
       </div>
 
-      <div className="sticky bottom-0 border border-night-high bg-night-container p-4 lg:rounded-lg lg:p-6">
-        <div className="mx-auto flex w-full max-w-content items-center justify-between gap-4 lg:max-w-none">
+      <div className="sticky bottom-0 mx-auto w-full max-w-content border border-night-high bg-night-container p-4 lg:rounded-lg lg:p-6">
+        <div className="flex w-full items-center justify-between gap-4">
           <div>
             <p className="text-caption font-bold uppercase text-night-muted">Total</p>
             <p className="text-subheading font-bold text-pitch">{money(total)}</p>
