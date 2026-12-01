@@ -167,10 +167,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   };
 
   const timer = (
-    <span className="flex items-center gap-2 rounded-full bg-night-high px-3 py-1 text-label font-bold text-pitch" role="timer" aria-label={"Tiempo para pagar: " + lock}>
-      <span className="size-2 rounded-full bg-pitch" aria-hidden />
-      <span className="tabular-nums">{lock}</span>
-    </span>
+    <span className="rounded-full bg-brand px-3 py-1 text-label font-bold tabular-nums text-brand-on" role="timer" aria-label={"Tiempo para pagar: " + lock}>{lock}</span>
   );
   const rejected = mine?.receiptStatus === "rejected" && (
     <p role="alert" className="rounded-lg bg-error-bg p-3 text-label font-bold text-error-strong">Tu comprobante fue rechazado. Envía otro antes de que termine el tiempo.</p>
@@ -248,16 +245,14 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
           <>
             {rejected}
             {steps}
-            <div className="space-y-2">
-              {submit}
-              {!file && <p className="text-center text-label text-night-muted">Adjunta la captura para continuar</p>}
-            </div>
+            {submit}
           </>
         )}
         aside={(
           <>
-            <div className="flex items-center justify-between gap-3 rounded-full bg-night-high px-4 py-2 text-label text-night-muted">
+            <div className="flex items-center gap-3 rounded-lg bg-night-high px-4 py-3 text-label text-night-muted">
               <span>Tiempo para completar el pago</span>
+              <span className="h-5 w-px bg-gray-300" aria-hidden />
               {timer}
             </div>
             <section className="space-y-3 rounded-lg border border-night-border p-card-pad" aria-label="Resumen de la reserva">
@@ -265,10 +260,6 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
               <div>
                 <p className="text-body font-semibold text-night-text">{match.title}</p>
                 <p className="text-label text-night-muted">{seats} {seats === 1 ? "entrada" : "entradas"} × {priceLabel(Number(match.pricePerPlayer))}</p>
-              </div>
-              <div className="flex items-center justify-between border-t border-night-border pt-3">
-                <p className="text-body font-semibold text-night-text">Total a pagar</p>
-                <p className="text-heading font-bold text-night-text">{priceLabel(total)}</p>
               </div>
             </section>
             <p className="flex items-start gap-2 text-label text-night-muted">
@@ -290,13 +281,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
       </div>
 
       <div className="sticky bottom-0 border border-night-high bg-night-container px-page-h py-4">
-        <div className="flex w-full items-center justify-between gap-4">
-          <div>
-            <p className="text-label font-bold text-night-muted">Total</p>
-            <p className="text-subheading font-bold text-pitch">{priceLabel(total)}</p>
-          </div>
-          {submit}
-        </div>
+        {submit}
         {/* Zona segura del telefono (barra de gestos) bajo la barra. */}
         <div className="h-safe-bottom" aria-hidden />
       </div>
