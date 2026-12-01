@@ -544,6 +544,7 @@ export default {
       '1/2': 'var(--size-1-2)',
       'nav-dynamic': 'var(--bottom-nav-height, var(--spacing-bottom-nav))',
       arrow: 'var(--arrow-offset)',
+      'toast-x': 'var(--toast-center-x)',
     }),
     translate: ({ theme }) => ({
       ...theme('spacing'),

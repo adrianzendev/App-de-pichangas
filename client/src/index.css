@@ -190,6 +190,7 @@
   /* === 1.5b LAYOUT === */
   --content-width: 672px;
   --container-width: 1080px;
+  --toast-center-x: calc(50% + min(100vw, var(--shell-width)) / 12);   /* centro del contenido del shell de escritorio (sin la barra lateral) */
   --shell-width: 1400px;   /* ancho maximo del shell de escritorio: sidebar + contenido + panel derecho */
   --modal-width: 400px;
   --form-width: 512px;

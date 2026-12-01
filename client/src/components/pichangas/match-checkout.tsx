@@ -27,7 +27,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="space-y-3" aria-label={`Paso ${n}: ${title}`}>
       <div className="flex items-center gap-2">
-        <span aria-hidden className="flex size-icon-lg items-center justify-center rounded-full bg-brand text-caption font-bold text-brand-on">{n}</span>
+        <span aria-hidden className="flex size-icon-lg items-center justify-center rounded-full bg-night-text text-caption font-bold text-night-lowest">{n}</span>
         <NightHeading level={2}>{title}</NightHeading>
       </div>
       {children}
