@@ -13,7 +13,7 @@ import { AuthAlert } from '@/components/auth/auth-alert';
 import { AuthDivider, GoogleAuthButton } from '@/components/auth/google-auth-button';
 import { LegalLinks } from '@/components/auth/legal-links';
 import { PitchButton } from '@/components/pichangas/night-ui';
-import { ADMIN_ROUTES } from "@/lib/routes";
+import { ADMIN_ROUTES, PLAY_ROUTES } from "@/lib/routes";
 import { supabase } from '@/lib/supabase';
 import { authFetch } from '@/lib/auth-fetch';
 
@@ -87,7 +87,7 @@ export default function LoginPage() {
       if (user?.userType === 'admin' || user?.userType === 'agent') {
         setLocation(ADMIN_ROUTES.overview);
       } else {
-        setLocation('/');
+        setLocation(PLAY_ROUTES.feed);
       }
     },
     onError: (error: Error) => {
@@ -116,7 +116,7 @@ export default function LoginPage() {
       const data = await response.json();
       queryClient.clear();
       queryClient.setQueryData(["/api/user/current"], data.user);
-      setLocation('/');
+      setLocation(PLAY_ROUTES.feed);
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Error de autenticación');
     }

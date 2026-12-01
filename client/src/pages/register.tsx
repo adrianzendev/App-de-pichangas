@@ -12,7 +12,7 @@ import { useLocation } from "wouter";
 import { Loader2, MailCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { authRedirectUrl } from "@/lib/auth-redirect";
-import { AUTH_ROUTES } from "@/lib/routes";
+import { AUTH_ROUTES, PLAY_ROUTES } from "@/lib/routes";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { AuthNotice } from "@/components/auth/auth-notice";
@@ -92,7 +92,7 @@ export default function Register() {
       toast({ title: "Registro exitoso", description: "Bienvenido a Pelota Amarilla" });
       queuePwaBannerForNextLoad();
       // Client-side nav, not a hard reload: see CLAUDE.md (/login bounce).
-      setLocation('/');
+      setLocation(PLAY_ROUTES.feed);
     } catch {
       toast({
         title: "Error de conexión",

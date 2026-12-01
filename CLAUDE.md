@@ -24,7 +24,7 @@ Es una ayuda de dev; no hay un layout de 3 columnas vigente (`ThreeColumnLayout`
 ## Rutas: en ingles, con fuente unica
 
 Se definen en `client/src/lib/routes.ts` (`ROUTES`, `PLAY_ROUTES`, `PLAY_PATTERNS`, `ADMIN_ROUTES`, `AUTH_ROUTES`): no escribir
-literales de ruta en componentes. La UI sigue en espanol. Rutas vigentes: `/` y `/play*` (feed, `mine`, `chats`, `profile`,
+literales de ruta en componentes. La UI sigue en espanol. Rutas vigentes: `/` (pagina principal publica, `pages/landing.tsx`; su contenido e imagenes en `lib/landing-content.ts` y `public/landing/`) y `/play*` (el feed de partidos es `/play`; `mine`, `chats`, `profile`,
 `host`, `host/new`, `/:id`, `/:id/pass`, `/:id/pay`), `/panel*` (admin), `/login`, `/register`, `/auth/callback`,
 `/reset-password`, `/forgot-password`, `/activate-account`, `/privacy`, `/terms`, `/delete-account`.
 

@@ -7,7 +7,7 @@
 // contrasena) tiene esas URLs en su lista de redirecciones permitidas.
 
 export const ROUTES = {
-  /** Entrada de la app: abre el feed de partidos. */
+  /** Pagina principal publica (landing). La app de partidos vive en /play (PLAY_ROUTES.feed). */
   root: "/",
   login: "/login",
   register: "/register",

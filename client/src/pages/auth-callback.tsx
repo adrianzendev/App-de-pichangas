@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ADMIN_ROUTES, AUTH_ROUTES, ROUTES } from "@/lib/routes";
+import { ADMIN_ROUTES, AUTH_ROUTES, PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import { completeAuthFromUrl } from '@/lib/auth-session';
 import { useLocation, useSearch } from 'wouter';
 import { Loader2, MailCheck } from 'lucide-react';
@@ -29,7 +29,7 @@ async function loadCurrentUser(): Promise<ServerLogin> {
 
 function destinationFor(userType?: string) {
   if (userType === 'admin' || userType === 'agent') return ADMIN_ROUTES.overview;
-  return ROUTES.root;
+  return PLAY_ROUTES.feed;
 }
 
 export default function AuthCallback() {

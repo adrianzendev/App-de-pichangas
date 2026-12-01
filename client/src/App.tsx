@@ -21,6 +21,7 @@ import { GridOverlay } from "@/components/dev/grid-overlay";
 
 
 // Cada pagina en su propio chunk: una ruta solo descarga lo suyo (admin-dashboard pesa >1 MB).
+const Landing = lazy(() => import("@/pages/landing"));
 const Play = lazy(() => import("@/pages/play"));
 const AdminPlay = lazy(() => import("@/pages/admin-play"));
 const NotFound = lazy(() => import("@/pages/not-found"));
@@ -49,7 +50,7 @@ function LegacyRedirect({ to }: { to: string }) {
 function Router() {
   return (
     <Switch>
-      <Route path={ROUTES.root} component={Play} />
+      <Route path={ROUTES.root} component={Landing} />
       <Route path="/play" component={Play} />
       <Route path="/play/mine" component={Play} />
       <Route path="/play/chats" component={Play} />
