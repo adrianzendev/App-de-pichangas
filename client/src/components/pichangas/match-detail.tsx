@@ -216,6 +216,11 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   let cta: ReactNode;
   // cta de solo estado (sin accion): la barra no muestra el total.
   let statusOnly = false;
+  // Pago en verificacion: el selector sigue visible pero bloqueado (no se puede cambiar lo que ya se envio a revisar).
+  let lockedSeats: number | undefined;
+  const verifyingBlock = (seats: number) => (
+    <SeatStepper className="w-full" label="Entradas" value={seats} min={seats} max={seats} onAdd={() => undefined} onRemove={() => undefined} />
+  );
   if (cancelled) {
     statusOnly = true;
     cta = <StatusBlock>Partido cancelado</StatusBlock>;
@@ -231,7 +236,8 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         <PitchButton variant="secondary" className="w-full lg:order-2" isLoading={leave.isPending} disabled={busy} onClick={() => setConfirmLeave(true)}>Salir de suplentes</PitchButton>
       );
     } else if (me.paid && pending > 0 && me.receiptStatus === "pending") {
-      cta = <StatusBlock>Pago en verificación</StatusBlock>;
+      lockedSeats = pending;
+      cta = verifyingBlock(pending);
     } else if (me.paid && pending > 0) {
       // Entradas extra reservados: se pagan aparte, sin tocar lo que ya pagaste.
       cta = (
@@ -245,8 +251,8 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         </div>
       );
     } else if (!me.paid && me.receiptStatus === "pending") {
-      statusOnly = true;
-      cta = <StatusBlock>Pago en verificación</StatusBlock>;
+      lockedSeats = 1 + me.guests;
+      cta = verifyingBlock(1 + me.guests);
     } else if (!me.paid) {
       cta = (
         <div className="space-y-2 lg:contents">
@@ -297,8 +303,8 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   }
 
   const Title = titleLevel === 1 ? "h1" : "h2";
-  const totalSeats = me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount);
-  const buying = !statusOnly && (me ? me.status !== "waitlist" && me.receiptStatus !== "pending" : left > 0);
+  const totalSeats = lockedSeats ?? (me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount));
+  const buying = !statusOnly && (lockedSeats !== undefined || (me ? me.status !== "waitlist" && me.receiptStatus !== "pending" : left > 0));
   const reservation = (!isDesktop || cta) && (
     <section aria-label="Reserva" className={cn(
       "border",
@@ -318,6 +324,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
           </div>
         )}
         {cta}
+        {lockedSeats !== undefined && <p className="order-3 border-t border-night-border pt-3 text-center text-label font-bold text-night-muted" role="status">Pago en verificación: te avisamos apenas se confirme.</p>}
         {holdNote && <p className="order-3 border-t border-night-border pt-3 text-center text-label font-bold text-crimson">{holdNote}</p>}
       </div>
       {!isDesktop && <div className="h-safe-bottom" aria-hidden />}
