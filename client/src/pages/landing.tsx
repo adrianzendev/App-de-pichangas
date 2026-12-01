@@ -28,7 +28,7 @@ function Header() {
   return (
     <header className="sticky top-0 z-sticky border-b border-night-border bg-white/90 backdrop-blur">
       <div className={`${SHELL} flex h-16 items-center justify-between gap-6`}>
-        <Link href={ROUTES.root} aria-label="Pelota Amarilla, inicio"><img src={LANDING_IMAGES.logo} alt="Pelota Amarilla" width={176} height={46} className="h-10 w-auto mix-blend-multiply" /></Link>
+        <Link href={ROUTES.root} aria-label="Pelota Amarilla, inicio"><img src={LANDING_IMAGES.logo} alt="Pelota Amarilla" width={480} height={201} className="h-10 w-auto" /></Link>
         <nav aria-label="Secciones" className="hidden items-center gap-8 md:flex">
           {LANDING_NAV.map((item) => (
             <a key={item.href} href={item.href} className="text-label font-semibold text-night-text hover:underline">{item.label}</a>
@@ -168,7 +168,7 @@ function Footer() {
   return (
     <footer className="mt-8 bg-night-text text-night-lowest">
       <div className={`${SHELL} flex flex-col gap-6 py-8 md:flex-row md:items-center md:justify-between`}>
-        <img src={LANDING_IMAGES.logoLight} alt="Pelota Amarilla" width={136} height={37} className="h-10 w-auto self-start" />
+        <img src={LANDING_IMAGES.logoLight} alt="Pelota Amarilla" width={480} height={201} className="h-10 w-auto self-start" />
         <nav aria-label="Pie de página" className="flex flex-wrap gap-x-8 gap-y-2">
           {LANDING_NAV.map((item) => (
             <a key={item.href} href={item.href} className="text-label hover:underline">{item.label}</a>
