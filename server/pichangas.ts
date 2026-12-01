@@ -257,6 +257,19 @@ async function promoteWaitlist(tx: Tx, match: typeof matches.$inferSelect) {
 
 let releasing = false;
 /** Libera los cupos reservados que no se pagaron en HOLD_MINUTES y asciende a la lista de espera. Se llama en cada lectura y cada minuto. */
+let lastRelease = 0;
+/**
+ * Libera reservas vencidas a lo mas cada 10 s. Las LECTURAS (lista y detalle) no deben pagar dos escrituras a la base en cada
+ * peticion: en servidor propio corre ademas el temporizador de 60 s y la lectura no espera; en Vercel (sin temporizador) si espera.
+ * Unirse y pagar siguen usando releaseExpiredHolds() directo (cupos exactos).
+ */
+function releaseExpiredHoldsThrottled(): Promise<void> {
+  if (Date.now() - lastRelease < 10_000) return Promise.resolve();
+  lastRelease = Date.now();
+  const job = releaseExpiredHolds().catch((error) => { console.error("[holds] error al liberar reservas:", error); });
+  return IS_VERCEL ? job : Promise.resolve();
+}
+
 export async function releaseExpiredHolds() {
   if (releasing) return;
   releasing = true;
@@ -303,7 +316,14 @@ export async function releaseExpiredHolds() {
  * Zonas activadas por el administrador (panel Geografia). Sin ninguna activada no se filtra nada (la app sigue abierta a todo el Peru);
  * con alguna, el feed solo muestra partidos de canchas cuyo distrito esta activo.
  */
+let geoCache: { at: number; value: Set<string> | null } | null = null;
 async function activeGeoDistricts(): Promise<Set<string> | null> {
+  if (geoCache && Date.now() - geoCache.at < 30_000) return geoCache.value;
+  const value = await loadActiveGeoDistricts();
+  geoCache = { at: Date.now(), value };
+  return value;
+}
+async function loadActiveGeoDistricts(): Promise<Set<string> | null> {
   try {
     const result = await db.execute(sql`select code from geo_active_districts`);
     const rows = ((result as unknown as { rows?: { code: string }[] }).rows ?? (result as unknown as { code: string }[])) as { code: string }[];
@@ -428,7 +448,7 @@ export function registerPichangas(app: Express) {
   // ── Partidos ──
   app.get("/api/matches", async (req, res) => {
     try {
-      await releaseExpiredHolds();
+      await releaseExpiredHoldsThrottled();
       const q = req.query;
       // "full" se lista igual: se puede entrar como suplente.
       // El feed solo trae los que aun no empezaron: uno en juego ya no admite inscripciones, asi que no se ofrece (quien esta inscrito lo ve en Mis entradas).
@@ -443,21 +463,25 @@ export function registerPichangas(app: Express) {
       if (typeof q.district === "string" && q.district.trim()) conds.push(eq(venues.district, q.district.trim()));
       if (typeof q.city === "string" && q.city.trim()) conds.push(eq(venues.city, q.city.trim()));
 
-      const rows = await db
-        .select({ match: matches, venue: venues, organizerName: users.name, organizerAvatar: users.avatar })
-        .from(matches)
-        .innerJoin(venues, eq(matches.venueId, venues.id))
-        .innerJoin(users, eq(matches.organizerId, users.id))
-        .where(and(...conds))
-        .orderBy(history ? desc(matches.startsAt) : asc(matches.startsAt))
-        .limit(100);
-
-      const activeGeo = await activeGeoDistricts();
+      // La lista y las zonas activas no dependen una de otra: van juntas (menos viajes a la base).
+      const [rows, activeGeo] = await Promise.all([
+        db
+          .select({ match: matches, venue: venues, organizerName: users.name, organizerAvatar: users.avatar })
+          .from(matches)
+          .innerJoin(venues, eq(matches.venueId, venues.id))
+          .innerJoin(users, eq(matches.organizerId, users.id))
+          .where(and(...conds))
+          .orderBy(history ? desc(matches.startsAt) : asc(matches.startsAt))
+          .limit(100),
+        activeGeoDistricts(),
+      ]);
       const visible = rows.filter((r) => inActiveGeo(activeGeo, r.venue));
-      const counts = await confirmedCounts(visible.map((r) => r.match.id));
       rememberMatchIds(visible.map((r) => r.match));
       // Inscritos (pagados) de cada partido, en orden de inscripcion: la tarjeta muestra sus fotos junto al contador.
       const ids = visible.map((r) => r.match.id);
+      // Los conteos y los inscritos tampoco dependen entre si: los conteos salen mientras se consultan los inscritos.
+      const countsPromise = confirmedCounts(ids);
+      countsPromise.catch(() => undefined);
       // Solo viajan las primeras 5 fotos por partido (el resto va como "+N"): la lista no carga todos los inscritos.
       const SQUAD_PHOTOS = 5;
       const squads = new Map<string, { total: number; photos: { name: string; avatar: string | null; guest?: boolean }[] }>();
@@ -481,6 +505,7 @@ export function registerPichangas(app: Express) {
           squads.set(p.matchId, entry);
         }
       }
+      const counts = await countsPromise;
       res.json(visible.map((r) => ({ ...r.match, venue: r.venue, organizerName: r.organizerName, organizerAvatar: r.organizerAvatar, confirmedCount: counts.get(r.match.id) ?? 0, squad: squads.get(r.match.id)?.photos ?? [], squadTotal: squads.get(r.match.id)?.total ?? 0 })));
     } catch (error) {
       console.error("[GET /api/matches] error:", error);
@@ -492,16 +517,15 @@ export function registerPichangas(app: Express) {
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
-      const rows = await db
+      const [rows, activeGeo] = await Promise.all([db
         .select({ match: matches, venue: venues, playerStatus: matchPlayers.status, playerPaid: matchPlayers.paid, playerGuests: matchPlayers.guests, organizerName: users.name, organizerAvatar: users.avatar })
         .from(matchPlayers)
         .innerJoin(matches, eq(matchPlayers.matchId, matches.id))
         .innerJoin(venues, eq(matches.venueId, venues.id))
         .innerJoin(users, eq(matches.organizerId, users.id))
         .where(eq(matchPlayers.userId, userId))
-        .orderBy(asc(matches.startsAt));
+        .orderBy(asc(matches.startsAt)), activeGeoDistricts()]);
       // Solo se aprueban partidos de las zonas activas: los proximos de otras zonas no se muestran (el historial se conserva).
-      const activeGeo = await activeGeoDistricts();
       const now = Date.now();
       const visible = rows.filter((r) => r.match.startsAt.getTime() < now || inActiveGeo(activeGeo, r.venue));
       const counts = await confirmedCounts(visible.map((r) => r.match.id));
@@ -515,7 +539,7 @@ export function registerPichangas(app: Express) {
 
   app.get("/api/matches/:id", async (req, res) => {
     try {
-      await releaseExpiredHolds();
+      await releaseExpiredHoldsThrottled();
       const [row] = await db
         .select({ match: matches, venue: venues, organizerName: users.name, organizerAvatar: users.avatar, organizerBio: sql<string | null>`(select ph.host_bio from player_profiles ph where ph.user_id = ${matches.organizerId})` })
         .from(matches)
