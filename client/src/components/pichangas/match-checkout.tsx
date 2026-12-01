@@ -190,19 +190,17 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
               </div>
             )}
             {account && (
-              <div className="flex flex-col gap-4 rounded-lg bg-night-high p-card-pad sm:flex-row sm:items-stretch sm:gap-6">
-                <div className="flex min-w-0 flex-col justify-center sm:pr-2">
+              <div className="space-y-4 rounded-lg bg-night-high p-card-pad">
+                <div className="min-w-0">
+                  <p className="text-label text-night-muted">Titular de la cuenta</p>
+                  <p className="truncate text-body font-bold text-night-text">{account.accountHolder}</p>
+                  <p className="truncate text-body font-bold text-night-text" data-testid="pay-account-number">{account.accountNumber}</p>
+                </div>
+                <div>
                   <p className="text-label text-night-muted">Monto a transferir</p>
                   <p className="text-heading font-bold text-night-text">{priceLabel(total)}</p>
                 </div>
-                <div className="min-w-0 flex-1 space-y-2 sm:border-l sm:border-night-border sm:pl-6">
-                  <div className="min-w-0">
-                    <p className="text-label text-night-muted">Titular de la cuenta</p>
-                    <p className="truncate text-body font-bold text-night-text">{account.accountHolder}</p>
-                    <p className="truncate text-body font-bold text-night-text" data-testid="pay-account-number">{account.accountNumber}</p>
-                  </div>
-                  <PitchButton onClick={copyNumber}><Copy className="size-icon-md" aria-hidden />Copiar número</PitchButton>
-                </div>
+                <PitchButton onClick={copyNumber}><Copy className="size-icon-md" aria-hidden />Copiar número</PitchButton>
               </div>
             )}
           </>
@@ -250,8 +248,8 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
         )}
         aside={(
           <>
-            <div className="flex items-center gap-3 rounded-lg bg-night-high px-4 py-3 text-label text-night-muted">
-              <span>Tiempo para completar el pago</span>
+            <div className="flex items-center gap-3 rounded-lg border border-night-border px-4 py-3 text-label text-night-muted">
+              <span className="flex-1">Tiempo para completar el pago</span>
               <span className="h-5 w-px bg-gray-300" aria-hidden />
               {timer}
             </div>
