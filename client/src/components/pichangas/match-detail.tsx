@@ -128,7 +128,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const seatCount = me ? baseSeats + picks.length : Math.max(1, picks.length);
   const maxSeats = me ? baseSeats + maxPicks : Math.max(1, maxPicks);
   // Con la reserva sin pagar se puede bajar hasta 1 cupo (quitando invitados); ya pagada, no.
-  const minSeats = me?.paid || verifying ? baseSeats : 1;
+  const minSeats = me?.paid ? baseSeats : verifying ? covered : 1;
   // Los cupos marcados siempre son CONSECUTIVOS desde el primer cupo libre: marcar uno marca desde el primero hasta ese; desmarcar uno quita ese y los siguientes.
   const pickFirst = (n: number) => setPicked(Array.from({ length: Math.max(0, Math.min(n, maxPicks)) }, (_, i) => i));
   const togglePick = (i: number) => {
@@ -199,7 +199,13 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
 
   // El selector se muestra siempre que se pueda comprar; con un solo lugar libre queda en 1 y el "+" deshabilitado.
   const reservedUnpaid = !!me && me.status === "confirmed" && !me.paid && !cancelled && !started && !isOrganizer;
-  const stepper = canPick || reservedUnpaid ? (
+  // Pago en verificacion: el selector cuenta solo las entradas EXTRA que se suman ahora (no las que ya estan en revision).
+  const stepper = verifying ? (
+    <SeatStepper
+      className="w-full" label="Entradas extra" value={picks.length} min={0} max={maxPicks}
+      onAdd={() => pickFirst(picks.length + 1)} onRemove={() => setPicked(picks.slice(0, -1))}
+    />
+  ) : canPick || reservedUnpaid ? (
     <SeatStepper className="w-full" label="Entradas" value={seatCount} min={minSeats} max={maxSeats} onAdd={addSeat} onRemove={removeSeat} />
   ) : null;
   const joinLabel = left > 0 ? pluralizeEs(seatCount, "Comprar entrada", "Comprar entradas") : "Inscribirme de suplente";
@@ -400,6 +406,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
               canJoin={seatsPickable}
               selected={seatsSelected}
               selectionDeadline={holdIso}
+              coveredSeats={verifying ? covered : undefined}
               mineHeld={!!me && me.status === "confirmed" && !isOrganizer && (!me.paid || pending > 0)}
               limitReached={seatsLimitReached}
               onToggle={toggleSeat}

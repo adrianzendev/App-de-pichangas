@@ -29,6 +29,8 @@ export interface SquadListProps {
   selectionDeadline?: string | null;
   /** Mi cupo (y los de mis acompañantes) esta reservado sin pagar: se paga junto con los marcados, asi que se ve marcado igual. */
   mineHeld?: boolean;
+  /** Pago en verificacion: entradas que ya cubre el comprobante enviado (no se pueden quitar); las posteriores si. */
+  coveredSeats?: number;
   onToggle?: (freeIndex: number) => void;
   /** Quita un invitado de mi reserva sin pagar (clic en una de sus filas marcadas). */
   onRemoveGuest?: () => void;
@@ -41,7 +43,7 @@ export interface SquadListProps {
 // Bloque "Plantilla": titulo + contador, filas de jugadores, cupos libres y "Faltan N jugadores".
 export function SquadList({
   players, seatOf, nextSeat, left, currentUserId, me, selectionDeadline,
-  cancelled, canJoin, selected = [], mineHeld, onToggle, onRemoveGuest, limitReached, busy, className,
+  cancelled, canJoin, selected = [], mineHeld, coveredSeats, onToggle, onRemoveGuest, limitReached, busy, className,
 }: SquadListProps) {
   const freeCount = cancelled ? 0 : left;
   // Posicion de cada fila en la lista (para escalonar la animacion): los acompañantes tambien cuentan.
@@ -80,13 +82,15 @@ export function SquadList({
               goalkeeper={isGoalkeeper(p.position)}
               number={seatOf[i]}
               index={rowIndex(i)}
-              highlight={mine}
-              selected={mine}
-              action={mine ? heldBadge : payBadge}
+              highlight={mine && coveredSeats === undefined}
+              selected={mine && coveredSeats === undefined}
+              action={mine && coveredSeats === undefined ? heldBadge : payBadge}
             />,
             // Cada acompañante ocupa un cupo propio: sin su fila la numeracion saltaria (3 -> 9) y parecerian jugadores perdidos.
             ...Array.from({ length: p.guests - pendingExtra(p) }, (_, g) => {
-              const held = mine;
+              // En verificacion solo se quitan las entradas posteriores a las que cubre el comprobante (la fila base es la 1.ª).
+              const held = mine && (coveredSeats === undefined || g + 2 > coveredSeats);
+              const verifyingExtra = held && coveredSeats !== undefined;
               return (
               <PlayerRow
                 key={`${p.userId}-guest-${g}`}
@@ -102,7 +106,7 @@ export function SquadList({
                 title={held && onRemoveGuest ? "Quitar invitado" : undefined}
                 number={seatOf[i] + g + 1}
                 index={rowIndex(i) + g + 1}
-                action={held ? heldBadge : payBadge}
+                action={verifyingExtra ? <NightBadge tone="muted" size="sm">Por pagar</NightBadge> : held ? heldBadge : payBadge}
               />
               );
             }),

@@ -5,14 +5,10 @@ import { apiRequest } from "@/lib/queryClient";
 
 export const DELETE_CONFIRM_WORD = "ELIMINAR";
 
-// apiRequest lanza `${status}: ${cuerpo}`; el servidor manda { message } y el usuario debe leer eso.
+// apiRequest lanza el `message` del servidor (o `${status}: ${cuerpo}` si no es JSON); el usuario debe leer eso.
 function serverMessage(error: unknown): string {
   const raw = error instanceof Error ? error.message : "";
-  try {
-    const parsed = JSON.parse(raw.slice(raw.indexOf("{"))) as { message?: string };
-    if (parsed.message) return parsed.message;
-  } catch { /* texto plano */ }
-  return "No se pudo eliminar la cuenta. Inténtalo de nuevo.";
+  return raw || "No se pudo eliminar la cuenta. Inténtalo de nuevo.";
 }
 
 /**

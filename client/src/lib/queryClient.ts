@@ -15,7 +15,14 @@ import { authFetch } from "@/lib/auth-fetch";
 export async function responseErrorMessage(res: Response, prefix = `${res.status}: `): Promise<string> {
   const text = (await res.text().catch(() => "")) || res.statusText;
   const isHtml = /^\s*<(!doctype|html|head|body)/i.test(text) || (res.headers.get("content-type") || "").includes("text/html");
-  if (!isHtml) return `${prefix}${text}`;
+  if (!isHtml) {
+    // El servidor responde { message }: al usuario solo le llega ese texto, nunca el JSON crudo ni el codigo ("409: {...}").
+    try {
+      const parsed = JSON.parse(text) as { message?: unknown };
+      if (typeof parsed?.message === "string" && parsed.message.trim()) return parsed.message;
+    } catch { /* texto plano */ }
+    return `${prefix}${text}`;
+  }
   return res.status >= 502 && res.status <= 504 || (res.status >= 520 && res.status <= 530)
     ? "El servidor no responde en este momento. Intenta de nuevo en unos minutos."
     : "No se pudo completar la solicitud. Intenta de nuevo.";
