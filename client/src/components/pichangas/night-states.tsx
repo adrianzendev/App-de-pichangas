@@ -7,6 +7,14 @@ import { cn } from "@/lib/utils";
 // Estados de carga y de error de /play: UNA fuente. Las pantallas no arman su propio "No pudimos cargar" ni sus esqueletos.
 // Los esqueletos van en night-high (night-container es blanco sobre blanco y no se veria) y con el radio del contenido que reemplazan.
 
+/**
+ * Marco de un estado que ocupa toda la pantalla (error de carga, "se acabo el tiempo", "paga tu entrada"…): centra su contenido en
+ * la ventana, en movil y en escritorio. Una sola fuente: las pantallas de partido lo consumen con `NightEmpty fill` o `LoadError fill`.
+ */
+export function ScreenState({ children }: { children: ReactNode }) {
+  return <div className="flex min-h-empty-center flex-1 flex-col px-page-h py-4 lg:min-h-state-fill lg:px-0">{children}</div>;
+}
+
 /** Error de carga de una pantalla o lista: icono, texto comun y "Reintentar" (con spinner mientras reintenta). Nunca un esqueleto infinito. */
 export function LoadError({ title = "No pudimos cargar esto", description = "Revisa tu conexión e inténtalo de nuevo.", onRetry, retrying, icon, fill }: {
   title?: string;

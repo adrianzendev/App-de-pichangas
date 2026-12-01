@@ -15,7 +15,7 @@ import { UnpaidLeaveGuard } from "@/components/pichangas/unpaid-leave-guard";
 import { SquadList } from "@/components/pichangas/squad-list";
 import { InfoRow, MatchInfo } from "@/components/pichangas/match-info";
 import { NightBadge, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
-import { DetailSkeleton, LoadError } from "@/components/pichangas/night-states";
+import { DetailSkeleton, LoadError, ScreenState } from "@/components/pichangas/night-states";
 import { toast } from "@/hooks/use-toast";
 import { MatchScreen } from "@/components/pichangas/split-layout";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -86,7 +86,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
 
   if (isLoading) return <DetailSkeleton className={cn(PAGE_NARROW, "px-page-h py-4 lg:max-w-none lg:px-0")} />;
   if (isError || !match) {
-    return <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:max-w-none lg:px-0")}><LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} /></div>;
+    return <ScreenState><LoadError fill title="No pudimos cargar este partido" onRetry={() => refetch()} /></ScreenState>;
   }
 
   const waitlist = match.players.filter((p) => p.status === "waitlist" && p.userId !== match.organizerId);

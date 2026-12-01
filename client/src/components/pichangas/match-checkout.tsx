@@ -5,7 +5,7 @@ import { AttachField } from "@/components/ui/attach-field";
 import { formatMinutes } from "@/components/pichangas/hold-countdown";
 import { NightChip, NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
 import { NightIconButton, NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
-import { DetailSkeleton, LoadError, NightSkeleton } from "@/components/pichangas/night-states";
+import { DetailSkeleton, LoadError, NightSkeleton, ScreenState } from "@/components/pichangas/night-states";
 import { SectionCard } from "@/components/pichangas/detail-cards";
 import { InfoRow } from "@/components/pichangas/match-info";
 import { PaymentTimer } from "@/components/pichangas/payment-timer";
@@ -92,9 +92,9 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  const page = (node: ReactNode) => <div className="flex min-h-empty-center flex-1 flex-col px-page-h py-4 lg:min-h-state-fill lg:px-0">{node}</div>;
+  const page = (node: ReactNode) => <ScreenState>{node}</ScreenState>;
   if (isLoading) return page(<DetailSkeleton />);
-  if (isError || !match) return page(<LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} />);
+  if (isError || !match) return page(<LoadError fill title="No pudimos cargar este partido" onRetry={() => refetch()} />);
 
   const back = (label: string, to: string) => (
     <PitchButton onClick={() => setLocation(to, { replace: true })}>{label}</PitchButton>
