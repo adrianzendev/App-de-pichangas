@@ -120,10 +120,16 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
   const off = useDisabledFilters();
   const shown = <T extends { id: string }>(kind: string, options: T[]) => options.filter((o) => !off.has(`${kind}:${o.id}`));
   const cities = useMemo(() => citiesOf(venues), [venues]);
-  // La ciudad guardada puede no tener zonas activas (las habilita el administrador): se pasa a la primera disponible para no dejar el feed vacio.
+  // Normaliza enlaces con una ciudad abreviada si solo hay una coincidencia.
   useEffect(() => {
-    if (cities.length > 0 && filters.city && !cities.includes(filters.city)) update({ ...filters, city: cities[0] });
-  }, [cities]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (cities.length === 0 || !filters.city || cities.includes(filters.city)) return;
+    const requested = filters.city.trim().toLocaleLowerCase("es");
+    const candidates = requested ? cities.filter((name) => name.toLocaleLowerCase("es").startsWith(requested)) : [];
+    const stored = loadCity();
+    const resolved = candidates.length === 1 ? candidates[0] : cities.includes(stored) ? stored : cities[0];
+    const district = venues.some((venue) => venue.city === resolved && venue.district === filters.district) ? filters.district : undefined;
+    update({ ...filters, city: resolved, district });
+  }, [cities, filters, venues]); // eslint-disable-line react-hooks/exhaustive-deps
   const city = filters.city ?? "Lima";
   const districts = useMemo(
     () => Array.from(new Set(venues.filter((v) => v.city === city).map((v) => v.district))).sort((a, b) => a.localeCompare(b, "es")),
@@ -139,7 +145,6 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
   const refetch = view === "history" ? refetchPast : refetchAvailable;
   const retrying = view === "history" ? fetchingPast : fetchingAvailable;
   const { data: mine = [] } = useMyMatches();
-  const mineById = useMemo(() => new Map(mine.map((m) => [m.id, m.playerStatus])), [mine]);
   const paidById = useMemo(() => new Map(mine.map((m) => [m.id, !!m.playerPaid])), [mine]);
 
   const visible = useMemo(() => {
@@ -236,7 +241,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
 
       <section aria-labelledby="feed-heading" className="flex flex-1 flex-col gap-3">
         <NightHeading level={2} className="sr-only"><span id="feed-heading">{view === "history" ? "Pichangas pasadas" : "Pichangas próximas"}</span></NightHeading>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <NightTabs ariaLabel="Pichangas" tabs={FEED_VIEWS.map((v) => ({ ...v, count: v.id === view && !isLoading && !isError ? visible.length : undefined }))} value={view} onChange={setView} panelId="feed-panel" />
             {/* role=status: un lector de pantalla anuncia el nuevo conteo al cambiar un filtro, sin mover el foco. */}
@@ -276,7 +281,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
   if (isDesktop && selectedId) {
     return (
       <PlayerShell active="feed">
-        <div className={cn(PAGE_NARROW, "space-y-3 py-6")}>
+        <div className="w-full space-y-3 py-6">
           <NightBackLink label="Volver a las pichangas" onClick={() => leaveWith(() => setLocation(PLAY_ROUTES.feed))} />
           <MatchDetailView key={selectedId} matchId={selectedId} currentUserId={userId} />
         </div>
@@ -474,7 +479,7 @@ export default function PlayPage() {
   if (passId) {
     return (
       <PlayerShell active={hostProfile?.isHost ? "host" : "mine"}>
-        <div className={cn(PAGE_NARROW, "space-y-3 py-6")}>
+        <div className="space-y-3 py-6 xl:space-y-5 xl:py-12">
           <h1 className="sr-only">Mi entrada</h1>
           {/* Un anfitrion no tiene "Mis entradas": su panel es "Mis partidos" (ver el redirect de PLAY_ROUTES.mine). */}
           <NightBackLink

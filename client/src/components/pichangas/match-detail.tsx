@@ -6,10 +6,9 @@ import { useLocation } from "wouter";
 import { FileText } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { RuleList } from "@/components/pichangas/rule-list";
 import { PlayerRow } from "@/components/pichangas/player-row";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
-import { CollapsibleCard, SectionCard } from "@/components/pichangas/detail-cards";
+import { SectionCard } from "@/components/pichangas/detail-cards";
 import { squadOf } from "@/lib/squad";
 import { SeatStepper } from "@/components/pichangas/seat-stepper";
 import { HoldCountdown, useSecondsLeft } from "@/components/pichangas/hold-countdown";
@@ -90,9 +89,9 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   }, [selecting]);
   const bumpExtra = (n: number) => { setExtraTouched(true); setExtraCount(n); };
 
-  if (isLoading) return <DetailSkeleton className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")} />;
+  if (isLoading) return <DetailSkeleton className={cn(PAGE_NARROW, "px-page-h py-4 lg:max-w-none lg:px-0")} />;
   if (isError || !match) {
-    return <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}><LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} /></div>;
+    return <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:max-w-none lg:px-0")}><LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} /></div>;
   }
 
   const waitlist = match.players.filter((p) => p.status === "waitlist" && p.userId !== match.organizerId);
@@ -312,8 +311,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
 
   return (
     <div className="flex min-h-full flex-col">
-      {/* Una columna de lectura (672px) en todos los anchos: titulo, portada, datos, plantilla, reglas, suplentes y descripcion. */}
-      <div className={cn(PAGE_NARROW, "flex-1 space-y-section-gap px-page-h py-4 lg:px-0 lg:pb-6")}>
+      <div className={cn(PAGE_NARROW, "flex-1 space-y-section-gap px-page-h py-4 lg:max-w-none lg:px-0 lg:pb-6")}>
         <div className="space-y-2">
           <Title className="text-heading font-bold text-night-text">{match.title}</Title>
           <div className="flex flex-wrap gap-2">
@@ -325,34 +323,34 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
           </div>
         </div>
 
-        <div className="relative h-36 overflow-hidden rounded-lg bg-night-high lg:h-72">
-          <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className="h-full w-full" />
+        <div className="grid gap-section-gap lg:grid-cols-7 lg:items-start lg:gap-8">
+          <div className="min-w-0 space-y-section-gap lg:col-span-4">
+            <div className="relative h-36 overflow-hidden rounded-lg bg-night-high lg:h-72">
+              <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className="h-full w-full" />
+            </div>
+            <MatchInfo match={match} organizer={{ name: organizerName, avatar: organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
+          </div>
+          <SquadList
+            className="min-w-0 lg:col-span-3"
+            players={players}
+            seatOf={seatOf}
+            nextSeat={nextSeat}
+            maxPlayers={match.maxPlayers}
+            confirmedCount={match.confirmedCount}
+            left={left}
+            currentUserId={currentUserId}
+            me={meUser ? { name: meUser.name, avatar: meUser.avatar } : undefined}
+            cancelled={cancelled}
+            canJoin={seatsPickable}
+            selected={seatsSelected}
+            selectionDeadline={holdIso ?? selDeadline}
+            mineHeld={!!me && me.status === "confirmed" && !isOrganizer && (!me.paid || pending > 0)}
+            limitReached={seatsLimitReached}
+            onToggle={toggleSeat}
+            onRemoveGuest={() => changeHeld(-1)}
+            busy={busy}
+          />
         </div>
-
-        <MatchInfo match={match} organizer={{ name: organizerName, avatar: organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
-
-        <SquadList
-          players={players}
-          seatOf={seatOf}
-          nextSeat={nextSeat}
-          maxPlayers={match.maxPlayers}
-          confirmedCount={match.confirmedCount}
-          left={left}
-          currentUserId={currentUserId}
-          me={meUser ? { name: meUser.name, avatar: meUser.avatar } : undefined}
-          cancelled={cancelled}
-          canJoin={seatsPickable}
-          selected={seatsSelected}
-          selectionDeadline={holdIso ?? selDeadline}
-          mineHeld={!!me && me.status === "confirmed" && !isOrganizer && (!me.paid || pending > 0)}
-          limitReached={seatsLimitReached}
-          onToggle={toggleSeat}
-          onRemoveGuest={() => changeHeld(-1)}
-          busy={busy}
-        />
-
-        {/* Plegado por defecto: las reglas ya se leen en el pase y no deben competir con la plantilla ni con el boton de pago. */}
-        <CollapsibleCard title="Reglas del encuentro"><RuleList startsAt={match.startsAt} /></CollapsibleCard>
 
         {waitlist.length > 0 && (
           <SectionCard title="Suplentes" description="Entran por orden de llegada si alguien se baja.">
@@ -373,7 +371,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
       </div>
 
       {/* Accion principal fija al fondo: superficie propia (night-container) para que no se funda con la pagina; sin sombra. El boton se estira a todo el ancho, alineado con el contenido. */}
-      <div className={cn(PAGE_NARROW, "sticky bottom-0 border border-night-high bg-night-container px-page-h py-4 lg:rounded-lg lg:p-6")}>
+      <div className={cn(PAGE_NARROW, "sticky bottom-0 border border-night-high bg-night-container px-page-h py-4 lg:max-w-none lg:rounded-lg lg:p-6")}>
         {/* Dos filas: arriba el total y el selector de entradas (desde lg lado a lado); abajo la accion a todo el ancho. */}
         <div className="w-full lg:flex lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
           {!statusOnly && (

@@ -1,4 +1,4 @@
-import { MapPin } from "lucide-react";
+import { MapPin, Users } from "lucide-react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
 import { NightBadge } from "@/components/pichangas/night-ui";
@@ -43,12 +43,12 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
       onClick={() => onOpen(match.id)}
       className={cn(
         surfaceClass(), "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden transition-colors duration-fast hover:bg-gray-50",
-        row && "lg:flex-row",
+        row && "border border-night-border bg-night-lowest lg:flex-row",
       )}
       data-testid={`match-card-${match.id}`}
     >
       {/* Foto de portada a sangre completa: llega a los bordes de la tarjeta (sin margen). */}
-      <div className={cn("relative h-32 bg-night-high", row && "lg:h-auto lg:min-h-44 lg:w-56 lg:shrink-0")}>
+      <div className={cn("relative h-32 bg-night-high", row && "lg:h-auto lg:min-h-36 lg:w-56 lg:shrink-0")}>
         <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className={cn("h-full w-full", row && "lg:absolute lg:inset-0")} />
         {paid && <NightBadge tone="brand" size="sm" className="pointer-events-none absolute right-3 top-3">Inscrito</NightBadge>}
         {lowLeft && (
@@ -60,25 +60,29 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
       </div>
 
       <div className={cn("flex min-w-0 flex-col gap-3 p-3", row && "lg:flex-1 lg:p-4")}>
-        <header className="min-w-0">
-          {/* Cuando se juega (dia y hora) va aqui y no sobre la foto: asi la cancha se ve completa. Junto a el, el estado. */}
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <MatchWhen strong match={match} />
+        <header className="flex min-w-0 flex-col gap-1">
+          <h3 className={cn("break-words text-subheading font-bold text-night-text", !row && "order-1")}>{match.title}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <MatchWhen strong match={match} className={row ? "text-caption text-night-muted" : undefined} />
             {live && <NightBadge tone="accent" size="sm">En juego</NightBadge>}
             {ended && !cancelled && <NightBadge tone="muted" size="sm">Finalizado</NightBadge>}
             {cancelled && <NightBadge tone="crimson" size="sm">Cancelado</NightBadge>}
           </div>
-          <h3 className="truncate text-subheading font-bold text-night-text">{match.title}</h3>
-          <p className="flex items-center gap-1 text-label text-night-muted">
+          <p className={cn("flex items-start gap-1 text-label text-night-muted", !row && "order-2")}>
             <MapPin className="size-icon-md shrink-0 fill-current text-night-muted [&_circle]:fill-night-lowest" aria-hidden />
-            <span className="truncate">{match.venue.name} · {match.venue.district}</span>
+            <span className="min-w-0 break-words">{match.venue.name} · {match.venue.district}</span>
           </p>
+          {row && (
+            <div className="flex items-center gap-1">
+              <Users className="size-icon-md shrink-0 text-night-muted" aria-hidden />
+              <SeatCount match={match} />
+            </div>
+          )}
         </header>
 
-        {/* Abajo: quienes ya estan inscritos a la izquierda y el precio a la derecha (siempre en la esquina inferior). */}
-        <div className="mt-auto flex items-end justify-between gap-3">
-          <SeatCount match={match} />
-          <MatchPrice match={match} />
+        <div className="mt-auto flex flex-wrap items-center gap-2">
+          {!row && <SeatCount match={match} />}
+          <MatchPrice match={match} className="ml-auto" />
         </div>
       </div>
 
@@ -94,8 +98,8 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
 /** Esqueleto con la misma estructura que MatchCard (foto + fecha/titulo/cancha + cupos y precio): al cargar no hay salto de altura. */
 export function MatchCardSkeleton({ row }: { row?: boolean }) {
   return (
-    <div className={cn(surfaceClass(), "flex flex-col overflow-hidden", row && "lg:flex-row")} aria-hidden>
-      <NightSkeleton className={cn("h-32 w-full rounded-none", row && "lg:h-auto lg:min-h-44 lg:w-56 lg:shrink-0")} />
+    <div className={cn(surfaceClass(), "flex flex-col overflow-hidden", row && "border border-night-border bg-night-lowest lg:flex-row")} aria-hidden>
+      <NightSkeleton className={cn("h-32 w-full rounded-none", row && "lg:h-auto lg:min-h-36 lg:w-56 lg:shrink-0")} />
       <div className={cn("flex min-w-0 flex-1 flex-col gap-3 p-3", row && "lg:p-4")}>
         <div className="space-y-2">
           <NightSkeleton className="h-4 w-32 rounded-row" />

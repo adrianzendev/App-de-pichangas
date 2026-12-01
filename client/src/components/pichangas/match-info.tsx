@@ -18,7 +18,7 @@ const dateText = (iso: string) => {
 export function InfoRow({ icon: Icon, title, children, action, className }: { icon: typeof MapPin; title: string; children: ReactNode; /** Boton a la derecha de la fila (p. ej. "Cómo llegar"). */ action?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <Icon className="size-icon-md shrink-0 self-start text-pitch" aria-hidden />
+      <Icon data-info-icon="" className="size-icon-md shrink-0 self-start text-pitch" aria-hidden />
       <div className="min-w-0 flex-1">
         <InfoTitle>{title}</InfoTitle>
         <InfoValue>{children}</InfoValue>
@@ -32,40 +32,44 @@ export function InfoRow({ icon: Icon, title, children, action, className }: { ic
  * Datos del partido (Fecha, Hora, Duracion, Formato, Superficie, Direccion con "Como llegar" y, si se pasa `organizer`, el Anfitrion).
  * Una sola fuente: la usan el detalle del partido y la entrada con QR (que la lleva dentro del ticket, sin anfitrion).
  */
-export function MatchInfo({ match, organizer, className, hideWhen }: {
+export function MatchInfo({ match, organizer, className, layout = "detail" }: {
   match: Pick<MatchSummary, "startsAt" | "durationMinutes" | "format" | "venue">;
   organizer?: { name: string; avatar?: string | null; bio?: string | null; isMe?: boolean };
   className?: string;
-  /** Oculta Fecha y Hora cuando la pantalla ya las muestra arriba (la entrada). */
-  hideWhen?: boolean;
+  layout?: "detail" | "pass";
 }) {
+  const isPass = layout === "pass";
   return (
-    <section aria-label="Datos del partido" className={className}>
+    <section aria-label="Datos del partido" className={cn(isPass && "[&_[data-info-icon]]:text-night-text", className)}>
       {/* Dos columnas: los datos cortos se emparejan y los largos (superficie, direccion) ocupan toda la fila. */}
-      <div className="grid grid-cols-2 gap-x-4 gap-y-4">
-        {!hideWhen && (
-          <>
-            <InfoRow icon={CalendarDays} title="Fecha">
-              {dateText(match.startsAt)}
-            </InfoRow>
-            <InfoRow icon={Clock} title="Hora">
-              {timeRange12(match.startsAt, match.durationMinutes)}
-            </InfoRow>
-          </>
-        )}
-        <InfoRow icon={Timer} title="Duración">
-          {match.durationMinutes} {pluralizeEs(match.durationMinutes, "minuto")}
+      <div className={cn("grid grid-cols-2 gap-4", isPass && "xl:grid-cols-6 xl:gap-y-5")}>
+        <InfoRow icon={CalendarDays} title="Fecha" className={isPass ? "xl:col-span-3" : undefined}>
+          {dateText(match.startsAt)}
         </InfoRow>
-        <InfoRow icon={Users} title="Formato">
-          {FORMAT_LABEL[match.format] ?? match.format}
+        <InfoRow icon={Clock} title="Hora" className={isPass ? "xl:col-span-3" : undefined}>
+          {timeRange12(match.startsAt, match.durationMinutes)}
         </InfoRow>
-        <InfoRow icon={Layers} title="Superficie" className="col-span-2">
-          {SURFACE_LABEL[match.venue.surface] ?? match.venue.surface}
-        </InfoRow>
-        <InfoRow icon={MapPin} title="Dirección" action={<DirectionsButton venue={match.venue} />} className="col-span-2">
+        <InfoRow
+          icon={MapPin}
+          title="Dirección"
+          action={<DirectionsButton venue={match.venue} className={isPass ? undefined : "lg:justify-self-start"} />}
+          className={cn(
+            "col-span-2",
+            isPass ? "flex-wrap xl:col-span-6" : "lg:relative lg:grid lg:grid-cols-2 lg:gap-x-4 lg:[&>[data-info-icon]]:absolute lg:[&>[data-info-icon]]:left-0 lg:[&>[data-info-icon]]:top-0 lg:[&>div]:pl-7",
+          )}
+        >
           {match.venue.name}
           <br />
           {match.venue.address ? `${match.venue.address}, ` : ""}{match.venue.district}
+        </InfoRow>
+        <InfoRow icon={Timer} title="Duración" className={isPass ? "xl:col-span-2" : undefined}>
+          {match.durationMinutes} {pluralizeEs(match.durationMinutes, "minuto")}
+        </InfoRow>
+        <InfoRow icon={Users} title="Formato" className={isPass ? "xl:col-span-2 xl:border-l xl:border-night-border xl:pl-3" : undefined}>
+          {FORMAT_LABEL[match.format] ?? match.format}
+        </InfoRow>
+        <InfoRow icon={Layers} title="Superficie" className={cn("col-span-2", isPass && "xl:border-l xl:border-night-border xl:pl-3")}>
+          {SURFACE_LABEL[match.venue.surface] ?? match.venue.surface}
         </InfoRow>
       </div>
 

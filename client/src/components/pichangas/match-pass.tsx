@@ -4,12 +4,12 @@ import { MatchInfo } from "@/components/pichangas/match-info";
 import { useLocation } from "wouter";
 import QRCode from "qrcode";
 import {
-  CalendarDays, CalendarPlus, Download, CheckCircle2, Clock, Info, MapPin, Share2,
+  CalendarPlus, Download, Check, CheckCircle2, Clock, Info, Share2,
   ShieldCheck, Ticket, XCircle,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NightTile } from "@/components/pichangas/night-controls";
-import { NightBadge, NightEmpty, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { NightBadge, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { ticketStatus } from "@/components/pichangas/ticket-row";
 import { RuleList } from "@/components/pichangas/rule-list";
@@ -39,28 +39,7 @@ interface MatchPassViewProps {
   me: MatchPassUser;
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** Cuenta regresiva hasta el pitazo: "03:42:15" o "2d 03:42:15". */
-function useCountdown(iso: string) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  const diff = new Date(iso).getTime() - now;
-  const total = Math.max(0, Math.floor(diff / 1000));
-  const days = Math.floor(total / 86400);
-  const hours = Math.floor((total % 86400) / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  return {
-    started: diff <= 0,
-    label: days > 0 ? `${days}d ${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
-  };
-}
-
-/** QR real (scannable) generado en el navegador a partir del contenido del pase, dentro de un marco de balon. */
+/** Genera el código de acceso a partir del contenido del pase. */
 function PassQr({ value, onDownload }: { value: string; onDownload?: () => void }) {
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -85,9 +64,9 @@ function PassQr({ value, onDownload }: { value: string; onDownload?: () => void 
     );
   }
   return (
-    <div className="flex size-56 items-center justify-center rounded-lg border border-night-border bg-white p-3">
+    <div className="flex aspect-square w-full max-w-72 items-center justify-center bg-night-lowest">
       {src
-        ? <img src={src} alt="Código QR de tu entrada" width={200} height={200} className="h-full w-full" />
+        ? <img src={src} alt="Código QR de tu entrada" width={312} height={312} className="h-full w-full" />
         : <span className="sr-only" role="status">Generando tu código QR…</span>}
     </div>
   );
@@ -113,11 +92,10 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     },
     onError: (e) => toast({ variant: "destructive", title: "No pudimos guardar los nombres", description: e instanceof Error ? e.message : undefined }),
   });
-  const countdown = useCountdown(match?.startsAt ?? new Date().toISOString());
 
   if (isLoading) {
     return (
-      <div className={cn(PAGE_NARROW, "space-y-4 px-page-h py-4 lg:px-0")} aria-busy="true" aria-live="polite">
+      <div className="mx-auto w-full max-w-content lg:max-w-none space-y-4 px-page-h py-4 lg:px-0" aria-busy="true" aria-live="polite">
         <span className="sr-only">Cargando tu entrada…</span>
         <NightSkeleton className="h-40 w-full" />
         <NightSkeleton className="h-96 w-full" />
@@ -126,14 +104,14 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   }
   if (isError || !match) {
     return (
-      <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}>
+      <div className="mx-auto w-full max-w-content lg:max-w-none px-page-h py-4 lg:px-0">
         <LoadError title="No pudimos cargar tu entrada" onRetry={() => void refetch()} retrying={isRefetching} />
       </div>
     );
   }
   if (!isMember) {
     return (
-      <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}>
+      <div className="mx-auto w-full max-w-content lg:max-w-none px-page-h py-4 lg:px-0">
         <NightEmpty
           icon={<Ticket className="size-icon-empty" />}
           title="No estás inscrito en este partido"
@@ -147,7 +125,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   // Comprobante enviado: el pase se abre cuando el administrador lo aprueba.
   if (minePlayer?.status === "confirmed" && !minePlayer.paid && minePlayer.receiptStatus === "pending" && match.organizerId !== me.id) {
     return (
-      <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}>
+      <div className="mx-auto w-full max-w-content lg:max-w-none px-page-h py-4 lg:px-0">
         <NightEmpty
           icon={<Clock className="size-icon-empty" />}
           title="Estamos verificando tu pago"
@@ -161,7 +139,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   // Primero se paga, luego esta el ticket: confirmado pero sin pago no ve el pase (el organizador no paga su propio partido).
   if (minePlayer?.status === "confirmed" && !minePlayer.paid && match.organizerId !== me.id) {
     return (
-      <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}>
+      <div className="mx-auto w-full max-w-content lg:max-w-none px-page-h py-4 lg:px-0">
         <NightEmpty
           icon={<Ticket className="size-icon-empty" />}
           title="Paga tu entrada para verla"
@@ -172,7 +150,6 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     );
   }
 
-  const confirmed = minePlayer?.status === "confirmed";
   const waitlist = minePlayer?.status === "waitlist";
   const isOrganizer = match.organizerId === me.id;
   const cancelled = match.status === "cancelled";
@@ -223,9 +200,11 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   const guestsPending = !!minePlayer && paidGuests > 0 && !guestNamesComplete(minePlayer.guestNames, paidGuests);
   // Etiqueta de estado: el mismo mapa que la fila de Mis entradas (ticketStatus). El anfitrion se identifica como tal mientras el partido sigue vigente.
   const st = ticketStatus(match, minePlayer);
-  const stateChip = isOrganizer && st.label === "Inscrito"
-    ? <NightBadge tone="pitch">Anfitrión</NightBadge>
-    : <NightBadge tone={st.tone}>{st.label}</NightBadge>;
+  const showQr = !cancelled && !finished && !waitlist;
+  const stateChip = <NightBadge tone={showQr ? "brand" : st.tone} className={showQr ? "inline-flex items-center gap-1 bg-brand/40" : undefined}>
+    {showQr && <Check className="size-icon-sm" aria-hidden />}
+    {isOrganizer && st.label === "Inscrito" ? "Anfitrión" : st.label}
+  </NightBadge>;
 
   // Nombres de los acompañantes: si faltan, van ARRIBA de todo (es lo unico que la persona tiene que hacer); si no, al final.
   const guestsBlock = !!minePlayer && paidGuests > 0 && (
@@ -235,48 +214,22 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     </section>
   );
 
-  // Linea perforada con muescas a los lados: separa el partido, el codigo y los datos dentro del mismo ticket.
-  const perforation = (
-    <div className="relative" aria-hidden>
-      <div className="mx-5 border-t-2 border-dashed border-night-border" />
-      <span className="absolute -left-3 top-1/2 size-6 -translate-y-1/2 rounded-full bg-night" />
-      <span className="absolute -right-3 top-1/2 size-6 -translate-y-1/2 rounded-full bg-night" />
-    </div>
-  );
-
   return (
-    <div className={cn(PAGE_NARROW, "space-y-section-gap px-page-h py-4 lg:px-0")}>
+    <div className="mx-auto w-full max-w-content lg:max-w-none space-y-section-gap px-page-h py-4 lg:px-0">
       <div className="space-y-section-gap">
-        {/* La entrada: un solo ticket (cuenta regresiva, partido, QR y quien entra), con la linea perforada entre el partido y el codigo. */}
-        <section className="overflow-hidden rounded-lg bg-night-low" aria-label="Tu entrada">
-          {!cancelled && !finished && (
-            <div className="flex items-baseline justify-center gap-3 bg-brand px-4 py-3 text-brand-on" role="timer" aria-label={countdown.started ? "El partido ya empezó" : `Empieza en ${countdown.label}`}>
-              {countdown.started
-                ? <span className="text-heading font-bold">Ya empezó</span>
-                : <>
-                    <span className="text-label font-bold uppercase">Empieza en</span>
-                    <span className="whitespace-nowrap text-heading font-bold tabular-nums">{countdown.label}</span>
-                  </>}
+        {guestsPending && guestsBlock}
+        <section className="grid overflow-hidden rounded-lg border border-night-border bg-night-lowest lg:grid-cols-7" aria-label="Tu entrada">
+          <div className="min-w-0 space-y-5 bg-night-low p-5 lg:col-span-4 lg:p-8 xl:space-y-6 xl:p-10">
+            <div className="space-y-2">
+              <div>{stateChip}</div>
+              <h2 className="break-words text-heading font-bold text-night-text">{match.title}</h2>
+              <p className="break-words text-subheading font-bold text-night-muted">{me.name}</p>
             </div>
-          )}
-
-          <div className="space-y-2 px-5 pb-5 pt-4">
-            <div>{stateChip}</div>
-            <h2 className="text-heading font-bold text-night-text">{match.title}</h2>
-            <p className="flex items-center gap-1 text-label text-night-muted">
-              <MapPin className="size-icon-sm shrink-0" aria-hidden />
-              <span className="truncate">{match.venue.name} · {match.venue.district}</span>
-            </p>
-            <p className="flex items-center gap-1 text-label font-bold text-night-text">
-              <CalendarDays className="size-icon-sm shrink-0 text-night-muted" aria-hidden />
-              {dayLabel(match.startsAt)} {timeRange12(match.startsAt, match.durationMinutes)}
-            </p>
+            <MatchInfo layout="pass" match={match} organizer={{ name: match.organizerName, avatar: match.organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
           </div>
 
-          {perforation}
-
-          <div className="flex flex-col items-center gap-3 px-5 pb-6 pt-5 text-center">
-            {cancelled || finished || waitlist ? (
+          <div className="flex min-w-0 flex-col items-center justify-center gap-4 p-5 text-center lg:col-span-3 lg:p-8">
+            {!showQr ? (
               <div className="flex w-full flex-col items-center justify-center gap-2 py-4">
                 <span className={cn("flex size-14 items-center justify-center rounded-full", toneClass)} aria-hidden>{status.icon}</span>
                 <p className="text-body font-bold text-night-text">{status.title}</p>
@@ -285,42 +238,22 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
               </div>
             ) : (
               <>
+                <h3 className="text-subheading font-bold text-night-text">Código de acceso</h3>
                 <PassQr value={passValue} onDownload={download} />
-                <div className="space-y-1">
-                  <p className="text-subheading font-bold text-night-text">{me.name}</p>
-                  <p className="text-label text-night-muted">
-                    {people === 1 ? "Entra 1 persona" : `Entran ${people} personas (tú + ${people - 1})`}
-                    <span className="block">Entrada #{number}</span>
-                  </p>
-                </div>
-                <p className="max-w-xs text-label text-night-muted">Muestra este código en la entrada de {match.venue.name} para recibir tu chaleco.</p>
+                <p className="max-w-xs text-body text-night-muted">Muestra este código al llegar para recibir tu chaleco.</p>
               </>
             )}
           </div>
-
-          {/* Datos del partido y anfitrion dentro del ticket: el mismo componente del detalle */}
-          {perforation}
-          <div className="px-5 pb-6 pt-5">
-            <MatchInfo hideWhen match={match} organizer={{ name: match.organizerName, avatar: match.organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
-          </div>
         </section>
-
-        {guestsPending && guestsBlock}
-
 
         {!guestsPending && guestsBlock}
 
         {/* 4. Acciones */}
         <section
-          className={cn(
-            // Sin celdas vacias: en movil (2 columnas) una fila impar ocupa todo el ancho; en escritorio (6 columnas, 2 por accion)
-            // la ultima fila queda centrada.
-            "grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-6 lg:[&>*]:col-span-2 lg:[&>*:last-child:nth-child(odd)]:col-span-2",
-            !cancelled && !finished && !waitlist ? "lg:[&>*:nth-child(4)]:col-start-2" : "lg:[&>*:nth-child(4)]:col-start-3",
-          )}
+          className="grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2 lg:flex lg:[&>*]:flex-1"
           aria-label="Acciones del partido"
         >
-          {!cancelled && !finished && !waitlist && <NightTile icon={<Download className="size-icon-lg" />} label="Descargar" onClick={download} />}
+          {showQr && <NightTile icon={<Download className="size-icon-lg" />} label="Descargar" onClick={download} />}
           <NightTile icon={<Info className="size-icon-lg" />} label="Detalles" onClick={() => setLocation(PLAY_ROUTES.match(match))} />
           <NightTile icon={<CalendarPlus className="size-icon-lg" />} label="Calendario" href={googleCalendarUrl(match)} />
           <NightTile icon={<Share2 className="size-icon-lg" />} label="Invitar" onClick={share} />

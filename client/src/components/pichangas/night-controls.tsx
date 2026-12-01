@@ -258,12 +258,13 @@ export function NightListRow({ active, icon, title, subtitle, meta, metaBottom, 
 
 export function NightTile({ icon, label, onClick, href }: { icon: ReactNode; label: string; onClick?: () => void; href?: string }) {
   const className = cn(
-    "group flex flex-col items-center justify-center gap-2 rounded-lg bg-night-low p-3 text-label font-bold text-night-text transition-colors duration-fast hover:bg-night-high active:scale-95",
+    "flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-lg border px-2 py-3 text-center text-label font-bold transition-colors duration-fast active:scale-95 xl:gap-3",
+    "border-night-border bg-night-lowest text-night-text hover:bg-night-low",
     RING,
   );
   const content = (
     <>
-      <span className="flex size-10 items-center justify-center rounded-full bg-night-lowest text-pitch transition-colors duration-fast" aria-hidden>{icon}</span>
+      <span className="shrink-0" aria-hidden>{icon}</span>
       {label}
     </>
   );
