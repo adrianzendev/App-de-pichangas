@@ -10,12 +10,8 @@ import { surfaceClass } from "@/components/pichangas/surface";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
-import { HOLD_MINUTES, priceLabel, seatsFromSearch, spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
+import { hasStarted, priceLabel, seatsFromSearch, spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
 import { copyWithToast } from "@/lib/clipboard";
-
-// ───────────── Plazo y formato ─────────────
-// El plazo para pagar es real: al reservar, el servidor guarda holdExpiresAt (10 min) y libera el cupo si no se paga a tiempo.
-const LOCK_SECONDS = HOLD_MINUTES * 60; // plazo local mientras el servidor no responde con su limite
 
 const RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const RECEIPT_MAX_MB = 8;
@@ -34,18 +30,16 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 }
 
 /**
- * Cuenta regresiva para pagar: "09:42". Sigue el limite que fija el servidor (holdExpiresAt de la reserva); mientras no llega
- * usa un plazo local de `fallbackSeconds`. Una vez visto el limite del servidor no se reemplaza (si vence y la reserva se
- * libera, el contador se queda en 0 en vez de reiniciarse). Al llegar a 0 queda en 0.
+ * Conserva el último vencimiento del servidor para mostrar la expiración tras liberar la reserva.
  */
-function useDeadlineCountdown(deadlineIso: string | undefined, fallbackSeconds: number) {
-  const [fallbackEnd] = useState(() => Date.now() + fallbackSeconds * 1000);
+function useDeadlineCountdown(deadlineIso: string | undefined) {
   const serverEnd = useRef<number | null>(null);
   if (deadlineIso) serverEnd.current = Date.parse(deadlineIso);
-  const end = serverEnd.current ?? fallbackEnd;
-  const [left, setLeft] = useState(() => Math.max(0, Math.round((end - Date.now()) / 1000)));
+  const end = serverEnd.current;
+  const [left, setLeft] = useState<number | null>(() => end === null ? null : Math.max(0, Math.ceil((end - Date.now()) / 1000)));
   useEffect(() => {
-    const tick = () => setLeft(Math.max(0, Math.round((end - Date.now()) / 1000)));
+    if (end === null) return;
+    const tick = () => setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
     tick();
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
@@ -61,10 +55,12 @@ interface MatchCheckoutViewProps {
 // Confirmar y pagar: transferencia a la cuenta de la plataforma + comprobante que revisa el administrador.
 export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const [, setLocation] = useLocation();
-  const { data: match, isLoading, isError, refetch } = useMatch(matchId);
+  const { data: match, isLoading, isError, isFetching, refetch } = useMatch(matchId);
   const { join } = useJoinLeave(matchId);
-  const mineHold = match?.players.find((p) => p.userId === me.id)?.holdExpiresAt ?? undefined;
-  const lockLeft = useDeadlineCountdown(mineHold, LOCK_SECONDS);
+  const mine = match?.players.find((p) => p.userId === me.id);
+  const mineHold = mine?.holdExpiresAt ?? undefined;
+  const lockLeft = useDeadlineCountdown(mineHold);
+  const wanted = Math.min(Math.max(seatsFromSearch(window.location.search), 1), 6);
 
   // Entrar directo al pago (sin pasar por el detalle): los cupos se reservan aqui, para que el plazo sea real.
   // Al abrir el pago se revalida el partido: la copia guardada puede ser anterior a la compra y mostraria "Ya tienes tu entrada".
@@ -72,12 +68,11 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const holdAsked = useRef(false);
   useEffect(() => {
     if (!match || holdAsked.current) return;
-    if (match.players.some((p) => p.userId === me.id)) return;
-    if (spotsLeft(match) === 0 || match.status === "cancelled" || match.status === "finished") return;
+    if (mine) { holdAsked.current = true; return; }
+    if (isFetching || spotsLeft(match) < wanted || hasStarted(match) || match.status === "cancelled" || match.status === "finished") return;
     holdAsked.current = true;
-    const wanted = Math.min(Math.max(seatsFromSearch(window.location.search), 1), Math.max(1, spotsLeft(match)), 6);
-    join.mutate({ paid: false, guests: wanted - 1 });
-  }, [match, me.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    join.mutate({ paid: false, guests: wanted - 1, requireSpots: true }, { onError: () => { void refetch(); } });
+  }, [match, mine, isFetching, wanted]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Al vencer el plazo el servidor ya libero la reserva: se refresca para mostrar el estado real.
   useEffect(() => { if (lockLeft === 0) void refetch(); }, [lockLeft === 0]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -97,7 +92,6 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const back = (label: string, to: string) => (
     <PitchButton onClick={() => setLocation(to, { replace: true })}>{label}</PitchButton>
   );
-  const mine = match.players.find((p) => p.userId === me.id);
   if (mine && mine.status === "confirmed" && mine.paid && (mine.pendingSeats ?? 0) === 0) {
     return page(<NightEmpty icon={<Check className="size-icon-empty" />} title="Ya tienes tu entrada" description="Tu pago está registrado y tu entrada lista." action={back("Ver mi entrada", PLAY_ROUTES.pass(match))} />);
   }
@@ -117,9 +111,6 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   if (match.status === "cancelled" || match.status === "finished") {
     return page(<NightEmpty icon={<Info className="size-icon-empty" />} title="Este partido ya no admite jugadores" action={back("Volver al partido", PLAY_ROUTES.match(match))} />);
   }
-  if (spotsLeft(match) === 0 && !mine) {
-    return page(<NightEmpty icon={<Info className="size-icon-empty" />} title="Ya no quedan entradas" description="Puedes entrar de suplente desde el detalle del partido." action={back("Volver al partido", PLAY_ROUTES.match(match))} />);
-  }
   if (lockLeft === 0) {
     return page(
       <NightEmpty
@@ -130,13 +121,24 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
       />,
     );
   }
+  if (!mineHold || lockLeft === null) {
+    if (join.isPending || isFetching || (!holdAsked.current && !mine && !hasStarted(match) && spotsLeft(match) >= wanted)) {
+      return page(<DetailSkeleton />);
+    }
+    return page(<NightEmpty
+      icon={<Info className="size-icon-empty" />}
+      title="No pudimos reservar tus entradas"
+      description={join.error instanceof Error ? join.error.message : "Vuelve al partido para revisar la disponibilidad."}
+      action={back("Volver al partido", PLAY_ROUTES.match(match))}
+    />);
+  }
 
   // Entradas de esta compra (?entradas=N desde el detalle): el total es la cuota por persona por cada entrada.
   // Si ya estoy anotado, mi cupo (y los de mis acompañantes) ya no cuentan como libres: se suman al tope.
   const owned = mine?.status === "confirmed" ? 1 + mine.guests : 0;
   // Compra adicional (ya pagaste tu inscripcion): se pagan solo los entradas extra pendientes.
   const extraPending = mine?.paid ? (mine.pendingSeats ?? 0) : 0;
-  const seats = extraPending > 0 ? extraPending : Math.min(Math.max(seatsFromSearch(window.location.search), 1), Math.max(1, spotsLeft(match) + owned), 6);
+  const seats = extraPending > 0 ? extraPending : owned;
   const price = Number(match.pricePerPlayer) * seats;
   const total = price;
   const lock = formatMinutes(lockLeft);

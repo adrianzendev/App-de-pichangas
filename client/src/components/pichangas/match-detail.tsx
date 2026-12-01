@@ -3,7 +3,6 @@ import { apiRequest } from "@/lib/queryClient";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { markMatchSeen } from "@/lib/seen-matches";
 import { useLocation } from "wouter";
-import { FileText } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PlayerRow } from "@/components/pichangas/player-row";
@@ -18,11 +17,13 @@ import { InfoRow, MatchInfo } from "@/components/pichangas/match-info";
 import { NightBadge, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
 import { DetailSkeleton, LoadError } from "@/components/pichangas/night-states";
 import { toast } from "@/hooks/use-toast";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { MQ } from "@/lib/breakpoints";
 import { cn } from "@/lib/utils";
 import { pluralizeEs } from "@/lib/pluralize";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import {
-  HOLD_MINUTES, coverPhotos, hasEnded, hasStarted, priceLabel, spotsLeft, time12Label,
+  coverPhotos, hasEnded, hasStarted, priceLabel, spotsLeft, time12Label,
   useJoinLeave, useMatch, type MatchDetail,
 } from "@/lib/pichangas";
 
@@ -60,6 +61,7 @@ function HoldExpiryWatcher({ iso, onExpire }: { iso: string; onExpire: () => voi
 }
 
 export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: MatchDetailViewProps) {
+  const isDesktop = useMediaQuery(MQ.lg);
   const [, setLocation] = useLocation();
   const { data: match, isLoading, isError, refetch } = useMatch(matchId);
   const { join, leave } = useJoinLeave(matchId);
@@ -73,7 +75,6 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const [picked, setPicked] = useState<number[]>([]);
   // Compra adicional (quien ya pago): cuantos entradas extra quiere agregar.
   const [extraCount, setExtraCount] = useState(1);
-  // El plazo de pago corre desde que SELECCIONO entradas (no desde que abro la pantalla). Quien ya pago marca extras con el selector o las filas.
   // Cola de cambios de entradas reservadas (+/-): una peticion a la vez, en orden. Van aqui arriba: los hooks no pueden ir despues de un return.
   const heldQueue = useRef<Promise<unknown>>(Promise.resolve());
   const heldInflight = useRef(0);
@@ -81,13 +82,6 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const [expiredOpen, setExpiredOpen] = useState(false);
   const noticedRef = useRef<string | null>(null);
   const noticeExpired = (iso: string) => { if (noticedRef.current !== iso) { noticedRef.current = iso; setExpiredOpen(true); } };
-  const [extraTouched, setExtraTouched] = useState(false);
-  const [selDeadline, setSelDeadline] = useState<string | null>(null);
-  const selecting = (match?.players.find((p) => p.userId === currentUserId)?.paid ? extraTouched : picked.length > 0);
-  useEffect(() => {
-    setSelDeadline((prev) => (selecting ? (prev ?? new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString()) : null));
-  }, [selecting]);
-  const bumpExtra = (n: number) => { setExtraTouched(true); setExtraCount(n); };
 
   if (isLoading) return <DetailSkeleton className={cn(PAGE_NARROW, "px-page-h py-4 lg:max-w-none lg:px-0")} />;
   if (isError || !match) {
@@ -124,7 +118,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const seatsSelected = me?.paid ? extraPicks : picks;
   const seatsLimitReached = me?.paid ? Math.min(extraCount, extraMax) >= extraMax : limitReached;
   const toggleSeat = (i: number) => {
-    if (me?.paid) { bumpExtra(Math.max(1, Math.min(i + 1, extraMax))); return; }
+    if (me?.paid) { setExtraCount(Math.max(1, Math.min(i + 1, extraMax))); return; }
     togglePick(i);
   };
   const seatCount = me ? baseSeats + picks.length : Math.max(1, picks.length);
@@ -187,9 +181,9 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     if (left === 0) { doJoin(false); return; }
     if (Number(match.pricePerPlayer) <= 0) { doJoin(true); return; }
     // Al ir a pagar los cupos se reservan por 10 minutos: si no se paga a tiempo se liberan para los demas.
-    join.mutate({ paid: false, guests: seatCount - 1 }, {
+    join.mutate({ paid: false, guests: seatCount - 1, requireSpots: true }, {
       onSuccess: () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?entradas=${seatCount}` : ""}`),
-      onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar tus entradas", description: e instanceof Error ? e.message : undefined }),
+      onError: (e) => { void refetch(); toast({ variant: "destructive", title: "No pudimos comprar tus entradas", description: e instanceof Error ? e.message : undefined }); },
     });
   };
   const onLeave = () => {
@@ -202,7 +196,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   // El selector se muestra siempre que se pueda comprar; con un solo lugar libre queda en 1 y el "+" deshabilitado.
   const reservedUnpaid = !!me && me.status === "confirmed" && !me.paid && !cancelled && !started && !isOrganizer;
   const stepper = canPick || reservedUnpaid ? (
-    <SeatStepper className="lg:ml-auto lg:shrink-0" label="Entradas" value={seatCount} min={minSeats} max={maxSeats} onAdd={addSeat} onRemove={removeSeat} />
+    <SeatStepper className="w-full" label="Entradas" value={seatCount} min={minSeats} max={maxSeats} onAdd={addSeat} onRemove={removeSeat} />
   ) : null;
   const joinLabel = left > 0 ? pluralizeEs(seatCount, "Comprar entrada", "Comprar entradas") : "Inscribirme de suplente";
   const payLabel = pluralizeEs(seatCount, "Comprar entrada", "Comprar entradas");
@@ -211,9 +205,9 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     const go = () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?entradas=${seatCount}` : ""}`);
     // Si marco mas cupos, se reservan tambien antes de pasar al pago.
     if (seatCount > baseSeats) {
-      join.mutate({ paid: false, guests: seatCount - 1 }, {
+      join.mutate({ paid: false, guests: seatCount - 1, requireSpots: true }, {
         onSuccess: go,
-        onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar tus entradas", description: e instanceof Error ? e.message : undefined }),
+        onError: (e) => { void refetch(); toast({ variant: "destructive", title: "No pudimos comprar tus entradas", description: e instanceof Error ? e.message : undefined }); },
       });
     } else go();
   };
@@ -233,7 +227,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   } else if (me) {
     if (me.status === "waitlist") {
       cta = (
-        <PitchButton variant="secondary" className="w-full lg:basis-full" isLoading={leave.isPending} disabled={busy} onClick={() => setConfirmLeave(true)}>Salir de suplentes</PitchButton>
+        <PitchButton variant="secondary" className="w-full lg:order-2" isLoading={leave.isPending} disabled={busy} onClick={() => setConfirmLeave(true)}>Salir de suplentes</PitchButton>
       );
     } else if (me.paid && pending > 0 && me.receiptStatus === "pending") {
       cta = <StatusBlock>Pago en verificación</StatusBlock>;
@@ -242,11 +236,11 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
       cta = (
         <div className="space-y-2 lg:contents">
           <SeatStepper
-            className="lg:ml-auto lg:shrink-0" label="Entradas" value={pending} min={1} max={pending + extraMax}
+            className="w-full" label="Entradas" value={pending} min={1} max={pending + extraMax}
             onAdd={() => changeHeld(1)}
             onRemove={() => changeHeld(-1)}
           />
-          <PitchButton className="w-full lg:basis-full" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pluralizeEs(pending, "Comprar entrada", "Comprar entradas")}</PitchButton>
+          <PitchButton className="w-full lg:order-2" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pluralizeEs(pending, "Comprar entrada", "Comprar entradas")}</PitchButton>
         </div>
       );
     } else if (!me.paid && me.receiptStatus === "pending") {
@@ -256,7 +250,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
       cta = (
         <div className="space-y-2 lg:contents">
           {stepper}
-          <PitchButton className="w-full lg:basis-full" isLoading={join.isPending} disabled={busy} onClick={payNow}>{payLabel}</PitchButton>
+          <PitchButton className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={payNow}>{payLabel}</PitchButton>
         </div>
       );
     } else if (extraMax > 0) {
@@ -264,13 +258,12 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
       const n = Math.min(extraCount, extraMax);
       cta = (
         <div className="space-y-2 lg:contents">
-          <SeatStepper className="lg:ml-auto lg:shrink-0" label="Entradas extra" value={n} min={1} max={extraMax} onAdd={() => bumpExtra(n + 1)} onRemove={() => bumpExtra(Math.max(1, n - 1))} />
+          <SeatStepper className="w-full" label="Entradas extra" value={n} min={1} max={extraMax} onAdd={() => setExtraCount(n + 1)} onRemove={() => setExtraCount(Math.max(1, n - 1))} />
           <PitchButton
-            className="w-full lg:basis-full" isLoading={join.isPending} disabled={busy}
+            className="w-full lg:order-2" isLoading={join.isPending} disabled={busy}
             onClick={() => join.mutate({ extra: n }, {
               onSuccess: async () => {
                 await qc.refetchQueries({ queryKey: matchKey });
-                setExtraTouched(false);
                 setLocation(PLAY_ROUTES.pay(match));
               },
               onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar las entradas", description: e instanceof Error ? e.message : undefined }),
@@ -287,7 +280,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     cta = (
       <div className="space-y-2 lg:contents">
         {stepper}
-        <PitchButton className="w-full lg:basis-full" isLoading={join.isPending} disabled={busy} onClick={requestJoin}>{join.isPending ? "Reservando tu entrada…" : joinLabel}</PitchButton>
+        <PitchButton className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={requestJoin}>{join.isPending ? "Reservando tu entrada…" : joinLabel}</PitchButton>
       </div>
     );
   }
@@ -299,15 +292,36 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     if (me && me.status !== "waitlist" && (!me.paid || pending > 0) && me.holdExpiresAt) {
       holdIso = me.holdExpiresAt;
       holdNote = <>Paga en <HoldCountdown iso={me.holdExpiresAt} /> (antes de las {time12Label(me.holdExpiresAt)}) o perderás {pluralizeEs(me.paid ? pending : seatCount, "tu entrada", "tus entradas")}.</>;
-    } else if (me?.paid && pending === 0 && extraMax > 0 && extraTouched) {
-      holdNote = selDeadline ? <>Paga en <HoldCountdown iso={selDeadline} /> o perderás {pluralizeEs(Math.min(extraCount, extraMax), "tu entrada", "tus entradas")}.</> : null;
-    } else if (!me && left > 0 && picks.length > 0) {
-      holdNote = selDeadline ? <>Paga en <HoldCountdown iso={selDeadline} /> o perderás {pluralizeEs(picks.length, "tu entrada", "tus entradas")}.</> : null;
     }
   }
 
   const Title = titleLevel === 1 ? "h1" : "h2";
   const totalSeats = me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount);
+  const buying = !statusOnly && (me ? me.status !== "waitlist" && me.receiptStatus !== "pending" : left > 0);
+  const reservation = (!isDesktop || cta) && (
+    <section aria-label="Reserva" className={cn(
+      "border",
+      isDesktop ? "rounded-lg border-night-border bg-night-lowest p-card-pad" : cn(PAGE_NARROW, "sticky bottom-0 border-night-high bg-night-container px-page-h py-4"),
+    )}>
+      <div className="flex flex-col gap-3 lg:gap-4">
+        {isDesktop && buying && (
+          <div>
+            <h2 className="text-subheading font-bold text-night-text">Reserva tu cupo</h2>
+            <p className="text-label text-night-muted">{priceLabel(Number(match.pricePerPlayer))} por entrada</p>
+          </div>
+        )}
+        {(isDesktop ? buying : !statusOnly) && (
+          <div className="order-first flex items-baseline justify-between lg:order-1 lg:border-t lg:border-night-border lg:pt-3">
+            <span className="text-label font-bold text-night-muted">Total</span>
+            <span className="text-subheading font-bold text-pitch">{priceLabel(Number(match.pricePerPlayer) * totalSeats)}</span>
+          </div>
+        )}
+        {cta}
+        {holdNote && <p className="order-3 border-t border-night-border pt-3 text-center text-label font-bold text-crimson">{holdNote}</p>}
+      </div>
+      {!isDesktop && <div className="h-safe-bottom" aria-hidden />}
+    </section>
+  );
 
   return (
     <div className="flex min-h-full flex-col">
@@ -329,27 +343,30 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
               <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className="h-full w-full" />
             </div>
             <MatchInfo match={match} organizer={{ name: organizerName, avatar: organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
+            {match.description && (
+              <InfoRow title="Descripción" className="border-t border-night-border pt-4">
+                <span className="whitespace-pre-line">{match.description}</span>
+              </InfoRow>
+            )}
+            <SquadList
+              players={players}
+              seatOf={seatOf}
+              nextSeat={nextSeat}
+              left={left}
+              currentUserId={currentUserId}
+              me={meUser ? { name: meUser.name, avatar: meUser.avatar } : undefined}
+              cancelled={cancelled}
+              canJoin={seatsPickable}
+              selected={seatsSelected}
+              selectionDeadline={holdIso}
+              mineHeld={!!me && me.status === "confirmed" && !isOrganizer && (!me.paid || pending > 0)}
+              limitReached={seatsLimitReached}
+              onToggle={toggleSeat}
+              onRemoveGuest={() => changeHeld(-1)}
+              busy={busy}
+            />
           </div>
-          <SquadList
-            className="min-w-0 lg:col-span-3"
-            players={players}
-            seatOf={seatOf}
-            nextSeat={nextSeat}
-            maxPlayers={match.maxPlayers}
-            confirmedCount={match.confirmedCount}
-            left={left}
-            currentUserId={currentUserId}
-            me={meUser ? { name: meUser.name, avatar: meUser.avatar } : undefined}
-            cancelled={cancelled}
-            canJoin={seatsPickable}
-            selected={seatsSelected}
-            selectionDeadline={holdIso ?? selDeadline}
-            mineHeld={!!me && me.status === "confirmed" && !isOrganizer && (!me.paid || pending > 0)}
-            limitReached={seatsLimitReached}
-            onToggle={toggleSeat}
-            onRemoveGuest={() => changeHeld(-1)}
-            busy={busy}
-          />
+          {isDesktop && reservation && <div className="sticky top-6 min-w-0 lg:col-span-3">{reservation}</div>}
         </div>
 
         {waitlist.length > 0 && (
@@ -362,36 +379,15 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
           </SectionCard>
         )}
 
-        {/* La descripcion va fuera de las cajas: mismo InfoRow que los datos del partido. */}
-        {match.description && (
-          <InfoRow icon={FileText} title="Descripción" className="px-1">
-            <span className="whitespace-pre-line">{match.description}</span>
-          </InfoRow>
-        )}
       </div>
 
-      {/* Accion principal fija al fondo: superficie propia (night-container) para que no se funda con la pagina; sin sombra. El boton se estira a todo el ancho, alineado con el contenido. */}
-      <div className={cn(PAGE_NARROW, "sticky bottom-0 border border-night-high bg-night-container px-page-h py-4 lg:max-w-none lg:rounded-lg lg:p-6")}>
-        {/* Dos filas: arriba el total y el selector de entradas (desde lg lado a lado); abajo la accion a todo el ancho. */}
-        <div className="w-full lg:flex lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-3">
-          {!statusOnly && (
-            <div className="mb-3 flex items-baseline justify-between lg:mb-0 lg:shrink-0 lg:flex-col lg:items-start lg:gap-1">
-              <span className="text-label font-bold text-night-muted">Total</span>
-              <span className="text-subheading font-bold text-pitch">{priceLabel(Number(match.pricePerPlayer) * totalSeats)}</span>
-            </div>
-          )}
-          {cta}
-        </div>
-        {/* Plazos de los DEMAS: cuando vence el primero se refresca el partido y sus entradas se liberan para el resto. */}
-        {otherHoldIso && <HoldExpiryWatcher key={otherHoldIso} iso={otherHoldIso} onExpire={() => { void refetch(); }} />}
-        {/* Reserva sin pagar y sin comprobante enviado: al retroceder se avisa que falta completar el pago. */}
-        {holdIso && me?.receiptStatus !== "pending" && <UnpaidLeaveGuard iso={holdIso} payPath={PLAY_ROUTES.pay(match)} />}
-        {holdIso && <HoldExpiryWatcher iso={holdIso} onExpire={() => { noticeExpired(holdIso); void refetch(); setPicked([]); setExtraCount(1); }} />}
-        {selDeadline && !holdIso && <HoldExpiryWatcher iso={selDeadline} onExpire={() => { noticeExpired(selDeadline); setPicked([]); setExtraTouched(false); setExtraCount(1); }} />}
-        {holdNote && <p className="mt-4 border-t border-night-high pt-3 text-center text-label font-bold text-crimson">{holdNote}</p>}
-        {/* Zona segura del telefono (barra de gestos) bajo el contenido de la barra. */}
-        <div className="h-safe-bottom lg:hidden" aria-hidden />
-      </div>
+      {!isDesktop && reservation}
+
+      {/* Plazos de los DEMAS: cuando vence el primero se refresca el partido y sus entradas se liberan para el resto. */}
+      {otherHoldIso && <HoldExpiryWatcher key={otherHoldIso} iso={otherHoldIso} onExpire={() => { void refetch(); }} />}
+      {/* Reserva sin pagar y sin comprobante enviado: al retroceder se avisa que falta completar el pago. */}
+      {holdIso && me?.receiptStatus !== "pending" && <UnpaidLeaveGuard iso={holdIso} payPath={PLAY_ROUTES.pay(match)} />}
+      {holdIso && <HoldExpiryWatcher iso={holdIso} onExpire={() => { noticeExpired(holdIso); void refetch(); setPicked([]); setExtraCount(1); }} />}
 
       <Dialog open={expiredOpen} onOpenChange={setExpiredOpen}>
         <DialogContent>

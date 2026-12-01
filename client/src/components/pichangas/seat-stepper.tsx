@@ -24,7 +24,7 @@ export function SeatStepper({ label, value, min, max, onAdd, onRemove, className
           <Minus className="size-icon-md" aria-hidden />
         </NightIconButton>
         <span className="w-8 text-center text-body font-bold text-night-text tabular-nums" aria-live="polite">{value}</span>
-        <NightIconButton tone="soft" aria-label="Agregar una entrada" disabled={value >= max} onClick={onAdd}>
+        <NightIconButton tone="pitch" aria-label="Agregar una entrada" disabled={value >= max} onClick={onAdd}>
           <Plus className="size-icon-md" aria-hidden />
         </NightIconButton>
       </div>

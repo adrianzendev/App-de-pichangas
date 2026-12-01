@@ -7,18 +7,20 @@ import { LIMA_TZ, fmtDateShort } from "@/lib/date-format";
 import { pluralizeEs } from "@/lib/pluralize";
 import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, timeRange12, type MatchSummary } from "@/lib/pichangas";
 
-/** "sábado, 28 nov": dia de la semana + fecha corta, siempre en hora de Lima. Hoy y mañana se anteponen ("Mañana, martes, 1 dic") para coincidir con la tarjeta y la entrada. */
+/** Fecha corta en hora de Lima. Hoy y mañana sustituyen el día de la semana. */
 const dateText = (iso: string) => {
-  const full = `${new Date(iso).toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: "long" })}, ${fmtDateShort(iso, LIMA_TZ)}`;
+  const date = fmtDateShort(iso, LIMA_TZ);
   const rel = dayLabel(iso);
-  return rel === "Hoy" || rel === "Mañana" ? `${rel}, ${full}` : full;
+  if (rel === "Hoy" || rel === "Mañana") return `${rel} ${date.replace(" ", " de ")}`;
+  const weekday = new Date(iso).toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: "long" });
+  return `${weekday}, ${date}`;
 };
 
 /** Fila de datos: icono + titulo en negrita + valor en peso normal (+ accion a la derecha, p. ej. "Como llegar"). */
-export function InfoRow({ icon: Icon, title, children, action, className }: { icon: typeof MapPin; title: string; children: ReactNode; /** Boton a la derecha de la fila (p. ej. "Cómo llegar"). */ action?: ReactNode; className?: string }) {
+export function InfoRow({ icon: Icon, title, children, action, className }: { icon?: typeof MapPin; title: string; children: ReactNode; /** Boton a la derecha de la fila (p. ej. "Cómo llegar"). */ action?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <Icon data-info-icon="" className="size-icon-md shrink-0 self-start text-pitch" aria-hidden />
+      {Icon && <Icon data-info-icon="" className="size-icon-md shrink-0 self-start text-pitch" aria-hidden />}
       <div className="min-w-0 flex-1">
         <InfoTitle>{title}</InfoTitle>
         <InfoValue>{children}</InfoValue>

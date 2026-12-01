@@ -1,4 +1,5 @@
-import { NightBadge, NightHeading } from "@/components/pichangas/night-ui";
+import { NightBadge } from "@/components/pichangas/night-ui";
+import { InfoTitle } from "@/components/pichangas/detail-cards";
 import { isGoalkeeper } from "@/components/pichangas/goalkeeper-icon";
 import { HoldCountdown } from "@/components/pichangas/hold-countdown";
 import { PlayerRow } from "@/components/pichangas/player-row";
@@ -13,8 +14,6 @@ export interface SquadListProps {
   seatOf: number[];
   /** Primer numero de cupo libre. */
   nextSeat: number;
-  maxPlayers: number;
-  confirmedCount: number;
   /** Cupos libres. */
   left: number;
   currentUserId?: string;
@@ -41,7 +40,7 @@ export interface SquadListProps {
 
 // Bloque "Plantilla": titulo + contador, filas de jugadores, cupos libres y "Faltan N jugadores".
 export function SquadList({
-  players, seatOf, nextSeat, maxPlayers, confirmedCount, left, currentUserId, me, selectionDeadline,
+  players, seatOf, nextSeat, left, currentUserId, me, selectionDeadline,
   cancelled, canJoin, selected = [], mineHeld, onToggle, onRemoveGuest, limitReached, busy, className,
 }: SquadListProps) {
   const freeCount = cancelled ? 0 : left;
@@ -51,9 +50,9 @@ export function SquadList({
   const iAmIn = players.some((p) => p.userId === currentUserId);
   return (
     <section className={cn("space-y-section-gap", className)} aria-label="Plantilla">
-      <div className="flex items-baseline justify-between">
-        <NightHeading level={2}>Plantilla</NightHeading>
-        <p className="text-label font-bold text-night-text">{confirmedCount} de {maxPlayers}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <InfoTitle as="h2">Plantilla</InfoTitle>
+        <p className="text-label text-night-muted">{freeCount} {freeCount === 1 ? "cupo disponible" : "cupos disponibles"}</p>
       </div>
       {players.length === 0 && freeCount === 0 && (
         <p className="text-label text-night-muted">{cancelled ? "El partido se canceló: no hay plantilla." : "Todavía no hay jugadores inscritos."}</p>

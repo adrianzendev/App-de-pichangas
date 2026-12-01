@@ -611,6 +611,7 @@ export function registerPichangas(app: Express) {
       const parsed = z.object({
         paid: z.boolean().optional(),
         guests: z.number().int().min(0).max(5).optional(),
+        requireSpots: z.boolean().optional(),
         guestNames: z.array(z.string().trim().min(1).max(60)).max(5).optional(),
         // Compra adicional de quien ya pago: entradas extra pendientes de pago (0 los cancela).
         extra: z.number().int().min(0).max(5).optional(),
@@ -699,7 +700,7 @@ export function registerPichangas(app: Express) {
         // Todos los cupos de la inscripcion tienen que caber; si no, entra de suplente.
         const status = n + seats <= match.maxPlayers ? "confirmed" : "waitlist";
         // Quien ya pago no puede quedar de suplente: si sus cupos ya no caben (otro se inscribio antes), no se cobra.
-        if (status === "waitlist" && paidNow) {
+        if (status === "waitlist" && (paidNow || parsed.data.requireSpots)) {
           const free = Math.max(0, match.maxPlayers - n);
           return { error: 409 as const, message: free === 0 ? "Ya no quedan entradas" : `Ya no quedan entradas suficientes (quedan ${free})` };
         }

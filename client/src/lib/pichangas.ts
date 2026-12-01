@@ -325,7 +325,7 @@ export function useJoinLeave(matchId: string) {
     qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
   };
   const join = useMutation({
-    mutationFn: async (input?: { paid?: boolean; guests?: number; guestNames?: string[]; extra?: number }) =>
+    mutationFn: async (input?: { paid?: boolean; guests?: number; guestNames?: string[]; extra?: number; requireSpots?: boolean }) =>
       (await apiRequest("POST", `/api/matches/${matchId}/join`, input ?? {})).json() as Promise<{ status: "confirmed" | "waitlist"; paid: boolean }>,
     onSuccess: refresh,
   });
