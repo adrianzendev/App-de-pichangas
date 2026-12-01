@@ -191,7 +191,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
               </div>
             )}
             {account && (
-              <div className={cn(surfaceClass(), "space-y-4 p-card-pad")}>
+              <div className="space-y-4 rounded-lg border border-night-border p-card-pad">
                 <InfoRow icon={User} title="Titular de la cuenta">{account.accountHolder}</InfoRow>
                 <InfoRow icon={Smartphone} title={"Número de " + account.bankName}>
                   <span data-testid="pay-account-number">{account.accountNumber}</span>
