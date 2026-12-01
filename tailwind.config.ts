@@ -518,6 +518,7 @@ export default {
       'task-candidates': 'var(--task-candidates-min-h)',
       view: 'var(--view-min-height)',
       'empty-center': 'var(--empty-center-min-height)',
+      'state-fill': 'var(--state-fill-min-height)',
     }),
     maxHeight: ({ theme }) => ({
       ...theme('spacing'),
@@ -542,7 +543,7 @@ export default {
       auto: 'auto',
       full: 'var(--size-full)',
       '1/2': 'var(--size-1-2)',
-      'nav-dynamic': 'var(--bottom-nav-height, var(--spacing-bottom-nav))',
+      'nav-dynamic': 'var(--bottom-nav-height, 0px)',
       arrow: 'var(--arrow-offset)',
       'toast-x': 'var(--toast-center-x)',
     }),

@@ -269,6 +269,7 @@
   --field-height: 3rem;             /* 48px: alto de campos (Input, Select, selector de fecha, barra del Inicio) */
   --panel-min-height: 100px;
   --view-min-height: 400px;
+  --state-fill-min-height: calc(100dvh - 148px); /* estado de pantalla completa en escritorio (bajo el enlace Volver): su centro cae en el centro de la ventana */
   --empty-center-min-height: 55dvh; /* estado vacio bajo titulo y filtros: su centro cae en el centro de la pantalla */
   --modal-width-md: 420px;
   --chip-max-width: 180px;

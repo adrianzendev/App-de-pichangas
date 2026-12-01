@@ -85,6 +85,14 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
   const [, setLocation] = useLocation();
   // Un solo montaje por tamaño: escritorio = menu lateral; movil/tablet = cabecera + barra inferior (sin duplicar landmarks ni testids).
   const isDesktop = useMediaQuery(MQ.lg);
+  // Con la barra inferior visible, los avisos (toast) se apoyan sobre ella; sin barra bajan al borde de la pantalla.
+  const barVisible = !isDesktop && !hideMobileBar;
+  useEffect(() => {
+    if (!barVisible) return undefined;
+    const root = document.documentElement;
+    root.style.setProperty("--bottom-nav-height", "var(--spacing-bottom-nav)");
+    return () => { root.style.removeProperty("--bottom-nav-height"); };
+  }, [barVisible]);
   // El anfitrion tiene su propio menu (Mis partidos / Explorar / Chats); el del admin no cambia.
   const { data: playerProfile } = useQuery<{ isHost: boolean }>({ queryKey: ["/api/player/profile"], enabled: itemsProp === PLAYER_NAV });
   const isHost = itemsProp === PLAYER_NAV && !!playerProfile?.isHost;

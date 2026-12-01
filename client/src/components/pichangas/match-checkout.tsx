@@ -92,7 +92,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  const page = (node: ReactNode) => <div className="flex min-h-empty-center flex-col justify-center px-page-h py-4 lg:px-0">{node}</div>;
+  const page = (node: ReactNode) => <div className="flex min-h-empty-center flex-1 flex-col px-page-h py-4 lg:min-h-state-fill lg:px-0">{node}</div>;
   if (isLoading) return page(<DetailSkeleton />);
   if (isError || !match) return page(<LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} />);
 
@@ -100,11 +100,11 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     <PitchButton onClick={() => setLocation(to, { replace: true })}>{label}</PitchButton>
   );
   if (mine && mine.status === "confirmed" && mine.paid && (mine.pendingSeats ?? 0) === 0) {
-    return page(<NightEmpty icon={<Check className="size-icon-empty" />} title="Ya tienes tu entrada" description="Tu pago está registrado y tu entrada lista." action={back("Ver mi entrada", PLAY_ROUTES.pass(match))} />);
+    return page(<NightEmpty fill icon={<Check className="size-icon-empty" />} title="Ya tienes tu entrada" description="Tu pago está registrado y tu entrada lista." action={back("Ver mi entrada", PLAY_ROUTES.pass(match))} />);
   }
   if (mine && mine.status === "confirmed" && mine.receiptStatus === "pending") {
     return page(
-      <NightEmpty
+      <NightEmpty fill
         icon={<Clock className="size-icon-empty" />}
         title="Estamos verificando tu pago"
         description="Recibimos tu comprobante. Tu entrada queda reservada y te avisamos apenas se confirme: ahí aparece tu entrada."
@@ -113,14 +113,14 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     );
   }
   if (mine && mine.status === "waitlist") {
-    return page(<NightEmpty icon={<Info className="size-icon-empty" />} title="Estás en la lista de suplentes" description="Pagas cuando te toque una entrada." action={back("Volver al partido", PLAY_ROUTES.match(match))} />);
+    return page(<NightEmpty fill icon={<Info className="size-icon-empty" />} title="Estás en la lista de suplentes" description="Pagas cuando te toque una entrada." action={back("Volver al partido", PLAY_ROUTES.match(match))} />);
   }
   if (match.status === "cancelled" || match.status === "finished") {
-    return page(<NightEmpty icon={<Info className="size-icon-empty" />} title="Este partido ya no admite jugadores" action={back("Volver al partido", PLAY_ROUTES.match(match))} />);
+    return page(<NightEmpty fill icon={<Info className="size-icon-empty" />} title="Este partido ya no admite jugadores" action={back("Volver al partido", PLAY_ROUTES.match(match))} />);
   }
   if (lockLeft === 0) {
     return page(
-      <NightEmpty
+      <NightEmpty fill
         icon={<Clock className="size-icon-empty" />}
         title="Se acabó el tiempo"
         description="No se cobró nada y tus entradas se liberaron para los demás. Vuelve al partido e inténtalo de nuevo."
@@ -132,7 +132,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     if (join.isPending || isFetching || (!holdAsked.current && !mine && !hasStarted(match) && spotsLeft(match) >= wanted)) {
       return page(<DetailSkeleton />);
     }
-    return page(<NightEmpty
+    return page(<NightEmpty fill
       icon={<Info className="size-icon-empty" />}
       title="No pudimos reservar tus entradas"
       description={join.error instanceof Error ? join.error.message : "Vuelve al partido para revisar la disponibilidad."}

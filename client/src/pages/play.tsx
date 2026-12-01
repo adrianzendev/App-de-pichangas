@@ -463,9 +463,8 @@ export default function PlayPage() {
   if (payId) {
     return (
       <PlayerShell active="feed">
-        <div className="flex flex-col space-y-3 py-6">
+        <div className="w-full space-y-3 py-6">
           <NightBackLink label="Volver al partido" onClick={() => setLocation(PLAY_ROUTES.match(payId))} />
-          <NightHeading>Confirmar y pagar</NightHeading>
           <MatchCheckoutView matchId={payId} me={user} />
         </div>
       </PlayerShell>
