@@ -58,12 +58,11 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
       {/* Foto de portada a sangre completa: llega a los bordes de la tarjeta (sin margen). */}
       <div className={cn("relative h-32 bg-night-high", row && "lg:h-auto lg:min-h-36 lg:w-56 lg:shrink-0")}>
         <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className={cn("h-full w-full", row && "lg:absolute lg:inset-0")} />
-        {paid && <NightBadge tone="brand" size="sm" className="pointer-events-none absolute right-3 top-3">Inscrito</NightBadge>}
         {lowLeft && (
           <NightBadge tone="crimson" size="sm" className="pointer-events-none absolute left-3 top-3" data-testid="badge-low">{left === 1 ? "Última entrada" : `Quedan ${left} entradas`}</NightBadge>
         )}
         {isNew && (
-          <NightBadge tone="white" size="sm" className="pointer-events-none absolute bottom-3 left-3 uppercase" data-testid="badge-new">Nuevo</NightBadge>
+          <NightBadge tone="white" size="sm" className="pointer-events-none absolute right-3 top-3 uppercase" data-testid="badge-new">Nuevo</NightBadge>
         )}
       </div>
 
@@ -73,6 +72,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
             <p className="text-label text-night-muted">
               <MatchWhen match={match} />
             </p>
+            {paid && <NightBadge tone="brand" size="sm">Inscrito</NightBadge>}
             {live && <NightBadge tone="accent" size="sm">En juego</NightBadge>}
             {ended && !cancelled && <NightBadge tone="muted" size="sm">Finalizado</NightBadge>}
             {cancelled && <NightBadge tone="crimson" size="sm">Cancelado</NightBadge>}

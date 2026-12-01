@@ -196,6 +196,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const normalizedEmail = email?.toLowerCase().trim();
       const user = await storage.getUserByEmail(normalizedEmail);
       if (!user) return res.status(401).json({ message: "Usuario no encontrado" });
+      // Igual que el login real: una cuenta pausada, suspendida o eliminada no entra.
+      const blocked = accountBlockedMessage(user);
+      if (blocked) return res.status(403).json({ message: blocked });
 
       let userType = "student";
       if (user.email === MAIN_ADMIN_EMAIL) {
@@ -633,16 +636,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get current user and update last_seen
   app.get("/api/user/current", async (req, res) => {
     try {
-      // Use session for authentication
+      // The Bearer middleware already resolved a fresh row for this route.
+      if (req.authUser) return res.json(req.authUser);
+
       const sessionUser = getAuthUser(req);
       if (sessionUser) {
-        // Always fetch fresh data from database to get latest avatar
         const freshUser = await storage.getUser(sessionUser.id);
-        // Al impersonar, una cuenta pausada/suspendida se puede ver igual (no destruir la sesion del super admin).
-        const viaToken = !!req.authUser; // autenticado por token de Supabase: no hay sesion del servidor que leer ni guardar
+        // Al impersonar, una cuenta pausada/suspendida se puede ver igual.
         if (freshUser && !req.session.impersonatorId && accountBlockedMessage(freshUser)) {
           // Cuenta pausada/suspendida despues de iniciar sesion: cerrar la sesion
-          if (viaToken) return res.status(401).json({ message: accountBlockedMessage(freshUser) });
           return req.session.destroy(() => {
             res.status(401).json({ message: accountBlockedMessage(freshUser) });
           });
@@ -663,7 +665,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           console.log("Final userType for current user:", userType);
           
           const userWithType = { ...freshUser, userType };
-          if (viaToken) return res.json(userWithType);
 
           // Las consultas de arriba tardan: si entre tanto se inicio o termino una impersonacion (o se cerro sesion), guardar
           // la copia leida al entrar desharia ese cambio. Se relee la sesion y, si ya es de otro usuario, no se escribe:
@@ -681,7 +682,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         } else {
           // Sesion de un usuario que ya no existe (cuenta borrada): cerrarla y responder 401, para que el
           // cliente vaya a /login. Con 404 la app se quedaba en el spinner sin salida.
-          if (req.authUser) return res.status(401).json({ message: "No user logged in" });
           req.session.destroy(() => {
             res.status(401).json({ message: "No user logged in" });
           });

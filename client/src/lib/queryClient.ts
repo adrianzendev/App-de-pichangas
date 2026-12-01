@@ -84,9 +84,15 @@ export const getQueryFn: <T>(options: {
         return null;
       }
 
+      // 403 en el panel: el usuario guardado en cache (IndexedDB / localStorage) no coincide con la sesion real.
+      // Se vuelve a pedir; si ya no es admin, el panel lo manda a /play en vez de quedarse en "Revisa tu conexion".
+      if (res.status === 403 && queryKeyStr.startsWith("/api/admin")) {
+        void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
+      }
+
       await throwIfResNotOk(res);
       const data = await res.json();
-      
+
       // Cache user data for offline resilience
       if (queryKeyStr === "/api/user/current" && data) {
         localStorage.setItem('cached_user_session', JSON.stringify(data));

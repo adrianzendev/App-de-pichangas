@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { queuePwaBannerForNextLoad } from "@/hooks/use-pwa-trigger";
 import { useLocation } from "wouter";
+import { useRedirectIfLoggedIn } from "@/hooks/use-redirect-if-logged-in";
 import { Loader2, MailCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { authRedirectUrl } from "@/lib/auth-redirect";
@@ -31,6 +32,7 @@ type RegisterForm = z.infer<typeof registerSchema>;
 
 export default function Register() {
   const [, setLocation] = useLocation();
+  useRedirectIfLoggedIn();
   const [emailSent, setEmailSent] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [duplicateEmail, setDuplicateEmail] = useState(false);

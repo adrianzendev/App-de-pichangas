@@ -4,7 +4,7 @@ import { MatchInfo } from "@/components/pichangas/match-info";
 import { useLocation } from "wouter";
 import QRCode from "qrcode";
 import {
-  CalendarPlus, Download, Check, CheckCircle2, Clock, Info, Share2,
+  CalendarPlus, Download, CheckCircle2, Clock, Info, Share2,
   ShieldCheck, Ticket, XCircle,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -201,8 +201,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   // Etiqueta de estado: el mismo mapa que la fila de Mis entradas (ticketStatus). El anfitrion se identifica como tal mientras el partido sigue vigente.
   const st = ticketStatus(match, minePlayer);
   const showQr = !cancelled && !finished && !waitlist;
-  const stateChip = <NightBadge tone={showQr ? "brand" : st.tone} className={showQr ? "inline-flex items-center gap-1 bg-brand/40" : undefined}>
-    {showQr && <Check className="size-icon-sm" aria-hidden />}
+  const stateChip = <NightBadge tone={showQr ? "brand" : st.tone}>
     {isOrganizer && st.label === "Inscrito" ? "Anfitrión" : st.label}
   </NightBadge>;
 
@@ -237,11 +236,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
                 {waitlist && <p className="text-label font-bold text-night-text">Puesto {Math.max(1, confirmedPlayers.length)} en la fila</p>}
               </div>
             ) : (
-              <>
-                <h3 className="text-subheading font-bold text-night-text">Código de acceso</h3>
-                <PassQr value={passValue} onDownload={download} />
-                <p className="max-w-xs text-body text-night-muted">Muestra este código al llegar para recibir tu chaleco.</p>
-              </>
+              <PassQr value={passValue} onDownload={download} />
             )}
           </div>
         </section>

@@ -69,10 +69,10 @@ export function SquadList({
           const payBadge = p.paid
             ? <NightBadge tone="brand" size="sm">Inscrito</NightBadge>
             : p.receiptStatus === "pending" ? <NightBadge tone="muted" size="sm">En verificación</NightBadge>
-            : p.holdExpiresAt ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
+            : p.holdExpiresAt ? <NightBadge tone="muted" size="sm" className="text-crimson">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
           // Entradas reservadas sin pagar (mias o de mis acompañantes): vuelven a mostrar el plazo al regresar del pago.
           const heldIso = p.holdExpiresAt ?? selectionDeadline ?? null;
-          const heldBadge = heldIso ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={heldIso} /></NightBadge> : undefined;
+          const heldBadge = heldIso ? <NightBadge tone="muted" size="sm" className="text-crimson">Reservado · <HoldCountdown iso={heldIso} /></NightBadge> : undefined;
           return [
             <PlayerRow
               key={p.userId}
@@ -118,7 +118,7 @@ export function SquadList({
           if (n === 0) return [];
           const held = !!mineHeld && p.userId === currentUserId;
           const before = players.slice(0, players.indexOf(p)).reduce((t, q) => t + pendingExtra(q), 0);
-          const badge = p.holdExpiresAt ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
+          const badge = p.holdExpiresAt ? <NightBadge tone="muted" size="sm" className="text-crimson">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
           return Array.from({ length: n }, (_, g) => (
             <PlayerRow
               key={`${p.userId}-extra-${g}`}
@@ -161,7 +161,7 @@ export function SquadList({
               disabled={busy || blocked}
               title={blocked ? "Máximo de entradas por persona" : undefined}
               selected={picked}
-              action={picked && selectionDeadline ? <NightBadge tone="muted" size="sm">Reservado · <HoldCountdown iso={selectionDeadline} /></NightBadge> : undefined}
+              action={picked && selectionDeadline ? <NightBadge tone="muted" size="sm" className="text-crimson">Reservado · <HoldCountdown iso={selectionDeadline} /></NightBadge> : undefined}
               // Sin boton ni etiqueta: la fila entera es el control (role=button, aria-pressed, Enter/Espacio). Al marcarla aparece con mi foto (la primera) o como "Invitado" (las demas).
             />
           );

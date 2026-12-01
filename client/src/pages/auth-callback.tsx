@@ -5,6 +5,7 @@ import { useLocation, useSearch } from 'wouter';
 import { Loader2, MailCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { authFetch } from '@/lib/auth-fetch';
+import { consumePostLogin } from '@/lib/post-login';
 import { isRecoveryPending } from '@/lib/recovery-flag';
 import { queryClient } from '@/lib/queryClient';
 import { AuthShell } from '@/components/auth/auth-shell';
@@ -28,8 +29,9 @@ async function loadCurrentUser(): Promise<ServerLogin> {
 }
 
 function destinationFor(userType?: string) {
-  if (userType === 'admin' || userType === 'agent') return ADMIN_ROUTES.overview;
-  return PLAY_ROUTES.feed;
+  // Solo el administrador entra al panel (admin-play.tsx devuelve a /play a cualquier otro tipo).
+  if (userType === 'admin') return ADMIN_ROUTES.overview;
+  return consumePostLogin();
 }
 
 export default function AuthCallback() {
@@ -48,11 +50,13 @@ export default function AuthCallback() {
   };
 
   useEffect(() => {
+    let active = true;
     let timeoutId: ReturnType<typeof setTimeout>;
     let unsubscribe: (() => void) | null = null;
 
     // Resultado del login con Google.
-    async function finishOAuth(result: ServerLogin, onError: () => void) {
+    function finishOAuth(result: ServerLogin, onError: () => void) {
+      if (!active) return;
       if (!result.ok) {
         setError(result.message || 'Error al iniciar sesión.');
         onError();
@@ -65,6 +69,7 @@ export default function AuthCallback() {
       try {
         // Intercambia el ?code PKCE si hace falta (deep link nativo) y lee la sesion; ver lib/auth-session.ts.
         const auth = await completeAuthFromUrl();
+        if (!active) return;
 
         // Handle OAuth provider errors (e.g. user cancelled)
         if (auth.error) {
@@ -87,8 +92,9 @@ export default function AuthCallback() {
         // ── Email verification (signup confirmation link) ──────────────────
         if (type === 'signup') {
           await new Promise(r => setTimeout(r, 600));
-          const { data: { session } } = await supabase.auth.getSession();
-          const result = session?.access_token ? await loadCurrentUser() : null;
+          if (!active) return;
+          const result = auth.session?.access_token ? await loadCurrentUser() : null;
+          if (!active) return;
           if (!result?.ok) {
             setError('Correo verificado, pero no pudimos iniciar tu sesión. Si abriste el enlace en otro navegador, inicia sesión aquí.');
             timeoutId = setTimeout(() => setLocation(ROUTES.login), 4000);
@@ -106,8 +112,7 @@ export default function AuthCallback() {
         // then redirect to /reset-password (no hash needed — session is in localStorage).
         if (type === 'recovery' || isRecoveryPending()) {
           // Case A: session already exchanged before this effect ran
-          const { data: { session: existing } } = await supabase.auth.getSession();
-          if (existing) {
+          if (auth.session) {
             setLocation(AUTH_ROUTES.resetPassword);
             return;
           }
@@ -131,24 +136,20 @@ export default function AuthCallback() {
         }
 
         // ── OAuth (Google) ─────────────────────────────────────────────────
-        // Supabase JS v2 with detectSessionInUrl:true auto-exchanges the PKCE
-        // ?code= on init. We must NOT call exchangeCodeForSession manually.
-
-        // Case A: Supabase already exchanged the code before this effect ran
-        const { data: { session: existingSession } } = await supabase.auth.getSession();
-        if (existingSession?.access_token) {
+        if (auth.session?.access_token) {
           const result = await loadCurrentUser();
-          await finishOAuth(result, () => { timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000); });
+          finishOAuth(result, () => { timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000); });
           return;
         }
 
         // Case B: Wait for Supabase to finish exchanging (async auto-exchange)
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
           if (event === 'SIGNED_IN' && session?.access_token) {
             clearTimeout(timeoutId);
             unsubscribe?.();
-            const result = await loadCurrentUser();
-            await finishOAuth(result, () => { setTimeout(() => setLocation(ROUTES.login), 3000); });
+            void loadCurrentUser().then((result) => finishOAuth(result, () => {
+              timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000);
+            }));
           }
         });
         unsubscribe = () => subscription.unsubscribe();
@@ -161,6 +162,7 @@ export default function AuthCallback() {
         }, 12000);
 
       } catch (err) {
+        if (!active) return;
         console.error('[auth-callback] Unexpected error:', err);
         setError('Error inesperado. Redirigiendo…');
         timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000);
@@ -170,6 +172,7 @@ export default function AuthCallback() {
     handleCallback();
 
     return () => {
+      active = false;
       clearTimeout(timeoutId);
       unsubscribe?.();
     };

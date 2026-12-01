@@ -34,26 +34,19 @@ export function accountBlockedMessage(u: { email?: string; status?: string | nul
 
 const CACHE_MS = 15_000;
 const cache = new Map<string, { at: number; user: AuthUser | null }>();
+const pendingUsers = new Map<string, Promise<AuthUser | null>>();
 
 /** Fila de `users` de un usuario de Supabase: por `supabase_uid`; si no, por correo (y se enlaza); si no existe, se crea. */
 async function provisionUser(claims: SupabaseClaims): Promise<User | null> {
   const meta = claims.user_metadata ?? {};
   // Foto del proveedor (Google): solo se usa si la cuenta aun no tiene una propia.
   const providerAvatar = meta.avatar_url || meta.picture || null;
-  const withAvatar = async (user: User): Promise<User> => {
-    if (user.avatar || !providerAvatar) return user;
-    return (await storage.updateUser(user.id, { avatar: providerAvatar } as Partial<User>)) ?? { ...user, avatar: providerAvatar };
-  };
-  const bySub = await storage.getUserBySupabaseUid(claims.sub);
-  if (bySub) return withAvatar(bySub);
-  const email = claims.email?.toLowerCase().trim();
+  const email = claims.email?.toLowerCase().trim() || undefined;
+  const existing = await storage.findSupabaseUser(claims.sub, email);
+  if (existing) return resolveExistingUser(existing, claims.sub, providerAvatar);
   if (!email) return null;
-  const byEmail = await storage.getUserByEmail(email);
-  if (byEmail) {
-    const linked = (await storage.updateUser(byEmail.id, { supabaseUid: claims.sub } as Partial<User>)) ?? { ...byEmail, supabaseUid: claims.sub };
-    return withAvatar(linked);
-  }
-  return storage.createUser({
+
+  const created = await storage.createSupabaseUser({
     name: meta.full_name || meta.name || email.split("@")[0],
     email,
     university: "",
@@ -66,25 +59,46 @@ async function provisionUser(claims: SupabaseClaims): Promise<User | null> {
     status: "active",
     supabaseUid: claims.sub,
     avatar: providerAvatar,
-  } as any);
+  });
+  if (created) return created;
+
+  const concurrent = await storage.findSupabaseUser(claims.sub, email);
+  return concurrent ? resolveExistingUser(concurrent, claims.sub, providerAvatar) : null;
+}
+
+async function resolveExistingUser(user: User, uid: string, avatar: string | null): Promise<User | null> {
+  if (user.supabaseUid === uid && (user.avatar || !avatar)) return user;
+  return await storage.linkSupabaseUser(user, uid, avatar) ?? null;
 }
 
 /** Usuario autenticado de un token de acceso de Supabase; null si el token no vale o la cuenta esta bloqueada. */
-export async function authUserFromToken(token: string): Promise<AuthUser | null> {
+export async function authUserFromToken(token: string, fresh = false): Promise<AuthUser | null> {
   const claims = await verifySupabaseToken(token);
   if (!claims) return null;
+  const pending = pendingUsers.get(claims.sub);
+  if (pending) return pending;
   const hit = cache.get(claims.sub);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.user;
-  const row = await provisionUser(claims);
-  const user = row && !accountBlockedMessage(row) ? { ...row, userType: userTypeOf(row) } : null;
-  if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
-  cache.set(claims.sub, { at: Date.now(), user });
-  return user;
+  if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.user;
+
+  const load = provisionUser(claims).then((row) => {
+    const user = row && !accountBlockedMessage(row) ? { ...row, userType: userTypeOf(row) } : null;
+    if (pendingUsers.get(claims.sub) === load) {
+      if (cache.size >= 1000) cache.delete(cache.keys().next().value!);
+      cache.set(claims.sub, { at: Date.now(), user });
+    }
+    return user;
+  }).finally(() => {
+    if (pendingUsers.get(claims.sub) === load) pendingUsers.delete(claims.sub);
+  });
+  pendingUsers.set(claims.sub, load);
+  return load;
 }
 
 /** Quita del cache a un usuario (tras cambiar su perfil, estado o rol) para que el cambio se vea ya. */
 export function forgetAuthUser(supabaseUid: string | null | undefined) {
-  if (supabaseUid) cache.delete(supabaseUid);
+  if (!supabaseUid) return;
+  cache.delete(supabaseUid);
+  pendingUsers.delete(supabaseUid);
 }
 
 /** Middleware: si llega `Authorization: Bearer`, deja el usuario en `req.authUser`. No corta la peticion: los guardias deciden. */
@@ -92,7 +106,7 @@ export async function attachAuthUser(req: Request, _res: Response, next: NextFun
   const token = bearerToken(req.headers.authorization);
   if (token) {
     try {
-      req.authUser = await authUserFromToken(token);
+      req.authUser = await authUserFromToken(token, req.method === "GET" && req.path === "/api/user/current");
     } catch (error) {
       console.error("[AUTH] no se pudo resolver el usuario del token:", error);
       req.authUser = null;

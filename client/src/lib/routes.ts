@@ -91,5 +91,8 @@ export const LEGACY_ROUTES: Readonly<Record<string, string>> = {
   "/play/m/:id": PLAY_PATTERNS.match,
   "/play/m/:id/pass": PLAY_PATTERNS.pass,
   "/play/m/:id/pay": PLAY_PATTERNS.pay,
+  // Panel del administrador: antes vivia en /admin/play[/seccion].
+  "/admin/play": ADMIN_ROUTES.overview,
+  "/admin/play/:section": "/panel/:section",
 };
 

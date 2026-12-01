@@ -184,11 +184,9 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     if (!currentUserId) { setLocation(ROUTES.login); return; }
     if (left === 0) { doJoin(false); return; }
     if (Number(match.pricePerPlayer) <= 0) { doJoin(true); return; }
-    // Al ir a pagar los cupos se reservan por 10 minutos: si no se paga a tiempo se liberan para los demas.
-    join.mutate({ paid: false, guests: seatCount - 1, requireSpots: true }, {
-      onSuccess: () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?entradas=${seatCount}` : ""}`),
-      onError: (e) => { void refetch(); toast({ variant: "destructive", title: "No pudimos comprar tus entradas", description: e instanceof Error ? e.message : undefined }); },
-    });
+    // Va directo a "Confirmar y pagar" (sin esperar aqui con "Reservando…"): esa pantalla reserva los cupos por 10 minutos
+    // (match-checkout.tsx) y, si ya no quedan, lo dice ahi con un boton para volver al partido.
+    setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?entradas=${seatCount}` : ""}`);
   };
   const onLeave = () => {
     leave.mutate(undefined, {
@@ -380,6 +378,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
             {(hasEnded(match) || match.status === "finished") && match.status !== "cancelled" && <NightBadge tone="muted">Finalizado</NightBadge>}
             {match.status === "cancelled" && <NightBadge tone="crimson">Cancelado</NightBadge>}
             {left === 1 && !cancelled && !started && <NightBadge tone="crimson">Última entrada</NightBadge>}
+            {me?.paid && me.status === "confirmed" && !cancelled && <NightBadge tone="brand">Inscrito</NightBadge>}
             {me?.status === "waitlist" && <NightBadge tone="pitch">Suplente</NightBadge>}
           </>
         )}

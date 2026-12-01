@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useLocation } from "wouter";
+import { AUTH_ROUTES } from "@/lib/routes";
 import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -7,7 +9,8 @@ import { stopImpersonation } from "@/lib/impersonation";
 
 // Aviso fijo arriba mientras el super admin ve la cuenta de otro usuario. Solo existe en el DOM al impersonar.
 export function ImpersonationBanner() {
-  const { data: user } = useQuery<{ name?: string; impersonating?: boolean; impersonationExpiresAt?: number }>({ queryKey: ["/api/user/current"] });
+  const [location] = useLocation();
+  const { data: user } = useQuery<{ name?: string; impersonating?: boolean; impersonationExpiresAt?: number }>({ queryKey: ["/api/user/current"], enabled: location !== AUTH_ROUTES.callback });
   const { toast } = useToast();
   const [leaving, setLeaving] = useState(false);
 

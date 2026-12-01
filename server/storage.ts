@@ -1,7 +1,7 @@
 import { hashPassword, isHashed } from "./password";
 import { users, systemIds, countries, bankAccounts, pushSubscriptions, nativePushTokens, contactFilterRules, type User, type SystemId, type Country, type BankAccount, type PushSubscription, type InsertUser, type InsertSystemId, type InsertCountry, type InsertBankAccount, type InsertPushSubscription, type NativePushToken, type InsertNativePushToken, activityLogs, type ActivityLog, type InsertActivityLog, type ContactFilterRule, type InsertContactFilterRule, errorLogs, type ErrorLog, type InsertErrorLog } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, sql, gt, type SQL } from "drizzle-orm";
+import { eq, and, or, desc, sql, gt, getTableColumns, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 
 export interface IStorage {
@@ -10,6 +10,9 @@ export interface IStorage {
   
   getUserByEmail(email: string): Promise<User | undefined>;
   getUserBySupabaseUid(uid: string): Promise<User | undefined>;
+  findSupabaseUser(uid: string, email?: string): Promise<User | undefined>;
+  createSupabaseUser(user: InsertUser): Promise<User | undefined>;
+  linkSupabaseUser(user: User, uid: string, avatar: string | null): Promise<User | undefined>;
   /** Guarda el hash del token de activacion de la cuenta (sustituye al anterior: un solo enlace vigente). */
   setActivationToken(userId: string, tokenHash: string, expires: Date): Promise<void>;
   /** Canjea un token vigente: fija la contrasena y lo borra en UN solo UPDATE (un token no se usa dos veces). */
@@ -310,6 +313,42 @@ export class DatabaseStorage implements IStorage {
   async getUserBySupabaseUid(uid: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.supabaseUid, uid));
     return user;
+  }
+
+  async findSupabaseUser(uid: string, email?: string): Promise<User | undefined> {
+    const byUid = eq(users.supabaseUid, uid);
+    const [user] = await db.select().from(users)
+      .where(email ? or(byUid, sql`LOWER(TRIM(${users.email})) = ${email}`) : byUid)
+      .orderBy(sql`${byUid} DESC NULLS LAST`)
+      .limit(1);
+    return user;
+  }
+
+  async linkSupabaseUser(user: User, uid: string, avatar: string | null): Promise<User | undefined> {
+    const [linked] = await db.update(users).set({
+      supabaseUid: uid,
+      avatar: avatar ? sql`COALESCE(NULLIF(${users.avatar}, ''), ${avatar})` : undefined,
+    }).where(and(eq(users.id, user.id), sql`${users.supabaseUid} IS NOT DISTINCT FROM ${user.supabaseUid}`)).returning();
+    return linked;
+  }
+
+  async createSupabaseUser(user: InsertUser): Promise<User | undefined> {
+    // Both rows are committed together. If another request won the email race,
+    // RETURNING is empty and the caller resolves the existing account.
+    const created = db.$with("created_user", getTableColumns(users)).as(
+      db.insert(users).values(user).onConflictDoNothing().returning().getSQL(),
+    );
+    const tracking = db.$with("created_tracking", {}).as(sql`
+      INSERT INTO ${systemIds} (entity_type, entity_id, system_code, display_name)
+      SELECT 'user', ${created.id}, 'USR-' || LPAD(next_code, GREATEST(4, LENGTH(next_code)), '0'), ${created.name}
+      FROM ${created}
+      CROSS JOIN (
+        SELECT (COALESCE(MAX(SUBSTRING(system_code FROM '[0-9]+$')::bigint), 0) + 1)::text AS next_code
+        FROM ${systemIds} WHERE entity_type = 'user'
+      ) AS codes
+    `);
+    const [row] = await db.with(created, tracking).select().from(created);
+    return row;
   }
 
   async setActivationToken(userId: string, tokenHash: string, expires: Date): Promise<void> {

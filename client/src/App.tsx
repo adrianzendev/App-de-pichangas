@@ -89,13 +89,14 @@ function ClarityGate() {
   const [location] = useLocation();
   const { data: currentUser, isLoading } = useQuery<UserWithType | null>({
     queryKey: ["/api/user/current"],
+    enabled: location !== AUTH_ROUTES.callback,
   });
   const email = currentUser?.email;
   const [consent, setConsentState] = useState(getConsent());
   useEffect(() => onConsentChange(setConsentState), []);
   useEffect(() => {
     // Clarity graba la sesion: solo con consentimiento.
-    if (!isLoading && consent === "granted") syncClarity(email, location);
+    if (location !== AUTH_ROUTES.callback && !isLoading && consent === "granted") syncClarity(email, location);
   }, [isLoading, email, location, consent]);
   return null;
 }
@@ -104,6 +105,7 @@ function PixelRouteTracker() {
   const [location] = useLocation();
   const { data: currentUser } = useQuery<UserWithType>({
     queryKey: ["/api/user/current"],
+    enabled: location !== AUTH_ROUTES.callback,
   });
   const isFirstRender = useRef(true);
   const userTypeRef = useRef(currentUser?.userType);
@@ -117,7 +119,8 @@ function PixelRouteTracker() {
       isFirstRender.current = false;
       return;
     }
-    if (userTypeRef.current && userTypeRef.current !== 'student') return;
+    // El equipo interno (admin/agent) no cuenta en las metricas de visitas.
+    if (userTypeRef.current === 'admin' || userTypeRef.current === 'agent') return;
     trackEvent('PageView');
   }, [location]);
 
@@ -144,16 +147,13 @@ function App() {
         buster: "v2",
         dehydrateOptions: {
           // Solo lo que el usuario necesita ver instantaneo entre sesiones
-          // (sesion, tareas, chat). Vistas de admin y demas queries
+          // (la sesion). Vistas de admin y demas queries
           // volatiles/pesadas quedan fuera del disco — se refetchean
           // normal, no aportan a "instant load" y agrandan cada write.
           shouldDehydrateQuery: (query) => {
             if (!defaultShouldDehydrateQuery(query)) return false;
             const key = query.queryKey[0];
-            return typeof key === 'string' && (
-              key === '/api/user/current' ||
-              key.startsWith('/api/chat/')
-            );
+            return key === '/api/user/current';
           },
         },
       }}

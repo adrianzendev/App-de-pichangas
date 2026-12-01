@@ -1,4 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
+import { isNativeApp } from "@/lib/auth-redirect";
 import { supabase } from "@/lib/supabase";
 
 export interface AuthUrlResult {
@@ -40,11 +41,10 @@ async function resolveAuth(url: URL, code: string | null): Promise<AuthUrlResult
   const error = url.searchParams.get("error") || hash.get("error");
   if (error) return { session: null, type, error, exchangeFailed: false };
 
-  let { data: { session } } = await supabase.auth.getSession();
-  if (!session && code) {
+  if (code && isNativeApp()) {
     const exchanged = await supabase.auth.exchangeCodeForSession(code);
-    if (exchanged.error) return { session: null, type, error: null, exchangeFailed: true };
-    session = exchanged.data.session;
+    return { session: exchanged.data.session, type, error: null, exchangeFailed: !!exchanged.error };
   }
-  return { session, type, error: null, exchangeFailed: false };
+  const { data: { session } } = await supabase.auth.getSession();
+  return { session, type, error: null, exchangeFailed: !!code && !session };
 }

@@ -29,7 +29,7 @@ function Header() {
   return (
     <header className="sticky top-0 z-sticky bg-brand">
       <div className={`${SHELL} flex h-16 items-center justify-between gap-4 md:h-20`}>
-        <Link href={ROUTES.root} aria-label="Pelota Amarilla, inicio"><img src={LANDING_IMAGES.logo} alt="Pelota Amarilla" width={480} height={202} className="h-10 w-auto" /></Link>
+        <Link href={ROUTES.root} aria-label="Pichanguito, inicio"><img src={LANDING_IMAGES.logo} alt="Pichanguito" width={480} height={154} className="h-10 w-auto" /></Link>
         <nav aria-label="Secciones" className="ml-auto hidden items-center gap-8 md:mr-4 md:flex">
           {LANDING_NAV.map((item) => (
             <a key={item.href} href={item.href} className={linkClass}>{item.label}</a>
@@ -208,7 +208,7 @@ function Footer() {
         <div className="grid gap-8 py-10 md:grid-cols-2 md:py-12">
           <div className="space-y-4">
             <Link href={ROUTES.root} aria-label="Pelota Amarilla, inicio" className="inline-flex rounded-md bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-              <img src={LANDING_IMAGES.logo} alt="" width={480} height={202} loading="lazy" className="h-12 w-auto" />
+              <img src={LANDING_IMAGES.logo} alt="" width={480} height={154} loading="lazy" className="h-12 w-auto" />
             </Link>
             <p className="max-w-xs text-label text-white/80">Encuentra pichangas en tu ciudad y reserva tu cupo.</p>
             {LANDING_SOCIAL.some((n) => n.url) && (

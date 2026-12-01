@@ -22,5 +22,10 @@ export const formatMinutes = (seconds: number) => `${String(Math.floor(seconds /
 /** "08:32" que se actualiza cada segundo. Cifras de ancho fijo para que el texto no baile. */
 export function HoldCountdown({ iso, className }: { iso: string; className?: string }) {
   const left = useSecondsLeft(iso);
-  return <span className={cn("tabular-nums", className)} role="timer" aria-label={`Quedan ${formatMinutes(left)} para pagar`}>{formatMinutes(left)}</span>;
+  return <CountdownTime seconds={left} className={className} />;
+}
+
+export function CountdownTime({ seconds, className }: { seconds: number; className?: string }) {
+  const time = formatMinutes(seconds);
+  return <span className={cn("tabular-nums", className)} role="timer" aria-label={`Quedan ${time} para pagar`}>{time}</span>;
 }

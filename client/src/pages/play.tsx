@@ -28,6 +28,7 @@ import { MQ } from "@/lib/breakpoints";
 import { logout } from "@/lib/logout";
 import { markMatchSeen } from "@/lib/seen-matches";
 import { backTarget, leaveWith, rememberListRoute } from "@/lib/nav-origin";
+import { rememberPostLogin } from "@/lib/post-login";
 import { cn } from "@/lib/utils";
 import { ADMIN_ROUTES, PLAY_PATTERNS, PLAY_RESERVED, PLAY_ROUTES, ROUTES, matchIdFromParam } from "@/lib/routes";
 import {
@@ -445,8 +446,11 @@ export default function PlayPage() {
 
   useEffect(() => {
     if (isLoading) return;
-    if (!user) setLocation(ROUTES.login, { replace: true });
-    else if (user.userType === "admin") setLocation(ADMIN_ROUTES.overview, { replace: true });
+    if (!user) {
+      // Recuerda a que partido iba (enlace compartido): tras iniciar sesion vuelve ahi, no al feed.
+      rememberPostLogin(location + window.location.search);
+      setLocation(ROUTES.login, { replace: true });
+    } else if (user.userType === "admin") setLocation(ADMIN_ROUTES.overview, { replace: true });
   }, [isLoading, user, setLocation]);
 
   // Mismo esqueleto que las pantallas de detalle: la sesion y el contenido cargan sin cambiar de aspecto (antes: spinner y luego esqueleto).
@@ -492,12 +496,14 @@ export default function PlayPage() {
   // Movil: el detalle es una pantalla aparte, sin barra inferior.
   if (matchId && !isDesktop) return <MatchPage matchId={matchId} userId={user.id} />;
 
-  if (location.startsWith(PLAY_ROUTES.mine)) {
+  // Seccion exacta (`/play/host` o `/play/host/...`), no por prefijo: un partido "hostal-…" no es la seccion host.
+  const inSection = (base: string) => location === base || location.startsWith(base + "/");
+  if (inSection(PLAY_ROUTES.mine)) {
     // "Mis entradas" es del jugador: un anfitrion va a su panel "Mis partidos".
     if (hostProfile?.isHost) return <Redirect to={PLAY_ROUTES.host} />;
     return <PlayerShell active="mine"><MineView /></PlayerShell>;
   }
-  if (location.startsWith(PLAY_ROUTES.chats)) {
+  if (inSection(PLAY_ROUTES.chats)) {
     return (
       // Movil con un chat abierto: sin cabecera ni barra inferior, el chat ocupa toda la pantalla.
       <PlayerShell active="chats" hideMobileBar={!isDesktop && !!chatParams?.id}>
@@ -505,13 +511,13 @@ export default function PlayPage() {
       </PlayerShell>
     );
   }
-  if (location.startsWith(PLAY_ROUTES.hostNew)) {
+  if (inSection(PLAY_ROUTES.hostNew)) {
     return <PlayerShell active="host"><HostMatchPage /></PlayerShell>;
   }
-  if (location.startsWith(PLAY_ROUTES.host)) {
+  if (inSection(PLAY_ROUTES.host)) {
     return <PlayerShell active="host"><HostView /></PlayerShell>;
   }
-  if (location.startsWith(PLAY_ROUTES.profile)) {
+  if (inSection(PLAY_ROUTES.profile)) {
     return <PlayerShell active="profile"><ProfileView user={user} /></PlayerShell>;
   }
   return <FeedScreen selectedId={matchId} userId={user.id} isDesktop={isDesktop} />;

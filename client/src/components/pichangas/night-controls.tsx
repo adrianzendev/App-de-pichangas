@@ -1,5 +1,6 @@
 import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { ArrowLeft, type LucideIcon } from "lucide-react";
+import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@/lib/utils";
 
 // Controles del tema "Pichanga Black" (jugador y host). Son la UNICA fuente de botones y campos de /play: las pantallas no
@@ -7,6 +8,23 @@ import { cn } from "@/lib/utils";
 
 /** Foco de botones, chips y enlaces: anillo con separacion (no se confunde con un fondo `bg-pitch`). Los campos usan FIELD_RING. */
 export const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch focus-visible:ring-offset-2 focus-visible:ring-offset-night";
+
+export function NightCompactOutlineButton({ asChild, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) {
+  const Component = asChild ? Slot : "button";
+
+  return (
+    <Component
+      type={asChild ? undefined : "button"}
+      className={cn(
+        "relative flex h-8 shrink-0 items-center gap-1 rounded-full border border-pitch bg-night-lowest px-4 text-label font-bold text-night-text transition-colors duration-fast before:absolute before:-inset-y-1 before:inset-x-0 hover:bg-night-high [&_svg]:size-icon-sm",
+        RING,
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 /** Foco de campos: anillo pegado al borde. */
 const FIELD_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch";
 /** Estado de error de un campo (por `invalid` o `aria-invalid`): borde y halo en el rojo del tema. */
@@ -212,9 +230,11 @@ export function NightNavButton({ variant, active, icon: Icon, label, children, c
         "flex h-12 items-center gap-3 rounded-full px-3 text-nav font-medium text-night-text transition-colors duration-fast hover:bg-night-low",
         RING,
         variant === "side" ? "whitespace-nowrap" : "w-full text-left",
-        active && "bg-night-high font-bold",
+        // Como X/Twitter: el activo solo va en negrita (sin pastilla); el fondo gris queda para el hover.
+        active && "font-bold",
       );
-  const icon = Icon && <Icon className="size-icon-nav" aria-hidden />;
+  // Menu lateral: el icono activo lleva trazo grueso, igual que el texto en negrita.
+  const icon = Icon && <Icon className="size-icon-nav" strokeWidth={active && !bottom ? 2.75 : undefined} aria-hidden />;
   return (
     <button type="button" aria-current={active ? "page" : undefined} className={cn(base, className)} {...props}>
       {/* Barra inferior: la pestana activa lleva una pastilla detras del icono; el color solo no basta para distinguirla. */}

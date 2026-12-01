@@ -8,6 +8,7 @@ import { markRecovery } from "@/lib/recovery-flag";
 import { initDeepLinks } from "@/lib/deep-links";
 import { initNativePush } from "@/lib/push-native";
 import { isNativeApp } from "@/lib/auth-redirect";
+import { AUTH_ROUTES } from "@/lib/routes";
 import { navigate } from "wouter/use-browser-location";
 
 // Si Supabase no acepta el redirect_to del correo (URL fuera de la lista permitida), cae en el Site URL
@@ -25,7 +26,7 @@ supabase.auth.onAuthStateChange((event) => {
     return;
   }
   // TOKEN_REFRESHED / INITIAL_SESSION: nada pesado (el WebSocket pide token nuevo al reconectar).
-  if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+  if ((event === "SIGNED_IN" && location.pathname !== AUTH_ROUTES.callback) || event === "SIGNED_OUT" || event === "USER_UPDATED") {
     void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
   }
   if (event === "SIGNED_OUT") {

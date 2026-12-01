@@ -1,5 +1,7 @@
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
+const pendingCurrentUser = new Map<string, Promise<Response>>();
+
 /** Token de acceso actual de Supabase (se renueva solo si esta por vencer); null si no hay sesion o Supabase no esta configurado. */
 export async function getAccessToken(): Promise<string | null> {
   if (!supabaseConfigured) return null;
@@ -19,5 +21,14 @@ export async function authFetch(input: RequestInfo | URL, init: RequestInit = {}
   const token = await getAccessToken();
   const headers = new Headers(init.headers);
   if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
-  return fetch(input, { credentials: "include", ...init, headers });
+  const request = () => fetch(input, { credentials: "include", ...init, headers });
+  if (input !== "/api/user/current" || !token || Object.keys(init).length !== 0) return request();
+
+  // Cada consumidor necesita su propio cuerpo de respuesta.
+  let pending = pendingCurrentUser.get(token);
+  if (!pending) {
+    pending = request().finally(() => pendingCurrentUser.delete(token));
+    pendingCurrentUser.set(token, pending);
+  }
+  return (await pending).clone();
 }

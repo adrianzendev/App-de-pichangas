@@ -2,9 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { Check, Clock, Copy, Info, Smartphone, Ticket, User, Wallet, X } from "lucide-react";
 import { AttachField } from "@/components/ui/attach-field";
-import { formatMinutes } from "@/components/pichangas/hold-countdown";
 import { NightChip, NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
-import { NightIconButton, NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
+import { NightCompactOutlineButton, NightIconButton, NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
 import { DetailSkeleton, LoadError, NightSkeleton, ScreenState } from "@/components/pichangas/night-states";
 import { SectionCard } from "@/components/pichangas/detail-cards";
 import { InfoRow } from "@/components/pichangas/match-info";
@@ -148,7 +147,6 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const seats = extraPending > 0 ? extraPending : owned;
   const price = Number(match.pricePerPlayer) * seats;
   const total = price;
-  const lock = formatMinutes(lockLeft);
 
   const pickFile = (f: File | undefined) => {
     if (!f) return;
@@ -169,7 +167,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     });
   };
 
-  const timer = <PaymentTimer time={lock} />;
+  const timer = <PaymentTimer seconds={lockLeft} />;
   const rejected = mine?.receiptStatus === "rejected" && (
     <p role="alert" className="rounded-lg bg-error-bg p-3 text-label font-bold text-error-strong">Tu comprobante fue rechazado. Envía otro antes de que termine el tiempo.</p>
   );
@@ -196,7 +194,12 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
                 <InfoRow
                   icon={Smartphone}
                   title={account.bankName}
-                  action={<PitchButton variant="secondary" className="h-10" onClick={copyNumber}><Copy className="size-icon-md" aria-hidden />Copiar número</PitchButton>}
+                  action={(
+                    <NightCompactOutlineButton onClick={copyNumber}>
+                      <Copy aria-hidden />
+                      Copiar número
+                    </NightCompactOutlineButton>
+                  )}
                 >
                   <span data-testid="pay-account-number">{account.accountNumber}</span>
                 </InfoRow>

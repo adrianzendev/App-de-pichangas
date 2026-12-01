@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarPlus, ChevronDown, LogOut, MessageSquare, Search, Ticket, User, type LucideIcon } from "lucide-react";
+import { CalendarPlus, ChevronDown, LogOut, MessageCircle, Search, Ticket, User, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { logout } from "@/lib/logout";
@@ -58,7 +58,7 @@ export const HOST_NAV: ShellItem = { id: "host", label: "Mis partidos", icon: Ca
 export const PLAYER_NAV: ShellItem[] = [
   { id: "feed", label: "Explorar", icon: Search, path: PLAY_ROUTES.feed },
   { id: "mine", label: "Mis entradas", icon: Ticket, path: PLAY_ROUTES.mine },
-  { id: "chats", label: "Chats", icon: MessageSquare, path: PLAY_ROUTES.chats },
+  { id: "chats", label: "Chats", icon: MessageCircle, path: PLAY_ROUTES.chats },
 ];
 
 /** Menu del anfitrion: sus partidos, explorar y chats. "Mis entradas" es del jugador (un anfitrion no compra entradas de sus propios partidos). */

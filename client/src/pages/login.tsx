@@ -16,6 +16,8 @@ import { PitchButton } from '@/components/pichangas/night-ui';
 import { ADMIN_ROUTES, PLAY_ROUTES } from "@/lib/routes";
 import { supabase } from '@/lib/supabase';
 import { authFetch } from '@/lib/auth-fetch';
+import { consumePostLogin } from '@/lib/post-login';
+import { useRedirectIfLoggedIn } from '@/hooks/use-redirect-if-logged-in';
 
 function authErrorMessage(err: { code?: string; message?: string; status?: number }): string {
   const msg = (err.message || '').toLowerCase();
@@ -41,6 +43,7 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const [, setLocation] = useLocation();
+  useRedirectIfLoggedIn();
   const [error, setError] = useState('');
 
   interface User {
@@ -84,10 +87,10 @@ export default function LoginPage() {
       // read as a real logout and bounce straight back to /login.
       queryClient.clear();
       queryClient.setQueryData(["/api/user/current"], user);
-      if (user?.userType === 'admin' || user?.userType === 'agent') {
+      if (user?.userType === 'admin') {
         setLocation(ADMIN_ROUTES.overview);
       } else {
-        setLocation(PLAY_ROUTES.feed);
+        setLocation(consumePostLogin());
       }
     },
     onError: (error: Error) => {
@@ -116,7 +119,7 @@ export default function LoginPage() {
       const data = await response.json();
       queryClient.clear();
       queryClient.setQueryData(["/api/user/current"], data.user);
-      setLocation(PLAY_ROUTES.feed);
+      setLocation(consumePostLogin());
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Error de autenticación');
     }
@@ -141,7 +144,6 @@ export default function LoginPage() {
   const { register, formState: { errors } } = form;
   const field = "h-12 w-full rounded-sm bg-night-lowest px-4 text-base text-night-text placeholder:text-night-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-crimson";
   const label = "text-caption font-bold uppercase text-night-muted";
-  const quick = "h-10 truncate rounded-control bg-night-high px-3 text-caption font-bold text-night-text transition-colors duration-fast hover:bg-night-highest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch disabled:opacity-50";
 
   return (
     <AuthShell night>
@@ -211,9 +213,9 @@ export default function LoginPage() {
               <p className="mb-2 text-caption font-bold uppercase text-night-muted">{g.title}</p>
               <div className="grid grid-cols-2 gap-2">
                 {g.users.map((u) => (
-                  <button key={u.id} type="button" className={quick} disabled={loginMutation.isPending} title={u.email} onClick={() => handleTestLogin(u.email)} data-testid={`quick-login-${u.id}`}>
-                    {u.name || u.email.split('@')[0]}
-                  </button>
+                  <PitchButton key={u.id} variant="secondary" className="truncate px-3" disabled={loginMutation.isPending} title={u.email} onClick={() => handleTestLogin(u.email)} data-testid={`quick-login-${u.id}`}>
+                    <span className="truncate">{u.name || u.email.split('@')[0]}</span>
+                  </PitchButton>
                 ))}
               </div>
             </div>
