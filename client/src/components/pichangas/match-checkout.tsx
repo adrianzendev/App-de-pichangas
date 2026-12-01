@@ -92,7 +92,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  const page = (node: ReactNode) => <div className="px-page-h py-4 lg:px-0">{node}</div>;
+  const page = (node: ReactNode) => <div className="flex min-h-empty-center flex-col justify-center px-page-h py-4 lg:px-0">{node}</div>;
   if (isLoading) return page(<DetailSkeleton />);
   if (isError || !match) return page(<LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} />);
 
