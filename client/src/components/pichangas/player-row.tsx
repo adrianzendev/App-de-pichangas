@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { GoalkeeperIcon } from "@/components/pichangas/goalkeeper-icon";
 import { AvatarBadge } from "@/components/pichangas/host-avatar";
 import { motion, useReducedMotion } from "framer-motion";
@@ -77,6 +78,8 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
           {action}
         </motion.span>
       )}
+      {/* Cupo marcado: el check lo indica (sin cambiar fondo ni borde de la fila). */}
+      {selected && <Check className="size-icon-md shrink-0 text-night-text" aria-hidden />}
     </>
   );
   const rowClass = "flex h-12 w-full items-center gap-3 px-2";

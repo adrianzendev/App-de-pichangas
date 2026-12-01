@@ -112,7 +112,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   // Compra adicional (como el cine): quien ya pago puede comprar mas entradas; los extra pendientes tienen su propio plazo y pago.
   const pending = me?.paid ? (me.pendingSeats ?? 0) : 0;
   const extraMax = me?.paid && me.status === "confirmed" && !isOrganizer && !cancelled && !started ? Math.max(0, Math.min(left, 6 - (1 + me.guests))) : 0;
-  const canPick = !cancelled && !started && !isOrganizer && maxPicks > 0 && (!me || (me.status === "confirmed" && !me.paid));
+  const canPick = !cancelled && !started && !isOrganizer && maxPicks > 0 && (!me || (me.status === "confirmed" && !me.paid && me.receiptStatus !== "pending"));
   // Ya pagado: las entradas extra que muestra el selector se ven marcadas en la plantilla (mismo numero en los dos lados).
   const extraPicks = extraMax > 0 && pending === 0 ? Array.from({ length: Math.min(extraCount, extraMax) }, (_, i) => i) : [];
   const seatsPickable = canPick || (me?.paid === true && me.status === "confirmed" && extraMax > 0 && pending === 0);
