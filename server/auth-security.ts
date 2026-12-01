@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { hashPassword } from "./password";
+import { getAuthUser } from "./auth-user";
 
 // Piezas de seguridad de la autenticacion: contrasenas debiles, mensaje unico de login, tokens de activacion y limitacion
 // de intentos. Las usan server/routes.ts (login, registro, activacion, cambio de contrasena) y tests/auth-security.test.ts.
@@ -62,4 +63,4 @@ export const registerLimiter = rateLimit({ ...common, windowMs: ONE_HOUR, limit:
 export const requestActivationAccountLimiter = rateLimit({ ...common, windowMs: ONE_HOUR, limit: 5, keyGenerator: (req) => `${req.ip}|${emailOf(req)}` });
 export const requestActivationIpLimiter = rateLimit({ ...common, windowMs: ONE_HOUR, limit: 20 });
 export const activateLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MIN, limit: 10 });
-export const changePasswordLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MIN, limit: 10, keyGenerator: (req) => (req as any).session?.user?.id ?? req.ip ?? "anon" });
+export const changePasswordLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MIN, limit: 10, keyGenerator: (req) => getAuthUser(req)?.id ?? req.ip ?? "anon" });

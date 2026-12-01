@@ -11,6 +11,7 @@ import { ObjectStorageService } from "./object_storage";
 import { venueDistrictCodes } from "@shared/peru-geo";
 import { IS_VERCEL, RUN_MIGRATIONS } from "./runtime";
 import { storage } from "./storage";
+import { getAuthUser } from "./auth-user";
 import { compileFilterRule, maskContact, scanContact, type FilterRule } from "@shared/contact-filter";
 import {
   venues, matches, matchPlayers, matchMessages, openMessages, users, playerProfiles, bankAccounts,
@@ -20,7 +21,7 @@ import {
 } from "@shared/schema";
 
 function currentUserId(req: Request): string | null {
-  return (req as any).session?.user?.id ?? null;
+  return getAuthUser(req)?.id ?? null;
 }
 
 function requireUser(req: Request, res: Response): string | null {

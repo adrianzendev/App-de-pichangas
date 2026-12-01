@@ -2,6 +2,7 @@ import { WebSocketServer, WebSocket, type RawData } from 'ws';
 import { ServerResponse, type IncomingMessage, type Server } from 'http';
 import type { Duplex } from 'stream';
 import type { RequestHandler } from 'express';
+import { authUserFromToken } from './auth-user';
 
 // SISTEMA DE PRESENCIA REFORMATEADO COMPLETAMENTE
 // Diseño simple: Un usuario = Un estado (online/offline)
@@ -21,7 +22,27 @@ class PresenceManager {
   // Resuelve el userId desde la cookie de sesion HTTP corriendo el MISMO
   // middleware de express-session (mismo secret/store que las rutas). El
   // userId nunca viene del cliente.
-  private authenticateUpgrade(req: IncomingMessage, sessionMiddleware: RequestHandler): Promise<string | null> {
+  private tokenFromUpgrade(req: IncomingMessage): string | null {
+    const fromQuery = new URL(req.url || '', 'http://localhost').searchParams.get('token');
+    if (fromQuery) return fromQuery;
+    const header = req.headers['sec-websocket-protocol'];
+    const protocols = (Array.isArray(header) ? header.join(',') : header ?? '').split(',').map((p) => p.trim());
+    const i = protocols.findIndex((p) => p.toLowerCase() === 'bearer');
+    return i >= 0 && protocols[i + 1] ? protocols[i + 1] : null;
+  }
+
+  // Primero token de Supabase (query `?token=` o subprotocolo `bearer, <jwt>`). Token invalido = rechazo, sin caer a la cookie.
+  private async authenticateUpgrade(req: IncomingMessage, sessionMiddleware: RequestHandler): Promise<string | null> {
+    const token = this.tokenFromUpgrade(req);
+    if (token) {
+      try {
+        return (await authUserFromToken(token))?.id ?? null;
+      } catch (err) {
+        console.error('[PRESENCE] Token lookup failed on upgrade:', err);
+        return null;
+      }
+    }
+    // TRANSICION: se borra con la sesion
     return new Promise((resolve) => {
       sessionMiddleware(req as any, new ServerResponse(req) as any, (err?: unknown) => {
         if (err) {
@@ -48,7 +69,11 @@ class PresenceManager {
     // WebSocket que no fuera /ws, incluido `ws://localhost:5000/?token=...`
     // de Vite. Con noServer, ws no toca el evento; nosotros lo filtramos
     // por path a mano y solo llamamos handleUpgrade para /ws.
-    this.wss = new WebSocketServer({ noServer: true });
+    // Si el cliente manda `bearer, <jwt>` en Sec-WebSocket-Protocol, se elige "bearer" (nunca se devuelve el jwt).
+    this.wss = new WebSocketServer({
+      noServer: true,
+      handleProtocols: (protocols) => (protocols.has('bearer') ? 'bearer' : false),
+    });
     httpServer.on('upgrade', async (req, socket, head) => {
       const { pathname } = new URL(req.url || '', 'http://localhost');
       if (pathname !== '/ws') return;

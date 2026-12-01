@@ -24,6 +24,7 @@ import { registerAdminPichangas } from "./admin-pichangas";
 import { registerPichangaRules } from "./pichanga-rules";
 import { adminOnlyWrites } from "./auth-guards";
 import { IMPERSONATION_MAX_MS } from "./superadmin-rules";
+import { getAuthUser, accountBlockedMessage } from "./auth-user";
 
 const objectStorageService = new ObjectStorageService();
 
@@ -109,22 +110,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Agent: sin permisos delegados en el panel de pichangas.
   // Others: 403.
   app.use('/api/admin', async (req: any, res: any, next: any) => {
-    const user = (req as any).session?.user;
+    const user = getAuthUser(req);
     if (!user) return res.status(401).json({ message: "Authentication required" });
     if (user.userType === 'admin') return next(); // full access
     if (user.userType === 'agent') return res.status(403).json({ message: "No tienes permiso para esta acción" });
     return res.status(403).json({ message: "Acceso restringido al administrador" });
   });
-
-  // Cuentas pausadas (inactivas) o suspendidas no pueden iniciar sesion ni seguir con sesion abierta.
-  // El admin principal nunca se bloquea, para no quedar fuera del panel.
-  const accountBlockedMessage = (u: any): string | null => {
-    if (!u || u.email === MAIN_ADMIN_EMAIL) return null;
-    if (u.status === 'paused') return "Tu cuenta está inactiva. Contacta a soporte para reactivarla.";
-    if (u.status === 'suspended') return "Tu cuenta está suspendida. Contacta a soporte.";
-    if (u.status === 'deleted') return "Esta cuenta fue eliminada.";
-    return null;
-  };
 
   // Ninguna respuesta de /api lleva el campo `password`: muchas rutas devuelven `{ ...user }` o usuarios
   // anidados (tutors, tasks), asi que se filtra en un solo punto en vez de ruta por ruta.
@@ -148,7 +139,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const lastSeenWrittenAt = new Map<string, number>();
   const LAST_SEEN_THROTTLE_MS = 30 * 1000;
   app.use(async (req, res, next) => {
-    const user = req.session.user;
+    const user = getAuthUser(req);
     // Impersonando: ni last_seen ni 'visit' del usuario real (los pondria como activo sin estarlo).
     if (user && !req.session.impersonatorId && req.path.startsWith('/api/')) {
       try {
@@ -643,7 +634,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/user/current", async (req, res) => {
     try {
       // Use session for authentication
-      const sessionUser = req.session.user;
+      const sessionUser = getAuthUser(req);
       if (sessionUser) {
         // Always fetch fresh data from database to get latest avatar
         const freshUser = await storage.getUser(sessionUser.id);
@@ -675,7 +666,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           // la copia leida al entrar desharia ese cambio. Se relee la sesion y, si ya es de otro usuario, no se escribe:
           // con el 409 el cliente reintenta y obtiene la identidad correcta.
           const sameUser = await new Promise<boolean>((resolve) => {
-            req.session.reload((err) => resolve(!err && req.session.user?.id === sessionUser.id));
+            req.session.reload((err) => resolve(!err && (getAuthUser(req)?.id === sessionUser.id)));
           });
           if (!sameUser) return res.status(409).json({ message: "La sesión cambió" });
 
@@ -703,7 +694,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Logout endpoint
   app.post("/api/auth/logout", async (req, res) => {
     // Impersonando: cerrar sesion no debe tocar last_seen, presencia ni push del usuario impersonado.
-    const userId = req.session.impersonatorId ? undefined : req.session.user?.id;
+    const userId = req.session.impersonatorId ? undefined : getAuthUser(req)?.id;
 
     // Update last_seen to current time when logging out. Sin await: son escrituras a la base (~150 ms cada una)
     // y el usuario no debe esperarlas para salir; se registran los fallos igual.
@@ -752,7 +743,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/admin/users/:userId/password", async (req, res) => {
     try {
       // Verify admin is logged in
-      const currentUser = req.session.user;
+      const currentUser = getAuthUser(req);
       if (!currentUser || currentUser.email !== MAIN_ADMIN_EMAIL) {
         return res.status(403).json({ message: "Solo el admin puede cambiar contraseñas" });
       }
@@ -787,7 +778,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/admin/contact-filter-rules", async (req, res) => {
     try {
-      const user = req.session.user;
+      const user = getAuthUser(req);
       if (!user || user.email !== MAIN_ADMIN_EMAIL) {
         return res.status(403).json({ message: "Acceso denegado" });
       }
@@ -801,7 +792,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/admin/contact-filter-rules", async (req, res) => {
     try {
-      const user = req.session.user;
+      const user = getAuthUser(req);
       if (!user || user.email !== MAIN_ADMIN_EMAIL) {
         return res.status(403).json({ message: "Acceso denegado" });
       }
@@ -825,7 +816,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete("/api/admin/contact-filter-rules/:id", async (req, res) => {
     try {
-      const user = req.session.user;
+      const user = getAuthUser(req);
       if (!user || user.email !== MAIN_ADMIN_EMAIL) {
         return res.status(403).json({ message: "Acceso denegado" });
       }
@@ -972,7 +963,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get all users (for admin and login quick access)
   app.get("/api/users", async (req, res) => {
     try {
-      const caller = req.session.user;
+      const caller = getAuthUser(req);
       const isDev = process.env.NODE_ENV === 'development';
       if (!isDev && (!caller || caller.userType !== 'admin')) {
         return res.status(403).json({ message: "Acceso restringido al administrador" });
@@ -1004,7 +995,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.put("/api/user/current", async (req, res) => {
     try {
-      if (!req.session.user) {
+      if (!getAuthUser(req)) {
         return res.status(401).json({ message: "Authentication required" });
       }
 
@@ -1031,7 +1022,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "El nombre no puede estar vacio" });
       }
 
-      const user = await storage.updateUser(req.session.user.id, updates);
+      const user = await storage.updateUser(getAuthUser(req)!.id, updates);
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
@@ -1045,7 +1036,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Upload profile photo - Uses Object Storage for persistence
   app.post("/api/user/upload-photo", upload.single('profilePhoto'), async (req, res) => {
     try {
-      const currentUser = req.session.user;
+      const currentUser = getAuthUser(req);
       console.log(`[PHOTO_UPLOAD] 📷 Request received for user: ${currentUser?.id || 'NO_USER'}`);
       
       if (!currentUser) {
@@ -1111,7 +1102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Delete profile photo
   app.delete("/api/user/delete-photo", async (req, res) => {
     try {
-      const currentUser = req.session.user;
+      const currentUser = getAuthUser(req);
       
       console.log("[PHOTO_DELETE] Request received");
       console.log("[PHOTO_DELETE] Current user:", currentUser?.id, currentUser?.name);
@@ -1149,7 +1140,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Change password (demo mode - password is fixed at "123456")
   app.post("/api/user/change-password", changePasswordLimiter, async (req, res) => {
     try {
-      const sessionUser = req.session.user;
+      const sessionUser = getAuthUser(req);
       if (!sessionUser) {
         return res.status(401).json({ message: "Debes iniciar sesión" });
       }
@@ -1188,7 +1179,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Cambiar el correo (identidad de la cuenta): exige la contrasena actual y un correo libre. Solo cuentas con contrasena local.
   app.post("/api/user/change-email", changePasswordLimiter, async (req, res) => {
     try {
-      const sessionUser = req.session.user;
+      const sessionUser = getAuthUser(req);
       if (!sessionUser) return res.status(401).json({ message: "Debes iniciar sesión" });
 
       const { newEmail, currentPassword } = req.body ?? {};
@@ -1242,7 +1233,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
-      req.session.user = { ...req.session.user!, email } as any;
+      if (req.session.user) req.session.user = { ...req.session.user, email } as any;
       logActivity(user.id, "email_change", "Cambio de correo", req);
       res.json({ email });
     } catch (error) {
@@ -1291,7 +1282,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Subscribe to push notifications - uses session for security
   app.post("/api/push/subscribe", async (req, res) => {
     try {
-      const user = req.session.user;
+      const user = getAuthUser(req);
       if (!user) {
         return res.status(401).json({ message: "Authentication required" });
       }
@@ -1326,7 +1317,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Unsubscribe from push notifications - uses session for security
   app.post("/api/push/unsubscribe", async (req, res) => {
     try {
-      const user = req.session.user;
+      const user = getAuthUser(req);
       if (!user) {
         return res.status(401).json({ message: "Authentication required" });
       }
@@ -1353,7 +1344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Eliminar la propia cuenta (Apple 5.1.1(v) / Google Play). Anonimiza al usuario y cierra la sesion; ver storage.anonymizeUser.
   app.delete("/api/user/account", async (req, res) => {
     try {
-      const sessionUser = req.session.user;
+      const sessionUser = getAuthUser(req);
       if (!sessionUser) return res.status(401).json({ message: "Authentication required" });
       if (sessionUser.email === MAIN_ADMIN_EMAIL || ['admin', 'agent'].includes(sessionUser.userType)) {
         return res.status(403).json({ message: "Las cuentas de administración no se pueden eliminar desde la app." });
@@ -1388,7 +1379,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Registrar el token de push nativo (FCM/APNs) del dispositivo. El usuario sale de la sesion, nunca del cuerpo.
   app.post("/api/push/native-token", async (req, res) => {
     try {
-      const user = req.session.user;
+      const user = getAuthUser(req);
       if (!user) {
         return res.status(401).json({ message: "Authentication required" });
       }
@@ -1407,7 +1398,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Quitar el token nativo (desactivar avisos o cerrar sesion). Solo borra tokens del usuario autenticado.
   app.delete("/api/push/native-token", async (req, res) => {
     try {
-      const user = req.session.user;
+      const user = getAuthUser(req);
       const parsed = deleteNativeTokenSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ message: "Missing token" });
@@ -1427,7 +1418,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Test push notification (admin only)
   app.post("/api/push/test", async (req, res) => {
     try {
-      const user = req.session.user;
+      const user = getAuthUser(req);
       if (!user || user.email !== MAIN_ADMIN_EMAIL) {
         return res.status(403).json({ message: "Admin access required" });
       }

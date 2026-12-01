@@ -9,6 +9,7 @@ import { CachedPgStore } from "./session-store";
 import { errorCapture, errorHandler, installProcessErrorLogging } from "./middleware/error-logger";
 import { logSideEffectsStatus } from "./side-effects";
 import { IS_VERCEL } from "./runtime";
+import { attachAuthUser } from "./auth-user";
 
 // Extend session data type
 declare module 'express-session' {
@@ -93,6 +94,8 @@ const sessionMiddleware = session({
   name: 'pelotaamarilla.session' // Custom session name
 });
 app.use(sessionMiddleware);
+// Usuario por token de Supabase (Authorization: Bearer). Convive con la sesion antigua hasta el paso 6 de la migracion.
+app.use(attachAuthUser);
 
 // SameSite=None exige Secure: sobre HTTP plano (build local) el navegador descarta la cookie.
 // Con trust proxy, req.secure refleja el HTTPS real; solo ahi se deja 'none'.

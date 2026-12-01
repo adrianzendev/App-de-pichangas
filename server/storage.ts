@@ -9,6 +9,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserBySupabaseUid(uid: string): Promise<User | undefined>;
   /** Guarda el hash del token de activacion de la cuenta (sustituye al anterior: un solo enlace vigente). */
   setActivationToken(userId: string, tokenHash: string, expires: Date): Promise<void>;
   /** Canjea un token vigente: fija la contrasena y lo borra en UN solo UPDATE (un token no se usa dos veces). */
@@ -303,6 +304,11 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(sql`LOWER(TRIM(${users.email})) = LOWER(TRIM(${email}))`);
+    return user;
+  }
+
+  async getUserBySupabaseUid(uid: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.supabaseUid, uid));
     return user;
   }
 

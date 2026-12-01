@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { NextFunction, Request, Response } from "express";
 import type { ErrorLogLevel } from "@shared/schema";
 import { storage } from "../storage";
+import { getAuthUser } from "../auth-user";
 import { redact, routeOf } from "./redact";
 
 export { redact, routeOf };
@@ -73,7 +74,7 @@ export async function logError(input: ErrorLogInput): Promise<void> {
       stack,
       route,
       method,
-      userId: input.userId ?? (input.req as any)?.session?.user?.id ?? null,
+      userId: input.userId ?? (input.req ? getAuthUser(input.req)?.id : undefined) ?? null,
       status: "pending",
     });
   } catch (loggingError) {

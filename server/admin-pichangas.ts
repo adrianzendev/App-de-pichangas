@@ -12,6 +12,7 @@ import multer from "multer";
 import sharp from "sharp";
 import { ObjectStorageService } from "./object_storage";
 import { requireAdminUser } from "./auth-guards";
+import { getAuthUser } from "./auth-user";
 
 // Portadas de partido: se reciben en memoria (max 8 MB), se recortan a 16:9 y se guardan en el almacenamiento de objetos
 // cuando esta configurado (R2/GCS, produccion); sin el (desarrollo local) se escriben en uploads/pichangas/.
@@ -123,7 +124,7 @@ export function registerAdminPichangas(app: Express) {
   // Sube UNA portada y devuelve su URL; el formulario la agrega a la lista de portadas del partido.
   app.post("/api/admin/pichangas/matches/cover", async (req, res) => {
     // Admin o host: quien puede crear partidos puede subir sus portadas.
-    const sessionUser = (req as any).session?.user;
+    const sessionUser = getAuthUser(req);
     if (!sessionUser) return res.status(401).json({ message: "Inicia sesión para continuar" });
     if (sessionUser.userType !== "admin") {
       const [profile] = await db.select({ isHost: playerProfiles.isHost }).from(playerProfiles).where(eq(playerProfiles.userId, sessionUser.id));
@@ -325,7 +326,7 @@ export function registerAdminPichangas(app: Express) {
         ...parsed.data,
         description: parsed.data.description ?? null,
         pricePerPlayer: String(parsed.data.pricePerPlayer),
-        organizerId: (req as any).session.user.id,
+        organizerId: getAuthUser(req)!.id,
       }).returning();
       res.status(201).json(created);
     } catch (error) {
@@ -412,7 +413,7 @@ export function registerAdminPichangas(app: Express) {
     const parsed = insertVenueSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
     try {
-      const [created] = await db.insert(venues).values({ ...parsed.data, isActive: true, createdBy: (req as any).session.user.id }).returning();
+      const [created] = await db.insert(venues).values({ ...parsed.data, isActive: true, createdBy: getAuthUser(req)!.id }).returning();
       res.status(201).json(created);
     } catch (error) {
       console.error("[POST /api/admin/pichangas/venues] error:", error);
@@ -595,7 +596,7 @@ export function registerAdminPichangas(app: Express) {
   // Elimina la cuenta con sus inscripciones y partidos organizados (cascada). Si tiene datos de otras secciones de la app, la BD lo impide.
   app.delete("/api/admin/pichangas/players/:id", async (req, res) => {
     if (!requireAdminUser(req, res)) return;
-    if (req.params.id === (req as any).session.user.id) return res.status(400).json({ message: "No puedes eliminar tu propia cuenta" });
+    if (req.params.id === getAuthUser(req)!.id) return res.status(400).json({ message: "No puedes eliminar tu propia cuenta" });
     try {
       const [target] = await db.select({ email: users.email }).from(users).where(eq(users.id, req.params.id));
       if (!target) return res.status(404).json({ message: "Jugador no encontrado" });
