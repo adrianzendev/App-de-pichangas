@@ -117,6 +117,8 @@ export interface MatchPlayer {
   receiptStatus?: "pending" | "rejected" | null;
   /** Compra adicional: entradas extra (incluidos en `guests`) que aun no se pagan. */
   pendingSeats?: number;
+  /** Entradas que cubre el comprobante enviado (null = todas las de la reserva). */
+  receiptSeats?: number | null;
   /** Posicion de juego del perfil ("portero" = guardameta: lleva el icono de guantes). */
   position?: string | null;
 }

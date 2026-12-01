@@ -525,7 +525,7 @@ export function registerPichangas(app: Express) {
       if (!row) return res.status(404).json({ message: "Partido no encontrado" });
 
       const players = await db
-        .select({ userId: matchPlayers.userId, name: users.name, avatar: users.avatar, status: matchPlayers.status, paid: matchPlayers.paid, guests: matchPlayers.guests, guestNames: matchPlayers.guestNames, joinedAt: matchPlayers.joinedAt, confirmedAt: matchPlayers.confirmedAt, receiptStatus: matchPlayers.receiptStatus, pendingSeats: matchPlayers.pendingSeats, position: sql<string | null>`(select ph.position from player_profiles ph where ph.user_id = ${matchPlayers.userId})` })
+        .select({ userId: matchPlayers.userId, name: users.name, avatar: users.avatar, status: matchPlayers.status, paid: matchPlayers.paid, receiptSeats: matchPlayers.receiptSeats, guests: matchPlayers.guests, guestNames: matchPlayers.guestNames, joinedAt: matchPlayers.joinedAt, confirmedAt: matchPlayers.confirmedAt, receiptStatus: matchPlayers.receiptStatus, pendingSeats: matchPlayers.pendingSeats, position: sql<string | null>`(select ph.position from player_profiles ph where ph.user_id = ${matchPlayers.userId})` })
         .from(matchPlayers)
         .innerJoin(users, eq(matchPlayers.userId, users.id))
         .where(eq(matchPlayers.matchId, row.match.id))
@@ -685,6 +685,10 @@ export function registerPichangas(app: Express) {
           }
           // Reserva sin pagar: se puede cambiar la cantidad de cupos mientras dura (el plazo no se renueva).
           if (!paidNow && !existing.paid && existing.status === "confirmed" && guests !== existing.guests) {
+            // Con un comprobante en revision se pueden SUMAR entradas, pero no bajar de las que ya cubre ese comprobante.
+            if (existing.receiptStatus === "pending" && 1 + guests < (existing.receiptSeats ?? 1 + existing.guests)) {
+              return { error: 409 as const, message: "No puedes quitar entradas que ya enviaste a revisión" };
+            }
             const [{ taken }] = await tx
               .select({ taken: sql<number>`coalesce(sum(1 + ${matchPlayers.guests}), 0)::int` })
               .from(matchPlayers)
@@ -770,7 +774,7 @@ export function registerPichangas(app: Express) {
         if (!req.file) return res.status(400).json({ message: "Adjunta la captura de tu pago (JPG, PNG o WebP)" });
         if (await isSuspended(userId)) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
         await releaseExpiredHolds();
-        const [row] = await db.select({ id: matchPlayers.id, status: matchPlayers.status, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
+        const [row] = await db.select({ id: matchPlayers.id, status: matchPlayers.status, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats, guests: matchPlayers.guests }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
         if (!row) return res.status(409).json({ message: "Tu reserva venció. Vuelve al partido e inténtalo de nuevo." });
         if (row.paid && (row.pendingSeats ?? 0) === 0) return res.status(409).json({ message: "Tu pago ya está confirmado" });
         if (row.status !== "confirmed") return res.status(409).json({ message: "Pagas cuando te toque una entrada" });
@@ -787,7 +791,9 @@ export function registerPichangas(app: Express) {
           fs.writeFileSync(path.join(dir, name), buffer);
           url = `/uploads/receipts/${name}`;
         }
-        await db.update(matchPlayers).set({ receiptUrl: url, receiptStatus: "pending", receiptAt: new Date() }).where(eq(matchPlayers.id, row.id));
+        // El comprobante cubre las entradas que se deben HOY: las extra pendientes (ya pagado lo anterior) o toda la reserva.
+        const covers = row.paid ? row.pendingSeats ?? 0 : 1 + row.guests;
+        await db.update(matchPlayers).set({ receiptUrl: url, receiptStatus: "pending", receiptAt: new Date(), receiptSeats: covers }).where(eq(matchPlayers.id, row.id));
         res.json({ receiptStatus: "pending" });
       } catch (error) {
         console.error("[POST /api/matches/:id/receipt] error:", error);

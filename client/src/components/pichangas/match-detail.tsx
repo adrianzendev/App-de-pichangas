@@ -105,6 +105,9 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const started = hasStarted(match);
   // Anotado sin pagar: los cupos marcados se suman a los que ya tengo (yo + acompañantes). Maximo 6 por persona y nunca mas de los libres.
   const baseSeats = me?.status === "confirmed" ? 1 + me.guests : 0;
+  // Pago en verificacion: se pueden SUMAR entradas (se pagan apenas se confirme el pago actual); las ya enviadas a revision no se quitan.
+  const verifying = !!me && me.status === "confirmed" && !me.paid && me.receiptStatus === "pending" && !isOrganizer && !cancelled && !started;
+  const covered = verifying ? Math.min(me?.receiptSeats ?? baseSeats, baseSeats) : baseSeats;
   const maxPicks = Math.max(0, Math.min(left, 6 - baseSeats));
   // El tope limita la CANTIDAD de cupos marcados (no a cuales filas): cualquier "Disponible" se puede marcar mientras no se llegue al tope.
   const picks = picked.filter((i) => i < left).slice(0, maxPicks);
@@ -112,7 +115,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   // Compra adicional (como el cine): quien ya pago puede comprar mas entradas; los extra pendientes tienen su propio plazo y pago.
   const pending = me?.paid ? (me.pendingSeats ?? 0) : 0;
   const extraMax = me?.paid && me.status === "confirmed" && !isOrganizer && !cancelled && !started ? Math.max(0, Math.min(left, 6 - (1 + me.guests))) : 0;
-  const canPick = !cancelled && !started && !isOrganizer && maxPicks > 0 && (!me || (me.status === "confirmed" && !me.paid && me.receiptStatus !== "pending"));
+  const canPick = !cancelled && !started && !isOrganizer && maxPicks > 0 && (!me || (me.status === "confirmed" && !me.paid));
   // Ya pagado: las entradas extra que muestra el selector se ven marcadas en la plantilla (mismo numero en los dos lados).
   const extraPicks = extraMax > 0 && pending === 0 ? Array.from({ length: Math.min(extraCount, extraMax) }, (_, i) => i) : [];
   const seatsPickable = canPick || (me?.paid === true && me.status === "confirmed" && extraMax > 0 && pending === 0);
@@ -125,7 +128,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const seatCount = me ? baseSeats + picks.length : Math.max(1, picks.length);
   const maxSeats = me ? baseSeats + maxPicks : Math.max(1, maxPicks);
   // Con la reserva sin pagar se puede bajar hasta 1 cupo (quitando invitados); ya pagada, no.
-  const minSeats = me?.paid ? baseSeats : 1;
+  const minSeats = me?.paid || verifying ? baseSeats : 1;
   // Los cupos marcados siempre son CONSECUTIVOS desde el primer cupo libre: marcar uno marca desde el primero hasta ese; desmarcar uno quita ese y los siguientes.
   const pickFirst = (n: number) => setPicked(Array.from({ length: Math.max(0, Math.min(n, maxPicks)) }, (_, i) => i));
   const togglePick = (i: number) => {
@@ -201,6 +204,20 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   ) : null;
   const joinLabel = left > 0 ? pluralizeEs(seatCount, "Comprar entrada", "Comprar entradas") : "Inscribirme de suplente";
   const payLabel = pluralizeEs(seatCount, "Comprar entrada", "Comprar entradas");
+  // Con el pago en verificacion: reserva las entradas extra; se pagan apenas se confirme el pago actual.
+  const buyMoreWhileVerifying = () => {
+    if (picks.length === 0) {
+      toast({ title: "Elige cuántas entradas más quieres", description: "Usa el selector o marca cupos en la plantilla." });
+      return;
+    }
+    join.mutate({ paid: false, guests: seatCount - 1, requireSpots: true }, {
+      onSuccess: () => {
+        setPicked([]);
+        toast({ variant: "success", title: "Entradas extra reservadas", description: "Primero revisamos el pago que ya enviaste. Cuando se confirme, te toca pagar estas entradas." });
+      },
+      onError: (e) => { void refetch(); toast({ variant: "destructive", title: "No pudimos reservar las entradas", description: e instanceof Error ? e.message : undefined }); },
+    });
+  };
   // Anotado sin pagar: va al pago con todos los cupos (los que ya tenia + los marcados).
   const payNow = () => {
     const go = () => setLocation(`${PLAY_ROUTES.pay(match)}${seatCount > 1 ? `?entradas=${seatCount}` : ""}`);
@@ -254,8 +271,14 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         </div>
       );
     } else if (!me.paid && me.receiptStatus === "pending") {
-      lockedSeats = 1 + me.guests;
-      cta = verifyingBlock(1 + me.guests);
+      cta = (
+        <div className="space-y-2 lg:contents">
+          {stepper}
+          <PitchButton className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={buyMoreWhileVerifying}>
+            {pluralizeEs(Math.max(1, picks.length), "Comprar entrada", "Comprar entradas")}
+          </PitchButton>
+        </div>
+      );
     } else if (!me.paid) {
       cta = (
         <div className="space-y-2 lg:contents">
@@ -306,8 +329,8 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   }
 
   const Title = titleLevel === 1 ? "h1" : "h2";
-  const totalSeats = lockedSeats ?? (me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount));
-  const buying = !statusOnly && (lockedSeats !== undefined || (me ? me.status !== "waitlist" && me.receiptStatus !== "pending" : left > 0));
+  const totalSeats = lockedSeats ?? (verifying ? Math.max(0, seatCount - covered) : me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount));
+  const buying = !statusOnly && (lockedSeats !== undefined || verifying || (me ? me.status !== "waitlist" && me.receiptStatus !== "pending" : left > 0));
   const reservation = (!isDesktop || cta) && (
     <section aria-label="Reserva" className={cn(
       "border",
@@ -323,11 +346,17 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         {(isDesktop ? buying : !statusOnly) && (
           <div className="order-first flex items-baseline justify-between lg:order-1 lg:border-t lg:border-night-border lg:pt-3">
             <span className="text-label font-bold text-night-muted">Total</span>
-            <span className="text-subheading font-bold text-pitch">{priceLabel(Number(match.pricePerPlayer) * totalSeats)}</span>
+            <span className="text-subheading font-bold text-pitch">{verifying && totalSeats === 0 ? "—" : priceLabel(Number(match.pricePerPlayer) * totalSeats)}</span>
           </div>
         )}
         {cta}
-        {lockedSeats !== undefined && <p className="order-3 border-t border-night-border pt-3 text-center text-label font-bold text-night-muted" role="status">Pago en verificación: te avisamos apenas se confirme.</p>}
+        {(lockedSeats !== undefined || verifying) && (
+          <p className="order-3 border-t border-night-border pt-3 text-center text-label font-bold text-night-muted" role="status">
+            {verifying && baseSeats > covered
+              ? `Pago en verificación. Tienes ${baseSeats - covered} ${pluralizeEs(baseSeats - covered, "entrada extra reservada", "entradas extra reservadas")}: las pagas apenas se confirme.`
+              : "Pago en verificación: te avisamos apenas se confirme."}
+          </p>
+        )}
         {holdNote && <p className="order-3 border-t border-night-border pt-3 text-center text-label font-bold text-crimson">{holdNote}</p>}
       </div>
       {!isDesktop && <div className="h-safe-bottom" aria-hidden />}

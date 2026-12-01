@@ -343,6 +343,8 @@ export const matchPlayers = pgTable("match_players", {
   receiptAt: timestamp("receipt_at"),
   // Compra adicional: cupos extra (incluidos en `guests`) que aun no se pagan. 0 = todo pagado.
   pendingSeats: integer("pending_seats").notNull().default(0),
+  /** Entradas que cubre el comprobante enviado (NULL = todas las de la reserva). */
+  receiptSeats: integer("receipt_seats"),
 }, (table) => ({
   unqMatchUser: uniqueIndex("match_players_match_user_unique").on(table.matchId, table.userId),
 }));

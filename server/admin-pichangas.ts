@@ -218,12 +218,21 @@ export function registerAdminPichangas(app: Express) {
     const action = req.params.action;
     if (action !== "approve" && action !== "reject") return res.status(400).json({ message: "Acción inválida" });
     try {
-      const [row] = await db.select({ id: matchPlayers.id, receiptStatus: matchPlayers.receiptStatus, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(eq(matchPlayers.id, req.params.id));
+      const [row] = await db.select({ id: matchPlayers.id, receiptStatus: matchPlayers.receiptStatus, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats, guests: matchPlayers.guests, receiptSeats: matchPlayers.receiptSeats }).from(matchPlayers).where(eq(matchPlayers.id, req.params.id));
       if (!row) return res.status(404).json({ message: "La entrada ya no existe (su reserva venció)" });
       if (row.paid && row.pendingSeats === 0) return res.status(409).json({ message: "Este pago ya estaba aprobado" });
       if (row.receiptStatus !== "pending") return res.status(409).json({ message: "Este comprobante ya fue revisado" });
       if (action === "approve") {
-        await db.update(matchPlayers).set({ paid: true, receiptStatus: null, pendingSeats: 0 }).where(eq(matchPlayers.id, row.id));
+        // El comprobante cubre solo las entradas que decia (receipt_seats). Si el jugador sumo mas mientras se revisaba,
+        // esas quedan como entradas extra pendientes de pago (con su plazo); nunca se dan por pagadas sin comprobante.
+        const total = 1 + row.guests;
+        const covered = !row.paid ? Math.min(row.receiptSeats ?? total, total) : total;
+        const extra = total - covered;
+        await db.update(matchPlayers).set(
+          extra > 0 && !row.paid
+            ? { paid: true, receiptStatus: null, receiptUrl: null, receiptSeats: null, pendingSeats: extra, confirmedAt: new Date() }
+            : { paid: true, receiptStatus: null, receiptSeats: null, pendingSeats: 0 },
+        ).where(eq(matchPlayers.id, row.id));
       } else {
         await db.update(matchPlayers).set({ receiptStatus: "rejected", confirmedAt: new Date() }).where(eq(matchPlayers.id, row.id));
       }
