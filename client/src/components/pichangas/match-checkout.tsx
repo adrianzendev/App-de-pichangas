@@ -9,7 +9,7 @@ import { DetailSkeleton, LoadError, NightSkeleton } from "@/components/pichangas
 import { SectionCard } from "@/components/pichangas/detail-cards";
 import { InfoRow } from "@/components/pichangas/match-info";
 import { PaymentTimer } from "@/components/pichangas/payment-timer";
-import { SplitLayout } from "@/components/pichangas/split-layout";
+import { MatchScreen } from "@/components/pichangas/split-layout";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { toast } from "@/hooks/use-toast";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -193,13 +193,16 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
             {account && (
               <div className="space-y-4 rounded-lg border border-night-border p-card-pad">
                 <InfoRow icon={User} title="Titular de la cuenta">{account.accountHolder}</InfoRow>
-                <InfoRow icon={Smartphone} title={"Número de " + account.bankName}>
+                <InfoRow
+                  icon={Smartphone}
+                  title={"Número de " + account.bankName}
+                  action={<PitchButton className="h-10" onClick={copyNumber}><Copy className="size-icon-md" aria-hidden />Copiar número</PitchButton>}
+                >
                   <span data-testid="pay-account-number">{account.accountNumber}</span>
                 </InfoRow>
                 <InfoRow icon={Wallet} title="Monto a transferir">
                   <span className="text-heading font-bold text-night-text">{priceLabel(total)}</span>
                 </InfoRow>
-                <PitchButton onClick={copyNumber}><Copy className="size-icon-md" aria-hidden />Copiar número</PitchButton>
               </div>
             )}
           </>
@@ -237,7 +240,8 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   // Escritorio: misma rejilla que el detalle (SplitLayout). Pasos y envio a la izquierda; plazo y resumen a la derecha.
   if (isDesktop) {
     return (
-      <SplitLayout
+      <MatchScreen
+        title="Confirmar y pagar"
         main={(
           <>
             {rejected}

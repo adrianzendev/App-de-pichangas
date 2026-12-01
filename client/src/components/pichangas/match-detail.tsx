@@ -17,7 +17,7 @@ import { InfoRow, MatchInfo } from "@/components/pichangas/match-info";
 import { NightBadge, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
 import { DetailSkeleton, LoadError } from "@/components/pichangas/night-states";
 import { toast } from "@/hooks/use-toast";
-import { SplitLayout } from "@/components/pichangas/split-layout";
+import { MatchScreen } from "@/components/pichangas/split-layout";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { MQ } from "@/lib/breakpoints";
 import { cn } from "@/lib/utils";
@@ -326,21 +326,20 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className={cn(PAGE_NARROW, "flex-1 space-y-section-gap px-page-h py-4 lg:max-w-none lg:px-0 lg:pb-6")}>
-        <div className="space-y-2">
-          <Title className="text-heading font-bold text-night-text">{match.title}</Title>
-          <div className="flex flex-wrap gap-2">
+      <MatchScreen
+        title={match.title}
+        titleAs={Title}
+        badges={(
+          <>
             {started && !hasEnded(match) && !cancelled && <NightBadge tone="accent">En juego</NightBadge>}
             {(hasEnded(match) || match.status === "finished") && match.status !== "cancelled" && <NightBadge tone="muted">Finalizado</NightBadge>}
             {match.status === "cancelled" && <NightBadge tone="crimson">Cancelado</NightBadge>}
             {left === 1 && !cancelled && !started && <NightBadge tone="crimson">Última entrada</NightBadge>}
             {me?.status === "waitlist" && <NightBadge tone="pitch">Suplente</NightBadge>}
-          </div>
-        </div>
-
-        <SplitLayout
-          aside={isDesktop ? reservation : null}
-          main={(
+          </>
+        )}
+        aside={isDesktop ? reservation : null}
+        main={(
             <>
             <div className="relative h-36 overflow-hidden rounded-lg bg-night-high lg:h-72">
               <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className="h-full w-full" />
@@ -370,8 +369,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
             />
             </>
           )}
-        />
-
+      >
         {waitlist.length > 0 && (
           <SectionCard title="Suplentes" description="Entran por orden de llegada si alguien se baja.">
             <ul className="space-y-2">
@@ -381,8 +379,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
             </ul>
           </SectionCard>
         )}
-
-      </div>
+      </MatchScreen>
 
       {!isDesktop && reservation}
 
