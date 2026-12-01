@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { Check, Clock, Copy, Info, X } from "lucide-react";
+import { Check, Clock, Copy, Info, Smartphone, Ticket, User, Wallet, X } from "lucide-react";
 import { AttachField } from "@/components/ui/attach-field";
 import { formatMinutes } from "@/components/pichangas/hold-countdown";
 import { NightChip, NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
 import { NightIconButton, NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
 import { DetailSkeleton, LoadError, NightSkeleton } from "@/components/pichangas/night-states";
+import { SectionCard } from "@/components/pichangas/detail-cards";
+import { InfoRow } from "@/components/pichangas/match-info";
+import { PaymentTimer } from "@/components/pichangas/payment-timer";
 import { SplitLayout } from "@/components/pichangas/split-layout";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { toast } from "@/hooks/use-toast";
@@ -166,9 +169,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     });
   };
 
-  const timer = (
-    <span className="rounded-full bg-brand px-3 py-1 text-label font-bold tabular-nums text-brand-on" role="timer" aria-label={"Tiempo para pagar: " + lock}>{lock}</span>
-  );
+  const timer = <PaymentTimer time={lock} />;
   const rejected = mine?.receiptStatus === "rejected" && (
     <p role="alert" className="rounded-lg bg-error-bg p-3 text-label font-bold text-error-strong">Tu comprobante fue rechazado. Envía otro antes de que termine el tiempo.</p>
   );
@@ -190,16 +191,14 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
               </div>
             )}
             {account && (
-              <div className="space-y-4 rounded-lg bg-night-high p-card-pad">
-                <div className="min-w-0">
-                  <p className="text-label text-night-muted">Titular de la cuenta</p>
-                  <p className="truncate text-body font-bold text-night-text">{account.accountHolder}</p>
-                  <p className="truncate text-body font-bold text-night-text" data-testid="pay-account-number">{account.accountNumber}</p>
-                </div>
-                <div>
-                  <p className="text-label text-night-muted">Monto a transferir</p>
-                  <p className="text-heading font-bold text-night-text">{priceLabel(total)}</p>
-                </div>
+              <div className={cn(surfaceClass(), "space-y-4 p-card-pad")}>
+                <InfoRow icon={User} title="Titular de la cuenta">{account.accountHolder}</InfoRow>
+                <InfoRow icon={Smartphone} title={"Número de " + account.bankName}>
+                  <span data-testid="pay-account-number">{account.accountNumber}</span>
+                </InfoRow>
+                <InfoRow icon={Wallet} title="Monto a transferir">
+                  <span className="text-heading font-bold text-night-text">{priceLabel(total)}</span>
+                </InfoRow>
                 <PitchButton onClick={copyNumber}><Copy className="size-icon-md" aria-hidden />Copiar número</PitchButton>
               </div>
             )}
@@ -248,18 +247,12 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
         )}
         aside={(
           <>
-            <div className="flex items-center gap-3 rounded-lg border border-night-border px-4 py-3 text-label text-night-muted">
-              <span className="flex-1">Tiempo para completar el pago</span>
-              <span className="h-5 w-px bg-gray-300" aria-hidden />
-              {timer}
-            </div>
-            <section className="space-y-3 rounded-lg border border-night-border p-card-pad" aria-label="Resumen de la reserva">
-              <h2 className="text-subheading font-semibold text-night-text">Resumen de la reserva</h2>
-              <div>
-                <p className="text-body font-semibold text-night-text">{match.title}</p>
-                <p className="text-label text-night-muted">{seats} {seats === 1 ? "entrada" : "entradas"} × {priceLabel(Number(match.pricePerPlayer))}</p>
-              </div>
-            </section>
+            {timer}
+            <SectionCard title="Resumen de la reserva" className="border border-night-border bg-transparent">
+              <InfoRow icon={Ticket} title={match.title}>
+                {seats} {seats === 1 ? "entrada" : "entradas"} × {priceLabel(Number(match.pricePerPlayer))}
+              </InfoRow>
+            </SectionCard>
             <p className="flex items-start gap-2 text-label text-night-muted">
               <Info className="size-icon-md shrink-0" aria-hidden />
               Tus cupos se mantienen reservados mientras revisamos tu comprobante.
@@ -273,7 +266,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <div className="flex-1 space-y-section-gap px-page-h py-4">
-        <div className="flex justify-end">{timer}</div>
+        {timer}
         {rejected}
         {steps}
       </div>
