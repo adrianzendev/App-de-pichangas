@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { GoalkeeperIcon } from "@/components/pichangas/goalkeeper-icon";
 import { AvatarBadge } from "@/components/pichangas/host-avatar";
-import { surfaceClass } from "@/components/pichangas/surface";
 import { motion, useReducedMotion } from "framer-motion";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { RING } from "@/components/pichangas/night-controls";
@@ -87,9 +86,10 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: Math.min(index, 14) * 0.03, ease: "easeOut" }}
       className={cn(
-        surfaceClass(),
-        onSelect && !disabled && "transition-colors duration-fast hover:bg-night-high",
-        selected && "bg-transparent ring-1 ring-inset ring-night-outline",
+        // Contorno sin fondo: todas las filas iguales; la marcada lleva el borde mas fuerte.
+        "rounded-lg bg-transparent ring-1 ring-inset ring-night-border",
+        onSelect && !disabled && "transition-colors duration-fast hover:bg-night-low",
+        selected && "ring-night-outline",
         className,
       )}
     >
