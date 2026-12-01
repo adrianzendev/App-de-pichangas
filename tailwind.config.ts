@@ -84,7 +84,7 @@ export default {
       ring: tok("--ring"),
     },
 
-    /* Font sizes — escala Manrope (ver sistema de diseño) */
+    /* Font sizes — escala tipográfica (ver sistema de diseño) */
     fontSize: {
       'xs':  ['var(--fs-xs)',  { lineHeight: 'var(--lh-4)', letterSpacing: 'var(--ls-wide)' }],
       'sm':  ['var(--fs-sm)',  { lineHeight: 'var(--lh-5)', letterSpacing: 'var(--ls-normal)' }],

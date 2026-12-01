@@ -1,12 +1,15 @@
 // Contenido de la pagina principal (/): una sola fuente para textos e imagenes. Para cambiar una foto basta con tocar LANDING_IMAGES.
 /** Imagenes de la portada (client/public/landing). Para cambiar una foto, se reemplaza el archivo o su ruta aqui. */
 export const LANDING_IMAGES = {
-  hero: "/landing/hero.png",
   friends: "/landing/amigos.png",
   logo: "/landing/logo.png",
-  /** Logo de letras claras para el pie oscuro. */
-  logoLight: "/landing/logo-claro.png",
 } as const;
+
+export const LANDING_HERO_PHOTOS = [
+  { src: "/landing/hero-cusco.webp", alt: "Pichanga de barrio al anochecer en Cusco", width: 1920, height: 640 },
+  { src: "/landing/hero-lima.webp", alt: "Jugadoras disputando el balón en una cancha de Lima", width: 1920, height: 640 },
+  { src: "/landing/hero-arequipa.webp", alt: "Amigos en la cancha después de una pichanga en Arequipa", width: 1920, height: 640 },
+] as const;
 
 /** Ciudades con foto propia: la imagen ya lleva el nombre y la flecha. */
 export const LANDING_CITIES = [

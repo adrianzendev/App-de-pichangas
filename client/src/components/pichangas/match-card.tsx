@@ -1,4 +1,4 @@
-import { CalendarDays, MapPin, Users } from "lucide-react";
+import { MapPin, Users } from "lucide-react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
 import { NightBadge } from "@/components/pichangas/night-ui";
@@ -37,7 +37,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
   // "Inscrito" solo si ya pague; cualquier otro caso (no anotado, o anotado sin pagar) no lleva insignia.
   paid = paid === true;
 
-  // Cupos: mismo icono, tamano y color que la fecha y la cancha.
+  // Cupos: mismo tamano y color de icono que la cancha.
   const seats = (
     <div className="flex items-center gap-1">
       <Users className="size-icon-md shrink-0 text-night-muted" aria-hidden />
@@ -69,17 +69,16 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
 
       <div className={cn("flex min-w-0 flex-col gap-3 p-3", row && "lg:flex-1 lg:p-4")}>
         <header className="flex min-w-0 flex-col gap-1">
-          <h3 className={cn("break-words text-subheading font-bold text-night-text", !row && "order-1")}>{match.title}</h3>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="flex items-center gap-1 text-label text-night-muted">
-              <CalendarDays className="size-icon-md shrink-0" aria-hidden />
+            <p className="text-label text-night-muted">
               <MatchWhen match={match} />
             </p>
             {live && <NightBadge tone="accent" size="sm">En juego</NightBadge>}
             {ended && !cancelled && <NightBadge tone="muted" size="sm">Finalizado</NightBadge>}
             {cancelled && <NightBadge tone="crimson" size="sm">Cancelado</NightBadge>}
           </div>
-          <p className={cn("flex items-start gap-1 text-label text-night-muted", !row && "order-2")}>
+          <h3 className="break-words text-subheading font-bold text-night-text">{match.title}</h3>
+          <p className="flex items-start gap-1 text-label text-night-muted">
             <MapPin className="size-icon-md shrink-0 fill-current text-night-muted [&_circle]:fill-night-lowest" aria-hidden />
             <span className="min-w-0 break-words">{match.venue.name} · {match.venue.district}</span>
           </p>
