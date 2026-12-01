@@ -219,7 +219,10 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   // Pago en verificacion: el selector sigue visible pero bloqueado (no se puede cambiar lo que ya se envio a revisar).
   let lockedSeats: number | undefined;
   const verifyingBlock = (seats: number) => (
-    <SeatStepper className="w-full" label="Entradas" value={seats} min={seats} max={seats} onAdd={() => undefined} onRemove={() => undefined} />
+    <div className="space-y-2 lg:contents">
+      <SeatStepper className="w-full" label="Entradas" value={seats} min={seats} max={seats} onAdd={() => undefined} onRemove={() => undefined} />
+      <PitchButton className="w-full lg:order-2" disabled>{pluralizeEs(seats, "Comprar entrada", "Comprar entradas")}</PitchButton>
+    </div>
   );
   if (cancelled) {
     statusOnly = true;
