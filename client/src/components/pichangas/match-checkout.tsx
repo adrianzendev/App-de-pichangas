@@ -195,7 +195,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
                 <InfoRow icon={User} title="Titular de la cuenta">{account.accountHolder}</InfoRow>
                 <InfoRow
                   icon={Smartphone}
-                  title={"Número de " + account.bankName}
+                  title={account.bankName}
                   action={<PitchButton variant="secondary" className="h-10" onClick={copyNumber}><Copy className="size-icon-md" aria-hidden />Copiar número</PitchButton>}
                 >
                   <span data-testid="pay-account-number">{account.accountNumber}</span>
