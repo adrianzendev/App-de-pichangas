@@ -4,6 +4,7 @@ import * as React from "react"
 import { Check, Search, Clock, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Spinner } from "@/components/ui/spinner";
+import { authFetch } from "@/lib/auth-fetch";
 
 interface ComboboxOption {
   value: string
@@ -118,7 +119,7 @@ export function Combobox({
       // Fetch the label for the initial value
       const fetchInitialLabel = async () => {
         try {
-          const response = await fetch(`${searchEndpoint}?q=${encodeURIComponent(value)}`)
+          const response = await authFetch(`${searchEndpoint}?q=${encodeURIComponent(value)}`)
           if (response.ok) {
             const data = await response.json()
             const found = data.find((opt: ComboboxOption) => opt.value === value)
@@ -150,7 +151,7 @@ export function Combobox({
     const searchApi = async () => {
       setIsLoading(true)
       try {
-        const response = await fetch(`${searchEndpoint}?q=${encodeURIComponent(searchTerm)}`)
+        const response = await authFetch(`${searchEndpoint}?q=${encodeURIComponent(searchTerm)}`)
         if (response.ok) {
           const data = await response.json()
           setApiOptions(data)
@@ -285,7 +286,7 @@ export function Combobox({
       if (searchEndpoint) {
         setIsLoading(true)
         try {
-          const response = await fetch(`${searchEndpoint}?q=`)
+          const response = await authFetch(`${searchEndpoint}?q=`)
           if (response.ok) {
             const data = await response.json()
             setApiOptions(data)

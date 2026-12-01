@@ -1,6 +1,7 @@
 import { clearAccountState } from "@/lib/logout";
 import { queryClient } from "@/lib/queryClient";
 import { ADMIN_ROUTES } from "@/lib/routes";
+import { authFetch } from "@/lib/auth-fetch";
 
 // La cookie de sesion es la misma en todas las pestanas: si una cambia de cuenta, las demas seguirian mostrando la
 // cuenta anterior mientras actuan con la nueva. Se avisa a las otras para que recarguen (quien envia no recibe su aviso).
@@ -10,7 +11,7 @@ if (sessionChannel) sessionChannel.onmessage = () => window.location.reload();
 // Entrar o salir de "ver como": el servidor cambia la sesion, se borra todo el estado local de la cuenta anterior
 // (cache, IndexedDB, cached_user_session) y la recarga dura reinicia el WebSocket. Lanza con el mensaje del servidor si falla.
 async function switchSession(url: string, to: string): Promise<void> {
-  const res = await fetch(url, { method: "POST", credentials: "include" });
+  const res = await authFetch(url, { method: "POST" });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new Error(body?.message ?? "No se pudo cambiar de cuenta");

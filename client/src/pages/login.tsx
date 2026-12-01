@@ -14,6 +14,23 @@ import { AuthDivider, GoogleAuthButton } from '@/components/auth/google-auth-but
 import { LegalLinks } from '@/components/auth/legal-links';
 import { PitchButton } from '@/components/pichangas/night-ui';
 import { ADMIN_ROUTES } from "@/lib/routes";
+import { supabase } from '@/lib/supabase';
+import { authFetch } from '@/lib/auth-fetch';
+
+function authErrorMessage(err: { code?: string; message?: string; status?: number }): string {
+  const msg = (err.message || '').toLowerCase();
+  if (err.code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
+    return 'Confirma tu correo para entrar. Revisa tu bandeja.';
+  }
+  if (err.code === 'invalid_credentials' || msg.includes('invalid login credentials')) {
+    return 'Correo o contraseña incorrectos.';
+  }
+  if (err.status === 429 || err.code === 'over_request_rate_limit') {
+    return 'Demasiados intentos. Intenta de nuevo en unos minutos.';
+  }
+  if (msg.includes('fetch') || msg.includes('network')) return 'Error de conexión. Intenta de nuevo.';
+  return 'No se pudo iniciar sesión. Intenta de nuevo.';
+}
 
 const loginSchema = z.object({
   email: z.string().email('Ingresa un email válido'),
@@ -46,27 +63,28 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginForm) => {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(credentials)
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: credentials.email.trim(),
+        password: credentials.password,
       });
+      if (authError) throw new Error(authErrorMessage(authError));
+      // El servidor crea/enlaza la cuenta la primera vez y devuelve el tipo de usuario.
+      const response = await authFetch('/api/user/current');
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Error de autenticación');
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+        throw new Error('No pudimos cargar tu cuenta. Intenta de nuevo.');
       }
-      return response.json();
+      return (await response.json()) as { userType?: string };
     },
-    onSuccess: (data) => {
+    onSuccess: (user) => {
       // Client-side nav, not a hard reload: a reload would let
       // PersistQueryClientProvider restore the pre-login "not logged in"
       // snapshot from IndexedDB (throttled persist write can lose the
       // clear() below to the race), which home.tsx/admin-dashboard.tsx
       // read as a real logout and bounce straight back to /login.
       queryClient.clear();
-      queryClient.setQueryData(["/api/user/current"], data.user);
-      if (data?.user?.userType === 'agent') {
+      queryClient.setQueryData(["/api/user/current"], user);
+      if (user?.userType === 'admin' || user?.userType === 'agent') {
         setLocation(ADMIN_ROUTES.overview);
       } else {
         setLocation('/');
@@ -127,7 +145,7 @@ export default function LoginPage() {
 
   return (
     <AuthShell night>
-      <AuthHeader night title="Iniciar sesión" subtitle="Entra para inscribirte a los partidos de tu zona." />
+      <AuthHeader night title="Iniciar sesión" />
 
       <GoogleAuthButton night />
 

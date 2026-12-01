@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
 import { queryClient } from '@/lib/queryClient';
 import { isImpersonating } from '@/lib/impersonation';
+import { getAccessToken } from '@/lib/auth-fetch';
 
 export interface WebSocketMessage {
   type: 'user_connected' | 'send_message' | 'join_chat' | 'message_sent' | 'new_message' | 'presence_update' | 'typing_start' | 'typing_stop' | 'error';
@@ -40,6 +41,8 @@ let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 let reconnectAttempts = 0;
 let isConnecting = false;
 let everOpened = false;
+// Se incrementa en cada intento y en teardown: descarta lecturas de token asincronas obsoletas.
+let connectGen = 0;
 const MAX_INITIAL_FAILURES = 5;
 const WS_DISABLED = import.meta.env.VITE_DISABLE_WS === "1";
 const listeners = new Set<() => void>();
@@ -108,7 +111,18 @@ function connectWebSocket() {
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
 
   isConnecting = true;
+  const gen = ++connectGen;
 
+  // El JWT vence: se pide de nuevo en cada (re)conexion. Sin token (sesion antigua) se conecta por cookie.
+  getAccessToken()
+    .catch(() => null)
+    .then((token) => {
+      if (gen !== connectGen || !currentUserId) return; // teardown / otro intento mientras se leia el token
+      openSocket(token);
+    });
+}
+
+function openSocket(token: string | null) {
   try {
     if (ws) {
       try { ws.close(); } catch (e) {}
@@ -117,7 +131,8 @@ function connectWebSocket() {
 
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
     const wsUrl = `${protocol}//${window.location.host}/ws`;
-    const socket = new WebSocket(wsUrl);
+    // Subprotocolo "bearer, <jwt>": el token no queda en la URL ni en logs.
+    const socket = token ? new WebSocket(wsUrl, ["bearer", token]) : new WebSocket(wsUrl);
     ws = socket;
 
     // Un CONNECTING que nunca resuelve dejaria isConnecting=true y bloquearia todo reintento.
@@ -216,6 +231,8 @@ function connectWebSocket() {
 }
 
 function teardown() {
+  connectGen++;
+  isConnecting = false;
   if (reconnectTimeout) { clearTimeout(reconnectTimeout); reconnectTimeout = null; }
   stopHeartbeat();
   if (ws) {

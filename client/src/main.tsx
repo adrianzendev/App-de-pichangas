@@ -2,6 +2,8 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 import { supabase } from "@/lib/supabase";
+import { queryClient } from "@/lib/queryClient";
+import { clearAccountState } from "@/lib/logout";
 import { markRecovery } from "@/lib/recovery-flag";
 import { initDeepLinks } from "@/lib/deep-links";
 import { initNativePush } from "@/lib/push-native";
@@ -20,6 +22,15 @@ supabase.auth.onAuthStateChange((event) => {
   if (event === "PASSWORD_RECOVERY") {
     markRecovery();
     if (location.pathname !== "/reset-password") location.replace("/reset-password");
+    return;
+  }
+  // TOKEN_REFRESHED / INITIAL_SESSION: nada pesado (el WebSocket pide token nuevo al reconectar).
+  if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+    void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
+  }
+  if (event === "SIGNED_OUT") {
+    // Idempotente: si logout() ya limpio, repetirlo es inocuo. Sin recargar la pagina.
+    void clearAccountState();
   }
 });
 

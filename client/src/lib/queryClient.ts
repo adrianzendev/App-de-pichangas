@@ -1,6 +1,7 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { get, set, del } from "idb-keyval";
+import { authFetch } from "@/lib/auth-fetch";
 
 /**
  * Mensaje de error legible para una respuesta no-OK. Si el cuerpo es HTML (p.ej. la pagina
@@ -42,12 +43,7 @@ export async function apiRequest(
     body = JSON.stringify(data);
   }
 
-  const res = await fetch(url, {
-    method,
-    headers,
-    body,
-    credentials: "include",
-  });
+  const res = await authFetch(url, { method, headers, body });
 
   await throwIfResNotOk(res);
   return res;
@@ -62,9 +58,7 @@ export const getQueryFn: <T>(options: {
     const queryKeyStr = queryKey.join("/");
     
     try {
-      const res = await fetch(queryKeyStr as string, {
-        credentials: "include",
-      });
+      const res = await authFetch(queryKeyStr as string);
 
       if (unauthorizedBehavior === "returnNull" && res.status === 401) {
         // A 401 right after login can be a transient session-store race,
@@ -72,7 +66,7 @@ export const getQueryFn: <T>(options: {
         // callers treat null as "confirmed logged out" and redirect on it.
         if (queryKeyStr === "/api/user/current") {
           await new Promise((r) => setTimeout(r, 400));
-          const retryRes = await fetch(queryKeyStr, { credentials: "include" });
+          const retryRes = await authFetch(queryKeyStr);
           if (retryRes.ok) {
             const data = await retryRes.json();
             localStorage.setItem('cached_user_session', JSON.stringify(data));

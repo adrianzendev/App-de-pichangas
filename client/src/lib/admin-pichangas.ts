@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { authFetch } from "@/lib/auth-fetch";
 import type { MatchSummary, Venue } from "@/lib/pichangas";
 
 // Datos del panel admin de Pichangas (rutas /api/admin/pichangas/*, solo administrador).
@@ -122,7 +123,7 @@ export interface AdminMatchInput {
 export async function uploadMatchCover(file: File): Promise<string> {
   const form = new FormData();
   form.append("cover", file);
-  const res = await fetch("/api/admin/pichangas/matches/cover", { method: "POST", body: form, credentials: "include" });
+  const res = await authFetch("/api/admin/pichangas/matches/cover", { method: "POST", body: form });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.message ?? "No se pudo subir la portada");
   return body.url as string;
@@ -132,7 +133,7 @@ export async function uploadMatchCover(file: File): Promise<string> {
 export async function uploadPlayerPhoto(id: string, file: File): Promise<string> {
   const form = new FormData();
   form.append("photo", file);
-  const res = await fetch(`/api/admin/pichangas/players/${id}/photo`, { method: "POST", body: form, credentials: "include" });
+  const res = await authFetch(`/api/admin/pichangas/players/${id}/photo`, { method: "POST", body: form });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.message ?? "No se pudo subir la foto");
   return body.avatar as string;

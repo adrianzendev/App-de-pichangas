@@ -1,6 +1,7 @@
 import { queryClient, persister } from "@/lib/queryClient";
 import { removeNativePushToken } from "@/lib/push-native";
 import { supabase } from "@/lib/supabase";
+import { authFetch } from "@/lib/auth-fetch";
 import { isImpersonating, stopImpersonation } from "@/lib/impersonation";
 import { toast } from "@/hooks/use-toast";
 
@@ -11,7 +12,7 @@ const USER_KEY_PREFIXES = ["tutor_tasks_cursor_", "admin_"];
 // Unica salida de sesion de la app: cierra sesion en el servidor y borra todo rastro de la
 // cuenta saliente en este dispositivo, para que la siguiente cuenta no rehidrate nada ajeno.
 // Tope por paso de red / plugin nativo: un fetch o `plugin.unregister()` colgado (WebView con mala senal, FCM sin
-// respuesta) no puede dejar el boton sin efecto. Total maximo: 2 pasos x 1.5 s = 3 s.
+// respuesta) no puede dejar el boton sin efecto. Total maximo: 3 pasos x 1.5 s = 4.5 s.
 const STEP_TIMEOUT_MS = 1_500;
 
 // Nunca rechaza ni espera mas de STEP_TIMEOUT_MS.
@@ -64,19 +65,20 @@ export async function logout(): Promise<void> {
       bestEffort(async () => { pushEndpoint = await webPushEndpoint(); }),
     ]);
 
-    // 2. Sesion del servidor (incluye la baja del push web) + sesion local de Supabase (scope local: sin red).
+    // 2. Baja del push web y cierre de la sesion antigua del servidor (TRANSICION: se borra con /api/auth/logout),
+    //    con el token de Supabase aun vigente. Mejor esfuerzo: si falla no impide salir.
     await bestEffort(() =>
-      Promise.all([
-        fetch("/api/auth/logout", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pushEndpoint }),
-        }),
-        supabase.auth.signOut({ scope: "local" }),
-      ]),
+      authFetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pushEndpoint }),
+      }),
     );
+
+    // 3. Sesion de Supabase (scope local: borra el token de este dispositivo, sin red).
+    await bestEffort(() => supabase.auth.signOut({ scope: "local" }));
   } finally {
-    // 3. Estado local y 4. recarga dura: se ejecutan siempre, aunque los pasos de red fallen o se cuelguen.
+    // 4. Estado local y 5. recarga dura: se ejecutan siempre, aunque los pasos de red fallen o se cuelguen.
     await clearAccountState();
     // Reinicia el WebSocket, el cache de precios y cualquier estado en memoria.
     window.location.href = "/login";

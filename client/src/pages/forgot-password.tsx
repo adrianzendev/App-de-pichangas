@@ -7,6 +7,9 @@ import { useToast } from '@/hooks/use-toast';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthNotice } from '@/components/auth/auth-notice';
+import { supabase } from '@/lib/supabase';
+import { authRedirectUrl } from '@/lib/auth-redirect';
+import { AUTH_ROUTES } from '@/lib/routes';
 
 export default function ForgotPassword() {
   const { toast } = useToast();
@@ -19,15 +22,16 @@ export default function ForgotPassword() {
     if (!email.trim()) return;
     setLoading(true);
     try {
-      // Enlace de un solo uso por correo (Resend): funciona para toda cuenta, incluidas las creadas por el administrador.
-      // La respuesta es la misma exista o no el correo; solo el limite de intentos (429) se distingue.
-      const response = await fetch('/api/auth/request-activation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim() }),
+      // Supabase responde igual exista o no el correo (no filtra cuentas): el mensaje de exito es generico.
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: authRedirectUrl(AUTH_ROUTES.resetPassword),
       });
-      if (response.status === 429) throw new Error('Demasiados intentos. Intenta de nuevo en unos minutos.');
-      if (!response.ok) throw new Error('No se pudo enviar el correo. Intenta de nuevo.');
+      if (error && (error.status === 429 || error.code === 'over_email_send_rate_limit')) {
+        throw new Error('Demasiados intentos. Intenta de nuevo en unos minutos.');
+      }
+      if (error && error.status !== 400 && error.status !== 422) {
+        throw new Error('No se pudo enviar el correo. Intenta de nuevo.');
+      }
       setSent(true);
     } catch (err: any) {
       toast({
@@ -42,7 +46,7 @@ export default function ForgotPassword() {
 
   return (
     <AuthShell>
-          <AuthHeader title="Restablecer contraseña" subtitle="Te enviaremos un enlace de un solo uso para elegir tu contraseña" />
+          <AuthHeader title="Restablecer contraseña" subtitle="Te enviaremos un enlace para elegir tu contraseña" />
 
           {sent ? (
             <AuthNotice
@@ -63,8 +67,8 @@ export default function ForgotPassword() {
                 </Button>
               }
             >
-              Si <span className="font-medium text-gray-900">{email}</span> está registrado, te enviamos un enlace que
-              sirve una sola vez y vence en 24 horas.
+              Si <span className="font-medium text-gray-900">{email}</span> está registrado, te enviamos un enlace para
+              elegir tu contraseña.
             </AuthNotice>
           ) : (
             <form onSubmit={handleSubmit} className="flex flex-col gap-6">

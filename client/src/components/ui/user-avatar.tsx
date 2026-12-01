@@ -131,6 +131,7 @@ export function UserAvatar({ name, avatar, size: sizeProp = "md", className = ""
         <img
           src={avatarSrc}
           alt=""
+          referrerPolicy="no-referrer"
           width={AVATAR_PX[sizeProp]}
           height={AVATAR_PX[sizeProp]}
           loading="lazy"

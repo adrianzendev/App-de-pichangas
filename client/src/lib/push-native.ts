@@ -2,6 +2,7 @@ import { navigate } from "wouter/use-browser-location";
 import { isNativeApp } from "@/lib/auth-redirect";
 import { loadPushPlugin, type PushPlugin } from "@/lib/native-plugins";
 import { PushError, type PushChannel, type PushPermission } from "@/lib/push-types";
+import { authFetch } from "@/lib/auth-fetch";
 
 // Canal de push nativo (FCM / APNs) para la app Capacitor. Inerte en web: sin Capacitor ni plugin devuelve
 // `isSupported() === false` y no carga nada. El servidor guarda el token en /api/push/native-token.
@@ -44,10 +45,9 @@ const writePendingDeletion = (token: string | null) => writeStored(PENDING_DELET
 /** true = el servidor ya no tiene el token (o nunca lo tuvo). false = no se pudo saber: hay que reintentar. */
 async function deleteTokenOnServer(token: string): Promise<boolean> {
   try {
-    const response = await fetch("/api/push/native-token", {
+    const response = await authFetch("/api/push/native-token", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({ token }),
     });
     return response.status < 500;
@@ -64,10 +64,9 @@ export async function flushPendingNativePushDeletion(): Promise<void> {
 
 async function postToken(token: string): Promise<boolean> {
   try {
-    const response = await fetch("/api/push/native-token", {
+    const response = await authFetch("/api/push/native-token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "include",
       body: JSON.stringify({ token, platform: nativePlatform() }),
     });
     return response.ok; // 401 = sin sesion todavia: se reintenta al iniciar sesion (refresh)

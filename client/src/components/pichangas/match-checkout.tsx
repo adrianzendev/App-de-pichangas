@@ -85,7 +85,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  const page = (node: ReactNode) => <div className={cn(PAGE_NARROW, "px-page-h py-4 lg:px-0")}>{node}</div>;
+  const page = (node: ReactNode) => <div className={cn(PAGE_NARROW, "lg:mx-0", "px-page-h py-4 lg:px-0")}>{node}</div>;
   if (isLoading) return page(<DetailSkeleton />);
   if (isError || !match) return page(<LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} />);
 
@@ -164,8 +164,8 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      {/* Mismo ancho que la entrada (pase): columna de lectura centrada, tambien en escritorio. */}
-      <div className={cn(PAGE_NARROW, "flex-1 space-y-section-gap px-page-h py-4 lg:px-0 lg:pb-6")}>
+      {/* Columna de lectura pegada a la izquierda en escritorio, como el detalle del partido. */}
+      <div className={cn(PAGE_NARROW, "lg:mx-0", "flex-1 space-y-section-gap px-page-h py-4 lg:px-0 lg:pb-6")}>
         <div className="flex justify-end">
           <span className="flex items-center gap-2 rounded-full bg-night-high px-3 py-1 text-label font-bold text-pitch" role="timer" aria-label={`Tiempo para pagar: ${lock}`}>
             <span className="size-2 rounded-full bg-pitch" aria-hidden />
@@ -231,7 +231,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
         </div>
       </div>
 
-      <div className={cn(PAGE_NARROW, "sticky bottom-0 border border-night-high bg-night-container px-page-h py-4 lg:rounded-lg lg:p-6")}>
+      <div className={cn(PAGE_NARROW, "lg:mx-0", "sticky bottom-0 border border-night-high bg-night-container px-page-h py-4 lg:rounded-lg lg:p-6")}>
         <div className="flex w-full items-center justify-between gap-4">
           <div>
             <p className="text-label font-bold text-night-muted">Total</p>

@@ -213,15 +213,15 @@ export function useDisabledFilters(): Set<string> {
 
 const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: LIMA_TZ });
 
-/** "Hoy", "Mañana" o el día corto ("Sáb 28"): lo que la gente dice al convocar. */
-export function dayLabel(iso: string, now = new Date()): string {
+/** "Hoy", "Mañana" o el día corto ("Sáb 28"): lo que la gente dice al convocar. Con `long`, el día completo ("Sábado 28"). */
+export function dayLabel(iso: string, now = new Date(), long = false): string {
   const d = new Date(iso);
   const today = dayKey(now);
   const tomorrow = dayKey(new Date(now.getTime() + 86_400_000));
   const key = dayKey(d);
   if (key === today) return "Hoy";
   if (key === tomorrow) return "Mañana";
-  const wd = d.toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: "short" }).replace(".", "");
+  const wd = d.toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: long ? "long" : "short" }).replace(".", "");
   const day = d.toLocaleDateString("es-PE", { timeZone: LIMA_TZ, day: "numeric" });
   return `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${day}`;
 }

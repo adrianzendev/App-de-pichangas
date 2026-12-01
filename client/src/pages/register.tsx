@@ -18,6 +18,7 @@ import { AuthHeader } from "@/components/auth/auth-header";
 import { AuthNotice } from "@/components/auth/auth-notice";
 import { AuthDivider, GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { LegalLinks } from "@/components/auth/legal-links";
+import { authFetch } from "@/lib/auth-fetch";
 import { trackEvent } from "@/lib/pixel";
 import { PasswordInput } from "@/components/ui/password-input";
 
@@ -45,68 +46,53 @@ export default function Register() {
 
   const onSubmit = async (data: RegisterForm) => {
     try {
-      const finalData = { ...data, university: "" };
-      // fetch (not apiRequest): apiRequest throws on non-2xx, which made the
-      // duplicate-email / server-error branches below unreachable.
-      const response = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(finalData),
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        email: data.email.trim(),
+        password: data.password,
+        options: { emailRedirectTo: authRedirectUrl(AUTH_ROUTES.callback) }
       });
-      const result = await response.json();
 
-      if (response.ok) {
-        // Trigger Supabase email verification and check if confirmation is required
-        let requiresConfirmation = false;
-        try {
-          const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-            email: data.email,
-            password: data.password,
-            options: { emailRedirectTo: authRedirectUrl(AUTH_ROUTES.callback) }
-          });
-          // If session is null and no error, Supabase requires email confirmation
-          if (!signUpError && !signUpData.session) {
-            requiresConfirmation = true;
-          } else if (signUpError) {
-            console.error("[register] supabase.signUp falló:", signUpError);
-            toast({
-              title: "No se pudo enviar el correo de verificación",
-              description: signUpError.message,
-              variant: "destructive"
-            });
-          }
-        } catch {
-          // Supabase signUp failure is non-blocking — app already registered the user
-        }
-
-        trackEvent('CompleteRegistration', { userType: 'student' });
-        if (requiresConfirmation) {
-          setRegisteredEmail(data.email);
-          setEmailSent(true);
-        } else {
-          toast({ title: "Registro exitoso", description: "Bienvenido a Pelota Amarilla" });
-          queuePwaBannerForNextLoad();
-          // Client-side nav, not a hard reload: a reload would let
-          // PersistQueryClientProvider restore a stale pre-registration
-          // snapshot from IndexedDB (throttled persist write can lose the
-          // clear() below to the race) — same bug as the documented
-          // /login bounce, see CLAUDE.md.
-          queryClient.clear();
-          queryClient.setQueryData(["/api/user/current"], result.user);
-          setLocation('/');
-        }
-      } else {
-        if (result.message === "Este email ya está registrado") {
+      if (signUpError) {
+        const msg = (signUpError.message || '').toLowerCase();
+        if (signUpError.code === 'user_already_exists' || msg.includes('already registered')) {
           setDuplicateEmail(true);
         } else {
           toast({
             title: "Error en el registro",
-            description: result.message || "No se pudo crear la cuenta",
+            description: signUpError.status === 429 || signUpError.code === 'over_email_send_rate_limit'
+              ? "Demasiados intentos. Intenta de nuevo en unos minutos."
+              : signUpError.code === 'weak_password'
+                ? "La contraseña es demasiado débil. Prueba con otra más segura."
+                : "No se pudo crear la cuenta. Intenta de nuevo.",
             variant: "destructive"
           });
         }
+        return;
       }
+
+      // Correo ya registrado: Supabase devuelve un usuario sin identidades (y sin error) para no filtrar cuentas.
+      if (signUpData.user && (signUpData.user.identities?.length ?? 0) === 0) {
+        setDuplicateEmail(true);
+        return;
+      }
+
+      trackEvent('CompleteRegistration', { userType: 'student' });
+
+      if (!signUpData.session) {
+        // Confirmacion de correo activa: sin sesion hasta que abra el enlace.
+        setRegisteredEmail(data.email.trim());
+        setEmailSent(true);
+        return;
+      }
+
+      // Con sesion: el servidor crea la cuenta en la base la primera vez.
+      queryClient.clear();
+      const response = await authFetch("/api/user/current");
+      if (response.ok) queryClient.setQueryData(["/api/user/current"], await response.json());
+      toast({ title: "Registro exitoso", description: "Bienvenido a Pelota Amarilla" });
+      queuePwaBannerForNextLoad();
+      // Client-side nav, not a hard reload: see CLAUDE.md (/login bounce).
+      setLocation('/');
     } catch {
       toast({
         title: "Error de conexión",
@@ -128,26 +114,15 @@ export default function Register() {
               <p className="font-medium">¿No recibiste el correo?</p>
               <p>Revisa tu carpeta de spam. Puede tardar unos minutos.</p>
             </>}
-            actions={<>
-              <Button
-                size="lg"
-                onClick={() => {
-                  // No hard reload — see comment in onSubmit above.
-                  queryClient.clear();
-                  setLocation('/');
-                }}
-                className="w-full"
-              >
-                Continuar a la app
+            actions={
+              <Button size="lg" onClick={() => setLocation('/login')} className="w-full">
+                Ir a iniciar sesión
               </Button>
-              <p className="text-caption text-gray-700">
-                Puedes verificar tu cuenta más tarde desde tu perfil.
-              </p>
-            </>}
+            }
           >
             Te enviamos un enlace de confirmación a{' '}
             <span className="font-medium text-gray-900">{registeredEmail}</span>.
-            Haz clic en el enlace para verificar tu cuenta.
+            Haz clic en el enlace para confirmar tu cuenta y luego inicia sesión.
           </AuthNotice>
       </AuthShell>
     );

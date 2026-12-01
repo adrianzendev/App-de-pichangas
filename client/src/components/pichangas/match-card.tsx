@@ -1,4 +1,4 @@
-import { MapPin, Users } from "lucide-react";
+import { CalendarDays, MapPin, Users } from "lucide-react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
 import { NightBadge } from "@/components/pichangas/night-ui";
@@ -37,6 +37,14 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
   // "Inscrito" solo si ya pague; cualquier otro caso (no anotado, o anotado sin pagar) no lleva insignia.
   paid = paid === true;
 
+  // Cupos: mismo icono, tamano y color que la fecha y la cancha.
+  const seats = (
+    <div className="flex items-center gap-1">
+      <Users className="size-icon-md shrink-0 text-night-muted" aria-hidden />
+      <SeatCount match={match} />
+    </div>
+  );
+
   return (
     // El clic con mouse lo recibe el <article>; el teclado y los lectores de pantalla usan el boton que cubre la tarjeta (su clic sube hasta aqui).
     <article
@@ -63,7 +71,10 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
         <header className="flex min-w-0 flex-col gap-1">
           <h3 className={cn("break-words text-subheading font-bold text-night-text", !row && "order-1")}>{match.title}</h3>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <MatchWhen strong match={match} className={row ? "text-caption text-night-muted" : undefined} />
+            <p className="flex items-center gap-1 text-label text-night-muted">
+              <CalendarDays className="size-icon-md shrink-0" aria-hidden />
+              <MatchWhen match={match} />
+            </p>
             {live && <NightBadge tone="accent" size="sm">En juego</NightBadge>}
             {ended && !cancelled && <NightBadge tone="muted" size="sm">Finalizado</NightBadge>}
             {cancelled && <NightBadge tone="crimson" size="sm">Cancelado</NightBadge>}
@@ -72,16 +83,11 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
             <MapPin className="size-icon-md shrink-0 fill-current text-night-muted [&_circle]:fill-night-lowest" aria-hidden />
             <span className="min-w-0 break-words">{match.venue.name} · {match.venue.district}</span>
           </p>
-          {row && (
-            <div className="flex items-center gap-1">
-              <Users className="size-icon-md shrink-0 text-night-muted" aria-hidden />
-              <SeatCount match={match} />
-            </div>
-          )}
+          {row && seats}
         </header>
 
         <div className="mt-auto flex flex-wrap items-center gap-2">
-          {!row && <SeatCount match={match} />}
+          {!row && seats}
           <MatchPrice match={match} className="ml-auto" />
         </div>
       </div>

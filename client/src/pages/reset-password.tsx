@@ -24,6 +24,14 @@ const resetSchema = z.object({
 
 type ResetForm = z.infer<typeof resetSchema>;
 
+function resetErrorMessage(err: { code?: string; message?: string }): string {
+  const msg = (err.message || '').toLowerCase();
+  if (err.code === 'same_password' || msg.includes('different from the old')) return 'La nueva contraseña debe ser distinta a la anterior.';
+  if (err.code === 'weak_password') return 'La contraseña es demasiado débil. Prueba con otra más segura.';
+  if (err.code === 'session_not_found' || msg.includes('session')) return 'El enlace de recuperación venció. Solicita uno nuevo.';
+  return 'No se pudo actualizar la contraseña. Intenta de nuevo.';
+}
+
 export default function ResetPassword() {
   const { toast } = useToast();
   const [isReady, setIsReady] = useState(false);
@@ -65,35 +73,17 @@ export default function ResetPassword() {
 
   const onSubmit = async (data: ResetForm) => {
     try {
-      // Get current access token BEFORE updating password (it may be invalidated after)
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      const accessToken = currentSession?.access_token;
-
       const { error } = await supabase.auth.updateUser({ password: data.password });
-      if (error) throw new Error(error.message);
-
-      // Sync new password to our own DB — backend verifies the Supabase token
-      if (accessToken) {
-        const syncResp = await fetch('/api/auth/reset-password-confirm', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${accessToken}`,
-          },
-          body: JSON.stringify({ newPassword: data.password }),
-        });
-        if (!syncResp.ok) {
-          const syncErr = await syncResp.json().catch(() => ({})) as { message?: string };
-          throw new Error(syncErr.message || 'No se pudo sincronizar la contraseña.');
-        }
-      }
+      if (error) throw new Error(resetErrorMessage(error));
 
       clearRecovery();
+      // Cierra la sesion de recuperacion: la persona entra con su nueva contraseña.
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
       setDone(true);
       toast({ title: 'Contraseña actualizada', description: 'Ya puedes iniciar sesión con tu nueva contraseña.' });
       setTimeout(() => { window.location.href = '/login'; }, 2500);
     } catch (err: any) {
-      toast({ title: 'Error', description: err.message || 'No se pudo actualizar la contraseña.', variant: 'destructive' });
+      toast({ title: 'Error', description: err?.message || 'No se pudo actualizar la contraseña.', variant: 'destructive' });
     }
   };
 

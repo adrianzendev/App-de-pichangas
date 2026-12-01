@@ -37,15 +37,22 @@ const cache = new Map<string, { at: number; user: AuthUser | null }>();
 
 /** Fila de `users` de un usuario de Supabase: por `supabase_uid`; si no, por correo (y se enlaza); si no existe, se crea. */
 async function provisionUser(claims: SupabaseClaims): Promise<User | null> {
+  const meta = claims.user_metadata ?? {};
+  // Foto del proveedor (Google): solo se usa si la cuenta aun no tiene una propia.
+  const providerAvatar = meta.avatar_url || meta.picture || null;
+  const withAvatar = async (user: User): Promise<User> => {
+    if (user.avatar || !providerAvatar) return user;
+    return (await storage.updateUser(user.id, { avatar: providerAvatar } as Partial<User>)) ?? { ...user, avatar: providerAvatar };
+  };
   const bySub = await storage.getUserBySupabaseUid(claims.sub);
-  if (bySub) return bySub;
+  if (bySub) return withAvatar(bySub);
   const email = claims.email?.toLowerCase().trim();
   if (!email) return null;
   const byEmail = await storage.getUserByEmail(email);
   if (byEmail) {
-    return (await storage.updateUser(byEmail.id, { supabaseUid: claims.sub } as Partial<User>)) ?? { ...byEmail, supabaseUid: claims.sub };
+    const linked = (await storage.updateUser(byEmail.id, { supabaseUid: claims.sub } as Partial<User>)) ?? { ...byEmail, supabaseUid: claims.sub };
+    return withAvatar(linked);
   }
-  const meta = claims.user_metadata ?? {};
   return storage.createUser({
     name: meta.full_name || meta.name || email.split("@")[0],
     email,
@@ -58,6 +65,7 @@ async function provisionUser(claims: SupabaseClaims): Promise<User | null> {
     tasksCompleted: 0,
     status: "active",
     supabaseUid: claims.sub,
+    avatar: providerAvatar,
   } as any);
 }
 

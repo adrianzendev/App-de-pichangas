@@ -4,30 +4,24 @@ import { completeAuthFromUrl } from '@/lib/auth-session';
 import { useLocation, useSearch } from 'wouter';
 import { Loader2, MailCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { authFetch } from '@/lib/auth-fetch';
 import { isRecoveryPending } from '@/lib/recovery-flag';
 import { queryClient } from '@/lib/queryClient';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { useToast } from '@/hooks/use-toast';
 
-type ServerLogin = { ok: boolean; userType?: string; message?: string; isNewUser?: boolean; code?: string; user?: unknown };
+type ServerLogin = { ok: boolean; userType?: string; message?: string; user?: unknown };
 
-async function loginWithServer(accessToken: string): Promise<ServerLogin> {
+// La sesion de Supabase ya esta establecida: el servidor crea o enlaza la cuenta en la base al pedir el usuario actual.
+async function loadCurrentUser(): Promise<ServerLogin> {
   try {
-    const response = await fetch('/api/auth/social-login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${accessToken}`,
-      },
-      credentials: 'include',
-      body: JSON.stringify({}),
-    });
+    const response = await authFetch('/api/user/current');
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      return { ok: false, message: (data as any).message || 'Error al iniciar sesión.', code: (data as any).code };
+      return { ok: false, message: (data as any).message || 'Error al iniciar sesión.' };
     }
-    const data = await response.json().catch(() => ({}));
-    return { ok: true, userType: data?.user?.userType, isNewUser: data?.isNewUser, user: data?.user };
+    const user = await response.json().catch(() => null);
+    return { ok: !!user, userType: user?.userType, user: user ?? undefined, message: user ? undefined : 'Error al iniciar sesión.' };
   } catch {
     return { ok: false, message: 'Error de conexión con el servidor.' };
   }
@@ -64,7 +58,6 @@ export default function AuthCallback() {
         onError();
         return;
       }
-      if (result.isNewUser) sessionStorage.setItem('fb_new_user', '1');
       enterApp(result);
     }
 
@@ -95,7 +88,7 @@ export default function AuthCallback() {
         if (type === 'signup') {
           await new Promise(r => setTimeout(r, 600));
           const { data: { session } } = await supabase.auth.getSession();
-          const result = session?.access_token ? await loginWithServer(session.access_token) : null;
+          const result = session?.access_token ? await loadCurrentUser() : null;
           if (!result?.ok) {
             setError('Correo verificado, pero no pudimos iniciar tu sesión. Si abriste el enlace en otro navegador, inicia sesión aquí.');
             timeoutId = setTimeout(() => setLocation(ROUTES.login), 4000);
@@ -144,7 +137,7 @@ export default function AuthCallback() {
         // Case A: Supabase already exchanged the code before this effect ran
         const { data: { session: existingSession } } = await supabase.auth.getSession();
         if (existingSession?.access_token) {
-          const result = await loginWithServer(existingSession.access_token);
+          const result = await loadCurrentUser();
           await finishOAuth(result, () => { timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000); });
           return;
         }
@@ -154,7 +147,7 @@ export default function AuthCallback() {
           if (event === 'SIGNED_IN' && session?.access_token) {
             clearTimeout(timeoutId);
             unsubscribe?.();
-            const result = await loginWithServer(session.access_token);
+            const result = await loadCurrentUser();
             await finishOAuth(result, () => { setTimeout(() => setLocation(ROUTES.login), 3000); });
           }
         });

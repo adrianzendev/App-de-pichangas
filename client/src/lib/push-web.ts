@@ -1,4 +1,5 @@
 import { PushError, type PushChannel, type PushPermission } from "@/lib/push-types";
+import { authFetch } from "@/lib/auth-fetch";
 
 // Canal Web Push (navegador / PWA): service worker + clave VAPID. Es el codigo que antes vivia en usePushNotifications.
 
@@ -52,7 +53,7 @@ export const webPushChannel: PushChannel = {
     if (permission !== "granted") throw new PushError("permission-denied");
 
     try {
-      const vapidResponse = await fetch("/api/push/vapid-public-key");
+      const vapidResponse = await authFetch("/api/push/vapid-public-key");
       if (!vapidResponse.ok) throw new PushError("not-configured");
       const { publicKey } = await vapidResponse.json();
 
@@ -80,10 +81,9 @@ export const webPushChannel: PushChannel = {
       }
       if (!subscription) throw new PushError("failed", "Failed to subscribe after retries");
 
-      const response = await fetch("/api/push/subscribe", {
+      const response = await authFetch("/api/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include",
         body: JSON.stringify({ subscription: subscription.toJSON() }),
       });
       if (response.status === 401) throw new PushError("session-expired");
@@ -102,7 +102,7 @@ export const webPushChannel: PushChannel = {
     const subscription = await registration.pushManager.getSubscription();
     if (!subscription) return;
     await subscription.unsubscribe();
-    await fetch("/api/push/unsubscribe", {
+    await authFetch("/api/push/unsubscribe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ endpoint: subscription.endpoint }),

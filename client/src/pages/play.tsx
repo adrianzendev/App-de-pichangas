@@ -458,12 +458,12 @@ export default function PlayPage() {
   const passId = passParams?.id ? matchIdFromParam(passParams.id) : undefined;
   const payId = payParams?.id ? matchIdFromParam(payParams.id) : undefined;
 
-  // Confirmar y pagar: en movil es pantalla aparte; en escritorio vive en el shell del jugador, centrado.
+  // Confirmar y pagar: en movil es pantalla aparte; en escritorio vive en el shell del jugador, pegado a la izquierda como el detalle.
   if (payId && !isDesktop) return <PayPage matchId={payId} user={user} />;
   if (payId) {
     return (
       <PlayerShell active="feed">
-        <div className={cn(PAGE_NARROW, "flex flex-col space-y-3 py-6")}>
+        <div className={cn(PAGE_NARROW, "lg:mx-0 flex flex-col space-y-3 py-6")}>
           <NightBackLink label="Volver al partido" onClick={() => setLocation(PLAY_ROUTES.match(payId))} />
           <NightHeading>Confirmar y pagar</NightHeading>
           <div className="flex w-full flex-1 flex-col">
