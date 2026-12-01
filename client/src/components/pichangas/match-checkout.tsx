@@ -3,11 +3,14 @@ import { useLocation } from "wouter";
 import { Check, Clock, Copy, Info, X } from "lucide-react";
 import { AttachField } from "@/components/ui/attach-field";
 import { formatMinutes } from "@/components/pichangas/hold-countdown";
-import { NightChip, NightEmpty, NightHeading, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { NightChip, NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
 import { NightIconButton, NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
 import { DetailSkeleton, LoadError, NightSkeleton } from "@/components/pichangas/night-states";
+import { SplitLayout } from "@/components/pichangas/split-layout";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { toast } from "@/hooks/use-toast";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { MQ } from "@/lib/breakpoints";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { hasStarted, priceLabel, seatsFromSearch, spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
@@ -55,6 +58,7 @@ interface MatchCheckoutViewProps {
 // Confirmar y pagar: transferencia a la cuenta de la plataforma + comprobante que revisa el administrador.
 export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const [, setLocation] = useLocation();
+  const isDesktop = useMediaQuery(MQ.lg);
   const { data: match, isLoading, isError, isFetching, refetch } = useMatch(matchId);
   const { join } = useJoinLeave(matchId);
   const mine = match?.players.find((p) => p.userId === me.id);
@@ -85,7 +89,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  const page = (node: ReactNode) => <div className={cn(PAGE_NARROW, "lg:mx-0", "px-page-h py-4 lg:px-0")}>{node}</div>;
+  const page = (node: ReactNode) => <div className="px-page-h py-4 lg:px-0">{node}</div>;
   if (isLoading) return page(<DetailSkeleton />);
   if (isError || !match) return page(<LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} />);
 
@@ -162,87 +166,139 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     });
   };
 
+  const timer = (
+    <span className="flex items-center gap-2 rounded-full bg-night-high px-3 py-1 text-label font-bold text-pitch" role="timer" aria-label={"Tiempo para pagar: " + lock}>
+      <span className="size-2 rounded-full bg-pitch" aria-hidden />
+      <span className="tabular-nums">{lock}</span>
+    </span>
+  );
+  const rejected = mine?.receiptStatus === "rejected" && (
+    <p role="alert" className="rounded-lg bg-error-bg p-3 text-label font-bold text-error-strong">Tu comprobante fue rechazado. Envía otro antes de que termine el tiempo.</p>
+  );
+
+  const steps = (
+    <div className="space-y-section-gap" data-testid="pay-manual">
+      <Step n={1} title={account ? "Transfiere por " + account.bankName : "Transfiere"}>
+        {accountsLoading ? (
+          <NightSkeleton className="h-32 w-full" />
+        ) : accounts.length === 0 ? (
+          <p className={cn(surfaceClass(), "p-card-pad text-label text-night-muted")}>Todavía no hay una cuenta de pago configurada. Contacta a soporte.</p>
+        ) : (
+          <>
+            {accounts.length > 1 && (
+              <div role="group" aria-label="Cuenta donde transferir" className="flex flex-wrap gap-2">
+                {accounts.map((a) => (
+                  <NightChip key={a.id} active={a.id === account?.id} onClick={() => setAccountId(a.id)}>{a.bankName}</NightChip>
+                ))}
+              </div>
+            )}
+            {account && (
+              <div className="flex flex-col gap-4 rounded-lg bg-night-high p-card-pad sm:flex-row sm:items-stretch sm:gap-6">
+                <div className="flex min-w-0 flex-col justify-center sm:pr-2">
+                  <p className="text-label text-night-muted">Monto a transferir</p>
+                  <p className="text-heading font-bold text-night-text">{priceLabel(total)}</p>
+                </div>
+                <div className="min-w-0 flex-1 space-y-2 sm:border-l sm:border-night-border sm:pl-6">
+                  <div className="min-w-0">
+                    <p className="text-label text-night-muted">Titular de la cuenta</p>
+                    <p className="truncate text-body font-bold text-night-text">{account.accountHolder}</p>
+                    <p className="truncate text-body font-bold text-night-text" data-testid="pay-account-number">{account.accountNumber}</p>
+                  </div>
+                  <PitchButton onClick={copyNumber}><Copy className="size-icon-md" aria-hidden />Copiar número</PitchButton>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </Step>
+
+      <Step n={2} title="Adjunta el comprobante">
+        <NightInput
+          id="pay-receipt" ref={receiptInput} type="file" accept={RECEIPT_TYPES.join(",")} className="sr-only" tabIndex={-1} aria-hidden data-testid="input-receipt"
+          onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }}
+        />
+        {file && preview ? (
+          <div className={cn(surfaceClass(), "flex items-center gap-3 p-3")}>
+            <img src={preview} alt="Vista previa del comprobante" className="h-20 w-16 shrink-0 rounded-thumb bg-night-high object-contain" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-label font-bold text-night-text">{file.name}</p>
+              <NightLinkButton onClick={() => receiptInput.current?.click()}>Cambiar imagen</NightLinkButton>
+            </div>
+            <NightIconButton aria-label="Quitar comprobante" onClick={() => setFile(null)}><X className="size-icon-md" aria-hidden /></NightIconButton>
+          </div>
+        ) : (
+          <AttachField className="min-h-32 flex-col" onClick={() => receiptInput.current?.click()}>Adjuntar captura del pago</AttachField>
+        )}
+        <p className="text-caption text-night-muted">JPG, PNG o WebP · Máx. {RECEIPT_MAX_MB} MB</p>
+      </Step>
+    </div>
+  );
+
+  const submit = (
+    <PitchButton className="w-full flex-1" isLoading={sendReceipt.isPending} disabled={!file || join.isPending} onClick={sendProof}>
+      {sendReceipt.isPending ? "Enviando…" : "Enviar comprobante"}
+    </PitchButton>
+  );
+
+  // Escritorio: misma rejilla que el detalle (SplitLayout). Pasos y envio a la izquierda; plazo y resumen a la derecha.
+  if (isDesktop) {
+    return (
+      <SplitLayout
+        main={(
+          <>
+            {rejected}
+            {steps}
+            <div className="space-y-2">
+              {submit}
+              {!file && <p className="text-center text-label text-night-muted">Adjunta la captura para continuar</p>}
+            </div>
+          </>
+        )}
+        aside={(
+          <>
+            <div className="flex items-center justify-between gap-3 rounded-full bg-night-high px-4 py-2 text-label text-night-muted">
+              <span>Tiempo para completar el pago</span>
+              {timer}
+            </div>
+            <section className="space-y-3 rounded-lg border border-night-border p-card-pad" aria-label="Resumen de la reserva">
+              <h2 className="text-subheading font-semibold text-night-text">Resumen de la reserva</h2>
+              <div>
+                <p className="text-body font-semibold text-night-text">{match.title}</p>
+                <p className="text-label text-night-muted">{seats} {seats === 1 ? "entrada" : "entradas"} × {priceLabel(Number(match.pricePerPlayer))}</p>
+              </div>
+              <div className="flex items-center justify-between border-t border-night-border pt-3">
+                <p className="text-body font-semibold text-night-text">Total a pagar</p>
+                <p className="text-heading font-bold text-night-text">{priceLabel(total)}</p>
+              </div>
+            </section>
+            <p className="flex items-start gap-2 text-label text-night-muted">
+              <Info className="size-icon-md shrink-0" aria-hidden />
+              Tus cupos se mantienen reservados mientras revisamos tu comprobante.
+            </p>
+          </>
+        )}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      {/* Columna de lectura pegada a la izquierda en escritorio, como el detalle del partido. */}
-      <div className={cn(PAGE_NARROW, "lg:mx-0", "flex-1 space-y-section-gap px-page-h py-4 lg:px-0 lg:pb-6")}>
-        <div className="flex justify-end">
-          <span className="flex items-center gap-2 rounded-full bg-night-high px-3 py-1 text-label font-bold text-pitch" role="timer" aria-label={`Tiempo para pagar: ${lock}`}>
-            <span className="size-2 rounded-full bg-pitch" aria-hidden />
-            <span className="tabular-nums">{lock}</span>
-          </span>
-        </div>
-
-        {mine?.receiptStatus === "rejected" && (
-          <p role="alert" className="rounded-lg bg-error-bg p-3 text-label font-bold text-error-strong">Tu comprobante fue rechazado. Envía otro antes de que termine el tiempo.</p>
-        )}
-
-        <div className="space-y-section-gap" data-testid="pay-manual">
-          <Step n={1} title="Transfiere">
-            {accountsLoading ? (
-              <NightSkeleton className="h-32 w-full" />
-            ) : accounts.length === 0 ? (
-              <p className={cn(surfaceClass(), "p-card-pad text-label text-night-muted")}>Todavía no hay una cuenta de pago configurada. Contacta a soporte.</p>
-            ) : (
-              <>
-                {accounts.length > 1 && (
-                  <div role="group" aria-label="Cuenta donde transferir" className="flex flex-wrap gap-2">
-                    {accounts.map((a) => (
-                      <NightChip key={a.id} active={a.id === account?.id} onClick={() => setAccountId(a.id)}>{a.bankName}</NightChip>
-                    ))}
-                  </div>
-                )}
-                {account && (
-                  <div className={cn(surfaceClass(), "space-y-3 p-card-pad")}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-caption font-bold text-night-muted">{account.bankName} · {account.accountType}</p>
-                        <p className="truncate text-body font-bold text-night-text" data-testid="pay-account-number">{account.accountNumber}</p>
-                        <p className="truncate text-label text-night-muted">{account.accountHolder}</p>
-                      </div>
-                      <NightIconButton aria-label="Copiar número de cuenta" onClick={copyNumber}><Copy className="size-icon-md" aria-hidden /></NightIconButton>
-                    </div>
-                    <p className="text-label text-night-text">Monto a transferir: <span className="font-bold">{priceLabel(total)}</span></p>
-                  </div>
-                )}
-              </>
-            )}
-          </Step>
-
-          <Step n={2} title="Adjunta el comprobante">
-            <NightInput
-              id="pay-receipt" ref={receiptInput} type="file" accept={RECEIPT_TYPES.join(",")} className="sr-only" tabIndex={-1} aria-hidden data-testid="input-receipt"
-              onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }}
-            />
-            {file && preview ? (
-              <div className={cn(surfaceClass(), "flex items-center gap-3 p-3")}>
-                <img src={preview} alt="Vista previa del comprobante" className="h-20 w-16 shrink-0 rounded-thumb bg-night-high object-contain" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-label font-bold text-night-text">{file.name}</p>
-                  <NightLinkButton onClick={() => receiptInput.current?.click()}>Cambiar imagen</NightLinkButton>
-                </div>
-                <NightIconButton aria-label="Quitar comprobante" onClick={() => setFile(null)}><X className="size-icon-md" aria-hidden /></NightIconButton>
-              </div>
-            ) : (
-              <AttachField onClick={() => receiptInput.current?.click()}>Adjuntar captura del pago</AttachField>
-            )}
-            <p className="text-caption text-night-muted">JPG, PNG o WebP · máx. {RECEIPT_MAX_MB} MB. Tu entrada se mantiene reservada mientras el administrador revisa el comprobante.</p>
-          </Step>
-        </div>
+      <div className="flex-1 space-y-section-gap px-page-h py-4">
+        <div className="flex justify-end">{timer}</div>
+        {rejected}
+        {steps}
       </div>
 
-      <div className={cn(PAGE_NARROW, "lg:mx-0", "sticky bottom-0 border border-night-high bg-night-container px-page-h py-4 lg:rounded-lg lg:p-6")}>
+      <div className="sticky bottom-0 border border-night-high bg-night-container px-page-h py-4">
         <div className="flex w-full items-center justify-between gap-4">
           <div>
             <p className="text-label font-bold text-night-muted">Total</p>
             <p className="text-subheading font-bold text-pitch">{priceLabel(total)}</p>
           </div>
-          <PitchButton className="flex-1" isLoading={sendReceipt.isPending} disabled={!file || join.isPending} onClick={sendProof}>
-            {sendReceipt.isPending ? "Enviando…" : "Enviar comprobante"}
-          </PitchButton>
+          {submit}
         </div>
         {/* Zona segura del telefono (barra de gestos) bajo la barra. */}
-        <div className="h-safe-bottom lg:hidden" aria-hidden />
+        <div className="h-safe-bottom" aria-hidden />
       </div>
     </div>
   );

@@ -17,6 +17,7 @@ import { InfoRow, MatchInfo } from "@/components/pichangas/match-info";
 import { NightBadge, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
 import { DetailSkeleton, LoadError } from "@/components/pichangas/night-states";
 import { toast } from "@/hooks/use-toast";
+import { SplitLayout } from "@/components/pichangas/split-layout";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { MQ } from "@/lib/breakpoints";
 import { cn } from "@/lib/utils";
@@ -337,8 +338,10 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
           </div>
         </div>
 
-        <div className="grid gap-section-gap lg:grid-cols-7 lg:items-start lg:gap-8">
-          <div className="min-w-0 space-y-section-gap lg:col-span-4">
+        <SplitLayout
+          aside={isDesktop ? reservation : null}
+          main={(
+            <>
             <div className="relative h-36 overflow-hidden rounded-lg bg-night-high lg:h-72">
               <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className="h-full w-full" />
             </div>
@@ -365,9 +368,9 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
               onRemoveGuest={() => changeHeld(-1)}
               busy={busy}
             />
-          </div>
-          {isDesktop && reservation && <div className="sticky top-6 min-w-0 lg:col-span-3">{reservation}</div>}
-        </div>
+            </>
+          )}
+        />
 
         {waitlist.length > 0 && (
           <SectionCard title="Suplentes" description="Entran por orden de llegada si alguien se baja.">
