@@ -2,17 +2,19 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Form, FormControl, FormField, FormItem, FormMessage, OutlinedFormControl } from '@/components/ui/form';
-import { useToast } from '@/hooks/use-toast';
+import { ArrowLeft, Check } from 'lucide-react';
+import { useLocation } from 'wouter';
 import { supabase } from '@/lib/supabase';
 import { clearRecovery } from '@/lib/recovery-flag';
+import { ROUTES } from '@/lib/routes';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthHeader } from '@/components/auth/auth-header';
+import { AuthAlert } from '@/components/auth/auth-alert';
 import { AuthNotice } from '@/components/auth/auth-notice';
-import { PasswordInput } from '@/components/ui/password-input';
+import { AuthPasswordInput } from '@/components/auth/auth-password-field';
+import { NightField, NightLinkButton } from '@/components/pichangas/night-controls';
+import { PitchButton } from '@/components/pichangas/night-ui';
+import { Spinner } from '@/components/ui/spinner';
 
 const resetSchema = z.object({
   password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
@@ -33,15 +35,17 @@ function resetErrorMessage(err: { code?: string; message?: string }): string {
 }
 
 export default function ResetPassword() {
-  const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [isReady, setIsReady] = useState(false);
   const [userEmail, setUserEmail] = useState('');
   const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
 
   const form = useForm<ResetForm>({
     resolver: zodResolver(resetSchema),
     defaultValues: { password: '', confirmPassword: '' },
   });
+  const { register, formState: { errors, isSubmitting } } = form;
 
   useEffect(() => {
     let unsubscribe: (() => void) | null = null;
@@ -72,104 +76,68 @@ export default function ResetPassword() {
   }, []);
 
   const onSubmit = async (data: ResetForm) => {
+    setError('');
     try {
-      const { error } = await supabase.auth.updateUser({ password: data.password });
-      if (error) throw new Error(resetErrorMessage(error));
+      const { error: updateError } = await supabase.auth.updateUser({ password: data.password });
+      if (updateError) throw new Error(resetErrorMessage(updateError));
 
       clearRecovery();
       // Cierra la sesion de recuperacion: la persona entra con su nueva contraseña.
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
       setDone(true);
-      toast({ title: 'Contraseña actualizada', description: 'Ya puedes iniciar sesión con tu nueva contraseña.' });
-      setTimeout(() => { window.location.href = '/login'; }, 2500);
-    } catch (err: any) {
-      toast({ title: 'Error', description: err?.message || 'No se pudo actualizar la contraseña.', variant: 'destructive' });
+      setTimeout(() => setLocation(ROUTES.login), 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo actualizar la contraseña.');
     }
   };
 
+  const backToLogin = (
+    <NightLinkButton className="self-center" onClick={() => setLocation(ROUTES.login)}>
+      <ArrowLeft className="size-icon-md" aria-hidden />
+      Volver al inicio de sesión
+    </NightLinkButton>
+  );
+
   return (
     <AuthShell>
-          <AuthHeader title="Nueva contraseña" subtitle="Elige una contraseña segura para tu cuenta" />
+      <AuthHeader title="Nueva contraseña" subtitle="Elige una contraseña segura para tu cuenta" />
 
-          {done ? (
-            <AuthNotice title="¡Contraseña actualizada!">Redirigiendo al inicio de sesión…</AuthNotice>
-          ) : !isReady ? (
-            <div className="flex flex-col items-center gap-6 text-center">
-              <Loader2 className="size-icon-badge animate-spin text-primary-600" />
-              <div className="flex flex-col gap-1">
-                <p className="text-body text-gray-700">Verificando enlace de recuperación…</p>
-                <p className="text-caption text-gray-700">Si este mensaje persiste, el enlace puede haber expirado.</p>
-              </div>
-              <Button
-                type="button"
-                variant="link"
-                onClick={() => { window.location.href = '/login'; }}
-                size="touch"
-              >
-                Volver al inicio de sesión
-              </Button>
-            </div>
-          ) : (
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
-                {userEmail && (
-                  <p className="text-caption text-gray-700">
-                    Cambiando contraseña para <span className="font-medium text-gray-900">{userEmail}</span>
-                  </p>
-                )}
-
-                <div className="flex flex-col gap-field-gap">
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <OutlinedFormControl label="Nueva contraseña">
-                        <FormControl>
-                          <PasswordInput
-                            {...field}
-                           
-                            autoComplete="new-password"
-                          />
-                        </FormControl>
-                      </OutlinedFormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="confirmPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <OutlinedFormControl label="Confirmar contraseña">
-                        <FormControl>
-                          <PasswordInput
-                            {...field}
-                           
-                            autoComplete="new-password"
-                          />
-                        </FormControl>
-                      </OutlinedFormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                </div>
-
-                <Button size="lg"
-                  type="submit"
-                  disabled={form.formState.isSubmitting}
-                  className="w-full"
-                >
-                  {form.formState.isSubmitting ? (
-                    <><Loader2 className="size-icon-lg animate-spin mr-2" />Guardando…</>
-                  ) : 'Guardar nueva contraseña'}
-                </Button>
-              </form>
-            </Form>
+      {done ? (
+        <AuthNotice icon={Check} title="¡Contraseña actualizada!">Ya puedes iniciar sesión con tu nueva contraseña. Redirigiendo…</AuthNotice>
+      ) : !isReady ? (
+        <div className="flex flex-col items-center gap-6 text-center">
+          <Spinner size="lg" />
+          <div className="flex flex-col gap-1">
+            <p className="text-body text-night-muted">Verificando enlace de recuperación…</p>
+            <p className="text-caption text-night-muted">Si este mensaje persiste, el enlace puede haber expirado.</p>
+          </div>
+          {backToLogin}
+        </div>
+      ) : (
+        <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
+          {userEmail && (
+            <p className="text-caption text-night-muted">
+              Cambiando contraseña para <span className="font-bold text-night-text">{userEmail}</span>
+            </p>
           )}
+
+          <div className="flex flex-col gap-field-gap">
+            <NightField label="Nueva contraseña" required error={errors.password?.message}>
+              {(control) => <AuthPasswordInput autoComplete="new-password" data-testid="input-password" toggleTestId="button-toggle-password" {...control} {...register('password')} />}
+            </NightField>
+
+            <NightField label="Confirmar contraseña" required error={errors.confirmPassword?.message}>
+              {(control) => <AuthPasswordInput autoComplete="new-password" data-testid="input-confirm-password" {...control} {...register('confirmPassword')} />}
+            </NightField>
+          </div>
+
+          {error && <AuthAlert>{error}</AuthAlert>}
+
+          <PitchButton type="submit" isLoading={isSubmitting} className="w-full" data-testid="button-submit">
+            {isSubmitting ? 'Guardando…' : 'Guardar nueva contraseña'}
+          </PitchButton>
+        </form>
+      )}
     </AuthShell>
   );
 }

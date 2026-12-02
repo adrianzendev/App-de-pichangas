@@ -2,26 +2,27 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem, FormMessage, OutlinedFormControl } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
+import { MailCheck } from "lucide-react";
+import { useLocation } from "wouter";
 import { queryClient } from "@/lib/queryClient";
 import { queuePwaBannerForNextLoad } from "@/hooks/use-pwa-trigger";
-import { useLocation } from "wouter";
 import { useRedirectIfLoggedIn } from "@/hooks/use-redirect-if-logged-in";
-import { Loader2, MailCheck } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { authRedirectUrl } from "@/lib/auth-redirect";
-import { AUTH_ROUTES, PLAY_ROUTES } from "@/lib/routes";
+import { AUTH_ROUTES, PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthHeader } from "@/components/auth/auth-header";
+import { AuthAlert } from "@/components/auth/auth-alert";
 import { AuthNotice } from "@/components/auth/auth-notice";
+import { AuthOutlineButton } from "@/components/auth/auth-outline-button";
+import { AuthPasswordInput } from "@/components/auth/auth-password-field";
 import { AuthDivider, GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { LegalLinks } from "@/components/auth/legal-links";
+import { NightField, NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
+import { PitchButton } from "@/components/pichangas/night-ui";
 import { authFetch } from "@/lib/auth-fetch";
 import { trackEvent } from "@/lib/pixel";
-import { PasswordInput } from "@/components/ui/password-input";
 
 const registerSchema = z.object({
   email: z.string().email("Ingresa un email válido"),
@@ -34,40 +35,37 @@ export default function Register() {
   const [, setLocation] = useLocation();
   useRedirectIfLoggedIn();
   const [emailSent, setEmailSent] = useState(false);
-  const [registeredEmail, setRegisteredEmail] = useState('');
+  const [registeredEmail, setRegisteredEmail] = useState("");
   const [duplicateEmail, setDuplicateEmail] = useState(false);
-  const { toast } = useToast();
+  const [error, setError] = useState("");
 
   const form = useForm<RegisterForm>({
     resolver: zodResolver(registerSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    }
+    defaultValues: { email: "", password: "" },
   });
+  const { register, formState: { errors, isSubmitting } } = form;
 
   const onSubmit = async (data: RegisterForm) => {
+    setError("");
     try {
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email: data.email.trim(),
         password: data.password,
-        options: { emailRedirectTo: authRedirectUrl(AUTH_ROUTES.callback) }
+        options: { emailRedirectTo: authRedirectUrl(AUTH_ROUTES.callback) },
       });
 
       if (signUpError) {
-        const msg = (signUpError.message || '').toLowerCase();
-        if (signUpError.code === 'user_already_exists' || msg.includes('already registered')) {
+        const msg = (signUpError.message || "").toLowerCase();
+        if (signUpError.code === "user_already_exists" || msg.includes("already registered")) {
           setDuplicateEmail(true);
         } else {
-          toast({
-            title: "Error en el registro",
-            description: signUpError.status === 429 || signUpError.code === 'over_email_send_rate_limit'
+          setError(
+            signUpError.status === 429 || signUpError.code === "over_email_send_rate_limit"
               ? "Demasiados intentos. Intenta de nuevo en unos minutos."
-              : signUpError.code === 'weak_password'
+              : signUpError.code === "weak_password"
                 ? "La contraseña es demasiado débil. Prueba con otra más segura."
                 : "No se pudo crear la cuenta. Intenta de nuevo.",
-            variant: "destructive"
-          });
+          );
         }
         return;
       }
@@ -78,7 +76,7 @@ export default function Register() {
         return;
       }
 
-      trackEvent('CompleteRegistration', { userType: 'student' });
+      trackEvent("CompleteRegistration", { userType: "student" });
 
       if (!signUpData.session) {
         // Confirmacion de correo activa: sin sesion hasta que abra el enlace.
@@ -91,140 +89,97 @@ export default function Register() {
       queryClient.clear();
       const response = await authFetch("/api/user/current");
       if (response.ok) queryClient.setQueryData(["/api/user/current"], await response.json());
-      toast({ title: "Registro exitoso", description: "Bienvenido a Pelota Amarilla" });
+      toast({ title: "Registro exitoso", description: "Bienvenido a Pichanguito" });
       queuePwaBannerForNextLoad();
       // Client-side nav, not a hard reload: see CLAUDE.md (/login bounce).
       setLocation(PLAY_ROUTES.feed);
     } catch {
-      toast({
-        title: "Error de conexión",
-        description: "No se pudo conectar al servidor",
-        variant: "destructive"
-      });
+      setError("No se pudo conectar al servidor. Revisa tu conexión e inténtalo de nuevo.");
     }
   };
 
-  // Email verification sent — show informational panel (soft block, phase 1)
+  // Verificacion de correo enviada: panel informativo.
   if (emailSent) {
     return (
       <AuthShell>
-          <AuthNotice
-            icon={MailCheck}
-            title="Revisa tu correo"
-            pageTitle
-            hint={<>
-              <p className="font-medium">¿No recibiste el correo?</p>
-              <p>Revisa tu carpeta de spam. Puede tardar unos minutos.</p>
-            </>}
-            actions={
-              <Button size="lg" onClick={() => setLocation('/login')} className="w-full">
-                Ir a iniciar sesión
-              </Button>
-            }
-          >
-            Te enviamos un enlace de confirmación a{' '}
-            <span className="font-medium text-gray-900">{registeredEmail}</span>.
-            Haz clic en el enlace para confirmar tu cuenta y luego inicia sesión.
-          </AuthNotice>
+        <AuthNotice
+          icon={MailCheck}
+          title="Revisa tu correo"
+          pageTitle
+          hint={<>
+            <p className="font-bold">¿No recibiste el correo?</p>
+            <p>Revisa tu carpeta de spam. Puede tardar unos minutos.</p>
+          </>}
+          actions={<PitchButton className="w-full" onClick={() => setLocation(ROUTES.login)}>Ir a iniciar sesión</PitchButton>}
+        >
+          Te enviamos un enlace de confirmación a <span className="font-bold text-night-text">{registeredEmail}</span>.
+          Haz clic en el enlace para confirmar tu cuenta y luego inicia sesión.
+        </AuthNotice>
       </AuthShell>
     );
   }
 
   return (
     <AuthShell>
-          <AuthHeader
-            title="Crear cuenta"
-            subtitle="Crea tu cuenta para anotarte a pichangas."
-          />
+      <AuthHeader title="Crear cuenta" />
 
-          <GoogleAuthButton />
+      <GoogleAuthButton />
 
-          <AuthDivider />
+      <AuthDivider />
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
-              {/* Sin etiqueta visible (placeholder); el label sr-only conserva el nombre accesible. */}
-              <div className="flex flex-col gap-field-gap">
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <OutlinedFormControl label="Correo electrónico">
-                        <FormControl>
-                          <Input
-                            type="email"
-                            placeholder="correo@ejemplo.com"
-                            autoComplete="email"
-                            {...field}
-                            onChange={(e) => { field.onChange(e); setDuplicateEmail(false); }}
-                            data-testid="input-email"
-                          />
-                        </FormControl>
-                      </OutlinedFormControl>
-                      <FormMessage />
-                      {duplicateEmail && (
-                        <p className="mt-1 text-caption text-error-fg">
-                          Este correo ya está registrado.{" "}
-                          <button type="button" onClick={() => setLocation("/login")} className="font-medium underline hover:opacity-80">
-                            Inicia sesión
-                          </button>
-                        </p>
-                      )}
-                    </FormItem>
-                  )}
-                />
+      <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError("")} className="flex flex-col gap-6" noValidate>
+        <div className="flex flex-col gap-field-gap">
+          <NightField
+            label="Correo electrónico"
+            required
+            error={errors.email?.message || (duplicateEmail && "Este correo ya está registrado. Inicia sesión.")}
+          >
+            {(control) => (
+              <NightInput
+                type="email"
+                placeholder="correo@ejemplo.com"
+                autoComplete="email"
+                data-testid="input-email"
+                {...control}
+                {...register("email", { onChange: () => setDuplicateEmail(false) })}
+              />
+            )}
+          </NightField>
 
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <OutlinedFormControl label="Contraseña">
-                        <FormControl>
-                          <PasswordInput
-                            placeholder="Mínimo 6 caracteres"
-                            autoComplete="new-password"
-                            {...field}
-                            data-testid="input-password"
-                            toggleTestId="button-toggle-password"
-                          />
-                        </FormControl>
-                      </OutlinedFormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+          <NightField label="Contraseña" required error={errors.password?.message}>
+            {(control) => (
+              <AuthPasswordInput
+                placeholder="Mínimo 6 caracteres"
+                autoComplete="new-password"
+                data-testid="input-password"
+                toggleTestId="button-toggle-password"
+                {...control}
+                {...register("password")}
+              />
+            )}
+          </NightField>
+        </div>
 
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                disabled={form.formState.isSubmitting}
-                data-testid="button-submit"
-              >
-                {form.formState.isSubmitting ? (
-                  <><Loader2 className="size-icon-lg animate-spin mr-2" />Creando cuenta…</>
-                ) : 'Crear cuenta'}
-              </Button>
-            </form>
-          </Form>
+        {duplicateEmail && (
+          <NightLinkButton className="self-start" onClick={() => setLocation(ROUTES.login)}>
+            Ya tengo cuenta: iniciar sesión
+          </NightLinkButton>
+        )}
 
-          <div className="mt-auto space-y-3 pt-2 text-center">
-            <p className="text-body text-gray-700">¿Ya tienes cuenta?</p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="lg"
-              className="w-full"
-              onClick={() => setLocation("/login")}
-              data-testid="link-login"
-            >
-              Inicia sesión
-            </Button>
-          </div>
-          <LegalLinks />
+        {error && <AuthAlert>{error}</AuthAlert>}
+
+        <PitchButton type="submit" isLoading={isSubmitting} className="w-full" data-testid="button-submit">
+          {isSubmitting ? "Creando cuenta…" : "Crear cuenta"}
+        </PitchButton>
+      </form>
+
+      <div className="mt-auto space-y-3 text-center">
+        <p className="text-body text-night-muted">¿Ya tienes cuenta?</p>
+        <AuthOutlineButton onClick={() => setLocation(ROUTES.login)} data-testid="link-login">
+          Iniciar sesión
+        </AuthOutlineButton>
+      </div>
+      <LegalLinks />
     </AuthShell>
   );
 }

@@ -2,7 +2,6 @@ import { MOCK_HOST_EMAILS } from "@shared/mock-hosts";
 import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -11,9 +10,13 @@ import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthAlert } from '@/components/auth/auth-alert';
 import { AuthDivider, GoogleAuthButton } from '@/components/auth/google-auth-button';
+import { AuthOutlineButton } from '@/components/auth/auth-outline-button';
+import { AuthPasswordInput } from '@/components/auth/auth-password-field';
+import { DevQuickLogin } from '@/components/auth/dev-quick-login';
 import { LegalLinks } from '@/components/auth/legal-links';
+import { NightField, NightInput, NightLinkButton } from '@/components/pichangas/night-controls';
 import { PitchButton } from '@/components/pichangas/night-ui';
-import { ADMIN_ROUTES, PLAY_ROUTES } from "@/lib/routes";
+import { ADMIN_ROUTES, AUTH_ROUTES, ROUTES } from "@/lib/routes";
 import { supabase } from '@/lib/supabase';
 import { authFetch } from '@/lib/auth-fetch';
 import { consumePostLogin } from '@/lib/post-login';
@@ -153,87 +156,62 @@ export default function LoginPage() {
   const players = mockUsers.filter((u: User) => !hosts.includes(u));
   const admin = byPin(users.filter((u: User) => u.userType === 'admin'));
 
-  const [showPassword, setShowPassword] = useState(false);
+
   const { register, formState: { errors } } = form;
-  const field = "h-12 w-full rounded-sm bg-night-lowest px-4 text-base text-night-text placeholder:text-night-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-crimson";
-  const label = "text-caption font-bold uppercase text-night-muted";
 
   return (
-    <AuthShell night>
-      <AuthHeader night title="Iniciar sesión" />
+    <AuthShell>
+      <AuthHeader title="Iniciar sesión" />
 
-      <GoogleAuthButton night />
+      <GoogleAuthButton />
 
-      <AuthDivider night />
+      <AuthDivider />
 
-      <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-5">
-        <div className="space-y-1">
-          <label htmlFor="login-email" className={label}>Correo electrónico</label>
-          <input id="login-email" type="email" placeholder="correo@ejemplo.com" autoComplete="email" data-testid="input-email" aria-invalid={!!errors.email} className={field} {...register('email')} />
-          {errors.email && <p className="text-caption font-bold text-crimson">{errors.email.message}</p>}
+      <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
+        <div className="flex flex-col gap-field-gap">
+          <NightField label="Correo electrónico" required error={errors.email?.message}>
+            {(control) => (
+              <NightInput type="email" placeholder="correo@ejemplo.com" autoComplete="email" data-testid="input-email" {...control} {...register('email')} />
+            )}
+          </NightField>
+
+          <NightField label="Contraseña" required error={errors.password?.message}>
+            {(control) => (
+              <AuthPasswordInput autoComplete="current-password" data-testid="input-password" toggleTestId="button-toggle-password" {...control} {...register('password')} />
+            )}
+          </NightField>
         </div>
 
-        <div className="space-y-1">
-          <label htmlFor="login-password" className={label}>Contraseña</label>
-          <div className="relative">
-            <input id="login-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" data-testid="input-password" aria-invalid={!!errors.password} className={`${field} pr-12`} {...register('password')} />
-            <button
-              type="button"
-              aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              data-testid="button-toggle-password"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-night-muted hover:text-night-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch"
-            >
-              {showPassword ? <EyeOff className="size-icon-md" aria-hidden /> : <Eye className="size-icon-md" aria-hidden />}
-            </button>
-          </div>
-          {errors.password && <p className="text-caption font-bold text-crimson">{errors.password.message}</p>}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setLocation('/forgot-password')}
-          className="self-end rounded-sm text-label font-bold text-pitch hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch"
-        >
+        <NightLinkButton className="self-end" onClick={() => setLocation(AUTH_ROUTES.forgotPassword)}>
           ¿Olvidaste tu contraseña?
-        </button>
+        </NightLinkButton>
 
-        {error && <AuthAlert className="bg-crimson-container text-crimson">{error}</AuthAlert>}
+        {error && <AuthAlert>{error}</AuthAlert>}
 
-        <PitchButton type="submit" disabled={loginMutation.isPending} className="w-full" data-testid="button-submit">
-          {loginMutation.isPending ? (<><Loader2 className="size-icon-lg animate-spin" />Iniciando sesión…</>) : 'Iniciar sesión'}
+        <PitchButton type="submit" isLoading={loginMutation.isPending} className="w-full" data-testid="button-submit">
+          {loginMutation.isPending ? 'Iniciando sesión…' : 'Iniciar sesión'}
         </PitchButton>
       </form>
 
-      <div className="mt-auto space-y-3 pt-2 text-center">
+      <div className="mt-auto space-y-3 text-center">
         <p className="text-body text-night-muted">¿No tienes cuenta?</p>
-        <button
-          type="button"
-          onClick={() => setLocation('/register')}
-          data-testid="link-register"
-          className="flex h-12 w-full items-center justify-center rounded-control border border-night-border bg-transparent text-body font-bold text-night-text transition-colors duration-fast hover:bg-night-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch"
-        >
+        <AuthOutlineButton onClick={() => setLocation(ROUTES.register)} data-testid="link-register">
           Crear cuenta
-        </button>
+        </AuthOutlineButton>
       </div>
-      <LegalLinks night />
+      <LegalLinks />
 
       {/* Acceso rapido: solo en desarrollo. */}
       {import.meta.env.DEV && (
-        <div className="space-y-3">
-          {[{ title: 'Anfitriones de prueba (organizan partidos)', users: hosts }, { title: 'Jugadores de prueba', users: players }, { title: 'Administración', users: admin }].filter((g) => g.users.length > 0).map((g) => (
-            <div key={g.title}>
-              <p className="mb-2 text-caption font-bold uppercase text-night-muted">{g.title}</p>
-              <div className="grid grid-cols-2 gap-2">
-                {g.users.map((u) => (
-                  <PitchButton key={u.id} variant="secondary" className="truncate px-3" disabled={loginMutation.isPending} title={u.email} onClick={() => handleTestLogin(u.email)} data-testid={`quick-login-${u.id}`}>
-                    <span className="truncate">{u.name || u.email.split('@')[0]}</span>
-                  </PitchButton>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <DevQuickLogin
+          groups={[
+            { title: 'Anfitriones de prueba (organizan partidos)', users: hosts },
+            { title: 'Jugadores de prueba', users: players },
+            { title: 'Administración', users: admin },
+          ]}
+          onLogin={handleTestLogin}
+          disabled={loginMutation.isPending}
+        />
       )}
     </AuthShell>
   );

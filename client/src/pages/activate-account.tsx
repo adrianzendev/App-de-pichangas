@@ -1,8 +1,9 @@
 import { useLocation } from 'wouter';
-import { Button } from '@/components/ui/button';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthNotice } from '@/components/auth/auth-notice';
+import { AuthOutlineButton } from '@/components/auth/auth-outline-button';
+import { PitchButton } from '@/components/pichangas/night-ui';
 import { AUTH_ROUTES, ROUTES } from '@/lib/routes';
 
 // /activate-account?token=...: el enlace de activacion propio (token del servidor) ya no existe. Las contrasenas se
@@ -18,12 +19,12 @@ export default function ActivateAccount() {
         title="Define tu contraseña desde aquí"
         actions={
           <>
-            <Button size="lg" className="w-full" onClick={() => setLocation(AUTH_ROUTES.forgotPassword)} data-testid="button-go-forgot">
+            <PitchButton className="w-full" onClick={() => setLocation(AUTH_ROUTES.forgotPassword)} data-testid="button-go-forgot">
               Definir mi contraseña
-            </Button>
-            <Button size="lg" variant="secondary" className="w-full" onClick={() => setLocation(ROUTES.login)} data-testid="button-go-login">
+            </PitchButton>
+            <AuthOutlineButton onClick={() => setLocation(ROUTES.login)} data-testid="button-go-login">
               Ir a iniciar sesión
-            </Button>
+            </AuthOutlineButton>
           </>
         }
       >

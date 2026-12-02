@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { ADMIN_ROUTES, AUTH_ROUTES, PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import { completeAuthFromUrl } from '@/lib/auth-session';
 import { useLocation, useSearch } from 'wouter';
-import { Loader2, MailCheck } from 'lucide-react';
+import { MailCheck } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { authFetch } from '@/lib/auth-fetch';
 import { consumePostLogin } from '@/lib/post-login';
 import { isRecoveryPending } from '@/lib/recovery-flag';
 import { queryClient } from '@/lib/queryClient';
 import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthNotice } from '@/components/auth/auth-notice';
+import { Spinner } from '@/components/ui/spinner';
 import { useToast } from '@/hooks/use-toast';
 
 type ServerLogin = { ok: boolean; userType?: string; message?: string; user?: unknown };
@@ -180,26 +182,16 @@ export default function AuthCallback() {
 
   return (
     <AuthShell>
-      <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
+      <div role="status">
         {error ? (
-          <>
-            <h1 className="text-heading font-bold text-gray-900">No pudimos continuar</h1>
-            <p className="text-body text-gray-700">{error}</p>
-            <p className="text-caption text-gray-700">Redirigiendo al login…</p>
-          </>
+          <AuthNotice pageTitle title="No pudimos continuar" hint={<p>Redirigiendo al login…</p>}>{error}</AuthNotice>
         ) : verified ? (
-          <>
-            <div className="size-avatar-lg bg-primary-100 rounded-full flex items-center justify-center">
-              <MailCheck className="size-icon-xl text-primary-600" />
-            </div>
-            <h1 className="text-heading font-bold text-gray-900">¡Email verificado!</h1>
-            <p className="text-body text-gray-700">Tu cuenta está confirmada. Redirigiendo…</p>
-          </>
+          <AuthNotice pageTitle icon={MailCheck} title="¡Email verificado!">Tu cuenta está confirmada. Redirigiendo…</AuthNotice>
         ) : (
-          <>
-            <Loader2 className="size-icon-xl animate-spin text-primary-600" />
-            <h1 className="text-heading font-bold text-gray-900">Completando autenticación…</h1>
-          </>
+          <div className="flex flex-col items-center gap-6 text-center">
+            <Spinner size="lg" />
+            <h1 className="text-heading font-bold text-night-text">Completando autenticación…</h1>
+          </div>
         )}
       </div>
     </AuthShell>
