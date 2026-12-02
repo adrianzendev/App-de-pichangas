@@ -89,7 +89,9 @@ export function ProfileMenuButton({ className = "", align = "right", placement =
                 data-testid={a.testId}
                 className={cn(
                   "flex h-menu-row w-full items-center gap-3 rounded-md px-3 text-left text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                  a.danger ? "mt-2 text-error-fg hover:bg-error-bg hover:text-error-strong" : "text-gray-900 hover:bg-gray-50"
+                  // Hover sin relleno (ni gris ni rosado): solo subrayado y, en cerrar sesion, el rojo mas fuerte.
+                  "underline-offset-4 hover:underline",
+                  a.danger ? "mt-2 text-error-fg hover:text-error-strong" : "text-gray-900"
                 )}
               >
                 <a.icon className="size-icon-lg shrink-0" aria-hidden />
