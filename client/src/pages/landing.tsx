@@ -98,7 +98,8 @@ function UpcomingMatches() {
   const next = matches.slice(0, 3);
 
   return (
-    <section className={`${CARD} space-y-6`} aria-label="Próximas pichangas">
+    // Sin tarjeta contenedora: cada pichanga ya es su propia tarjeta sobre el canvas.
+    <section className="space-y-6 py-2" aria-label="Próximas pichangas">
       <SectionTitle id="pichangas" aside={city ? <CitySelect value={city} cities={cities} onChange={setCity} /> : undefined}>Próximas pichangas</SectionTitle>
       {venuesLoading || isLoading || (!city && cities.length > 0) ? (
         <div className="grid grid-cols-1 gap-3" role="status" aria-label="Cargando pichangas">
