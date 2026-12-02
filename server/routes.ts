@@ -236,6 +236,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     await sendActivationEmail(user.email, user.name, token, kind);
   };
 
+  // Migracion al vuelo a Supabase Auth: las cuentas anteriores a Supabase tienen su contrasena como hash local y Supabase no la
+  // conoce. Si Supabase rechazo el login, el cliente llama aqui: se comprueba el hash local y, si coincide, se crea (o se le
+  // define esa contrasena a) el usuario en Supabase y se borra el hash viejo. El cliente reintenta entonces el login normal.
+  // Solo cuentas sin `supabase_uid` (las ya vinculadas no pueden usar su hash viejo) y con los mismos limites y error unico del login.
+  app.post("/api/auth/legacy-migrate", loginIpLimiter, loginAccountLimiter, async (req, res) => {
+    try {
+      const { email, password } = req.body ?? {};
+      const normalizedEmail = typeof email === "string" ? email.toLowerCase().trim() : "";
+      const user = normalizedEmail ? await storage.getUserByEmail(normalizedEmail) : undefined;
+      const localHash = (user as any)?.password as string | null | undefined;
+      // Siempre se corre un scrypt (hash de relleno si no hay clave local) para igualar tiempos.
+      const verified = typeof password === "string" && verifyPassword(password, localHash || DUMMY_PASSWORD_HASH);
+      if (!user || !localHash || (user as any).supabaseUid || !verified || password === DEFAULT_PASSWORD) {
+        return res.status(401).json({ message: GENERIC_LOGIN_ERROR });
+      }
+      const blockedMsg = accountBlockedMessage(user);
+      if (blockedMsg) return res.status(403).json({ message: blockedMsg });
+
+      const supabaseUrl = process.env.SUPABASE_URL?.replace(/\/+$/, "");
+      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (!supabaseUrl || !serviceKey) {
+        console.error("[POST /api/auth/legacy-migrate] falta SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY");
+        return res.status(503).json({ message: "No pudimos migrar tu cuenta. Usa «¿Olvidaste tu contraseña?»." });
+      }
+      const headers = { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey, "Content-Type": "application/json" };
+
+      let created = await fetch(`${supabaseUrl}/auth/v1/admin/users`, {
+        method: "POST", headers, body: JSON.stringify({ email: normalizedEmail, password, email_confirm: true }),
+      });
+      if (!created.ok) {
+        const body = (await created.json().catch(() => ({}))) as { error_code?: string; code?: string };
+        const exists = created.status === 422 && (body.error_code === "email_exists" || body.code === "email_exists");
+        if (!exists) {
+          console.error("[POST /api/auth/legacy-migrate] Supabase rechazo la creacion:", created.status, body.error_code ?? body.code);
+          return res.status(502).json({ message: "No pudimos migrar tu cuenta. Usa «¿Olvidaste tu contraseña?»." });
+        }
+        // Ya hay un usuario de Supabase con ese correo (p. ej. entro antes con Google): se le define esta contrasena.
+        const found = await fetch(`${supabaseUrl}/auth/v1/admin/users?filter=${encodeURIComponent(normalizedEmail)}&per_page=10`, { headers });
+        const list = found.ok ? ((await found.json().catch(() => ({}))) as { users?: { id: string; email?: string }[] }) : {};
+        const match = list.users?.find((u) => u.email?.toLowerCase() === normalizedEmail);
+        if (!match) return res.status(502).json({ message: "No pudimos migrar tu cuenta. Usa «¿Olvidaste tu contraseña?»." });
+        created = await fetch(`${supabaseUrl}/auth/v1/admin/users/${match.id}`, {
+          method: "PUT", headers, body: JSON.stringify({ password, email_confirm: true }),
+        });
+        if (!created.ok) {
+          console.error("[POST /api/auth/legacy-migrate] no se pudo definir la contrasena:", created.status);
+          return res.status(502).json({ message: "No pudimos migrar tu cuenta. Usa «¿Olvidaste tu contraseña?»." });
+        }
+      }
+      // Ya vive en Supabase: el hash local se borra para que no pueda reutilizarse. El enlace con `supabase_uid` lo hace el
+      // servidor en el primer inicio de sesion (por correo; ver auth-user.ts).
+      await storage.updateUser(user.id, { password: null } as any);
+      logActivity(user.id, "password_set", "Cuenta migrada a Supabase Auth con su contraseña anterior", req);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[POST /api/auth/legacy-migrate] error:", error);
+      res.status(500).json({ message: "Error del servidor" });
+    }
+  });
+
   // Authentication endpoints
   app.post("/api/auth/login", loginIpLimiter, loginAccountLimiter, async (req, res) => {
     try {

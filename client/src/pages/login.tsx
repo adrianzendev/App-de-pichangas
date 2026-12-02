@@ -66,10 +66,23 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: async (credentials: LoginForm) => {
-      const { error: authError } = await supabase.auth.signInWithPassword({
-        email: credentials.email.trim(),
-        password: credentials.password,
-      });
+      const signIn = () => supabase.auth.signInWithPassword({ email: credentials.email.trim(), password: credentials.password });
+      let { error: authError } = await signIn();
+      // Cuenta anterior a Supabase: su contrasena es un hash local que Supabase no conoce. El servidor la comprueba, la pasa a
+      // Supabase y se reintenta (migracion al vuelo; ver /api/auth/legacy-migrate). Si no aplica, se muestra el error original.
+      if (authError && (authError.code === 'invalid_credentials' || (authError.message || '').toLowerCase().includes('invalid login credentials'))) {
+        const migrated = await fetch('/api/auth/legacy-migrate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ email: credentials.email.trim(), password: credentials.password }),
+        }).catch(() => null);
+        if (migrated?.ok) ({ error: authError } = await signIn());
+        else if (migrated && migrated.status !== 401) {
+          const data = await migrated.json().catch(() => ({}));
+          if ((data as { message?: string }).message) throw new Error((data as { message: string }).message);
+        }
+      }
       if (authError) throw new Error(authErrorMessage(authError));
       // El servidor crea/enlaza la cuenta la primera vez y devuelve el tipo de usuario.
       const response = await authFetch('/api/user/current');
