@@ -27,7 +27,7 @@ export default function DeleteAccountPage() {
         </div>
 
         <div className="space-y-2 text-body text-gray-700">
-          <p>Al eliminar tu cuenta se borran tus datos personales: nombre, correo, teléfono, foto y los dispositivos con avisos activados. No podrás volver a entrar con ella.</p>
+          <p>Al eliminar tu cuenta se borran tus datos personales: nombre, email, teléfono, foto y los dispositivos con avisos activados. No podrás volver a entrar con ella.</p>
           <p>Los pedidos, pagos y mensajes compartidos con otra persona se conservan sin tu identidad, para no alterar su historial. Tus pedidos abiertos sin tutor se cancelan.</p>
           <p>No puedes eliminar la cuenta mientras tengas un pedido con pago o trabajo en curso.</p>
           <p>Con la sesión iniciada también puedes hacerlo desde Mi perfil, en «Ajustes de cuenta».</p>

@@ -54,7 +54,7 @@ export function PrivacyPage() {
         <p>Pelota Amarilla conecta a alumnos con tutores para recibir ayuda académica. Esta política explica qué datos tratamos y por qué.</p>
       </Section>
       <Section title="2. Datos que recopilamos">
-        <p>Datos de la cuenta: nombre, correo, país, WhatsApp, universidad y foto de perfil (opcional). Si usas Google, recibimos tu nombre, correo y foto.</p>
+        <p>Datos de la cuenta: nombre, email, país, WhatsApp, universidad y foto de perfil (opcional). Si usas Google, recibimos tu nombre, email y foto.</p>
         <p>Datos de uso del servicio: pedidos que publicas, mensajes y archivos adjuntos, ofertas, calificaciones y comprobantes de pago que subes.</p>
         <p>Datos técnicos: dispositivo, navegador, país aproximado por IP y, si activas los avisos, el identificador de tu dispositivo para notificaciones.</p>
       </Section>
@@ -63,10 +63,10 @@ export function PrivacyPage() {
       </Section>
       <Section title="4. Con quién los compartimos">
         <p>El tutor o alumno con quien interactúas ve tu nombre, foto y los mensajes y archivos que le envías. No vendemos tus datos.</p>
-        <p>Usamos proveedores que tratan datos por encargo nuestro: autenticación (Supabase), base de datos y almacenamiento de archivos, envío de correos, notificaciones push (Google Firebase Cloud Messaging y Apple Push Notification service) y analítica (Meta Pixel y Microsoft Clarity).</p>
+        <p>Usamos proveedores que tratan datos por encargo nuestro: autenticación (Supabase), base de datos y almacenamiento de archivos, envío de emails, notificaciones push (Google Firebase Cloud Messaging y Apple Push Notification service) y analítica (Meta Pixel y Microsoft Clarity).</p>
       </Section>
       <Section title="5. Conservación">
-        <p>Conservamos tus datos mientras tengas la cuenta. Si la eliminas, borramos tus datos personales (nombre, correo, teléfono, foto, dispositivos). Los pedidos, pagos y mensajes compartidos con otra persona se conservan sin tu identidad para no alterar su historial ni nuestras obligaciones contables.</p>
+        <p>Conservamos tus datos mientras tengas la cuenta. Si la eliminas, borramos tus datos personales (nombre, email, teléfono, foto, dispositivos). Los pedidos, pagos y mensajes compartidos con otra persona se conservan sin tu identidad para no alterar su historial ni nuestras obligaciones contables.</p>
       </Section>
       <Section title="6. Tus derechos">
         <p>Puedes acceder, corregir y eliminar tus datos. Para eliminar tu cuenta usa la opción «Eliminar cuenta» en el menú de tu perfil, o entra en esta dirección: /delete-account.</p>

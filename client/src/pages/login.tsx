@@ -26,10 +26,10 @@ import { useRedirectIfLoggedIn } from '@/hooks/use-redirect-if-logged-in';
 function authErrorMessage(err: { code?: string; message?: string; status?: number }): string {
   const msg = (err.message || '').toLowerCase();
   if (err.code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
-    return 'Confirma tu correo para entrar. Revisa tu bandeja.';
+    return 'Confirma tu email para entrar. Revisa tu bandeja.';
   }
   if (err.code === 'invalid_credentials' || msg.includes('invalid login credentials')) {
-    return 'Correo o contraseña incorrectos.';
+    return 'Email o contraseña incorrectos.';
   }
   if (err.status === 429 || err.code === 'over_request_rate_limit') {
     return 'Demasiados intentos. Intenta de nuevo en unos minutos.';
@@ -201,9 +201,9 @@ export default function LoginPage() {
 
           <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
             <div className="flex flex-col gap-field-gap">
-              <NightField label="Correo electrónico" required error={errors.email?.message}>
+              <NightField label="Email" required error={errors.email?.message}>
                 {(control) => (
-                  <NightInput type="email" placeholder="correo@ejemplo.com" autoComplete="email" autoFocus data-testid="input-email" {...control} {...register('email')} />
+                  <NightInput type="email" placeholder="email@ejemplo.com" autoComplete="email" autoFocus data-testid="input-email" {...control} {...register('email')} />
                 )}
               </NightField>
 

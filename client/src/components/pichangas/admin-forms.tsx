@@ -179,7 +179,7 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
       <AdminField label="Nombre" required htmlFor="ap-name" error={tried && badName && "Mínimo 2 caracteres."}>
         <AdminInput id="ap-name" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />
       </AdminField>
-      <AdminField label="Correo" required htmlFor="ap-email" error={tried && badEmail && "Escribe un correo válido."}>
+      <AdminField label="Email" required htmlFor="ap-email" error={tried && badEmail && "Escribe un email válido."}>
         <AdminInput id="ap-email" type="email" value={f.email} maxLength={120} onChange={(e) => setF({ ...f, email: e.target.value })} />
       </AdminField>
       <AdminField label="WhatsApp" optional htmlFor="ap-wa" error={tried && badPhone && "Solo números (6 a 15 dígitos), por ejemplo 51987654321."} hint={player ? undefined : "La cuenta se crea sin contraseña: el jugador la define al activarla."}>

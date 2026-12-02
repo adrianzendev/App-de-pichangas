@@ -28,7 +28,7 @@ export interface ShellItem {
 }
 
 /** Elemento del menu lateral con submenu desplegable: se abre solo si una de sus opciones es la pantalla activa. */
-function NavGroup({ item, active, go }: { item: ShellItem; active: string; go: (path: string) => void }) {
+function NavGroup({ item, active, go, variant }: { item: ShellItem; active: string; go: (path: string) => void; variant: "side" | "drawer" }) {
   const subs = item.children ?? [];
   const childActive = subs.some((c) => c.id === active);
   const [open, setOpen] = useState(childActive);
@@ -36,7 +36,7 @@ function NavGroup({ item, active, go }: { item: ShellItem; active: string; go: (
   return (
     <div>
       <NightNavButton
-        variant="side" icon={item.icon} label={item.label} aria-expanded={open} aria-controls={`submenu-${item.id}`}
+        variant={variant} icon={item.icon} label={item.label} aria-expanded={open} aria-controls={`submenu-${item.id}`}
         className={cn("w-full", childActive && "font-bold")}
         onClick={() => setOpen((v) => !v)}
       >
@@ -45,7 +45,7 @@ function NavGroup({ item, active, go }: { item: ShellItem; active: string; go: (
       {open && (
         <div id={`submenu-${item.id}`} className="mt-1 flex flex-col gap-1">
           {subs.map((c) => (
-            <NightNavButton key={c.id} variant="side" active={c.id === active} label={c.label} className="h-10 w-full pl-12" onClick={() => go(c.path)} />
+            <NightNavButton key={c.id} variant={variant} active={c.id === active} label={c.label} className="h-10 w-full pl-12" onClick={() => go(c.path)} />
           ))}
         </div>
       )}
@@ -104,12 +104,12 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
     { id: "profile", label: "Mi perfil", icon: User, onSelect: () => setLocation(PLAY_ROUTES.profile), testId: "menu-profile" },
     LOGOUT_ACTION,
   ];
-  const renderSidebarNav = (go: (path: string) => void) => (
+  const renderSidebarNav = (go: (path: string) => void, variant: "side" | "drawer" = "side") => (
     <nav aria-label="Menú principal" className="flex min-h-0 flex-col gap-1 overflow-y-auto">
       {items.map((item) => item.children ? (
-        <NavGroup key={item.id} item={item} active={active} go={go} />
+        <NavGroup key={item.id} item={item} active={active} go={go} variant={variant} />
       ) : (
-        <NightNavButton key={item.id} variant="side" active={item.id === active} icon={item.icon} label={item.label} onClick={() => go(item.path)} />
+        <NightNavButton key={item.id} variant={variant} active={item.id === active} icon={item.icon} label={item.label} onClick={() => go(item.path)} />
       ))}
     </nav>
   );
@@ -151,11 +151,19 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
                     <SheetContent side="left" aria-describedby={undefined} className="flex h-dvh flex-col border-night-border bg-night p-4 font-satoshi text-night-text">
                       {/* App nativa (edge-to-edge): el menu no debe quedar bajo la barra de estado; 0 en navegador. */}
                       <div aria-hidden className="h-safe-top shrink-0" />
-                      <SheetTitle className="pr-10 text-night-text">{brand}</SheetTitle>
+                      {/* Mismo encabezado que el menu de escritorio: logo y rotulo. */}
+                      <div className="px-3 pb-2 pt-2">
+                        <BrandLogo size="md" />
+                        <SheetTitle className="mt-1 pr-10 text-night-muted">{brand}</SheetTitle>
+                      </div>
                       {renderSidebarNav((path) => {
                         setSidebarOpen(false);
                         setLocation(path);
-                      })}
+                      }, "drawer")}
+                      {/* Cuenta abajo, como en escritorio: el popover abre hacia arriba con "Mi perfil" y "Cerrar sesión". */}
+                      <div className="mt-auto pb-2">
+                        <ProfileMenuButton align="left" placement="above" actions={actions} pill selectorClassName="w-full pr-3 hover:bg-night-low" nameClassName="text-body font-medium text-night-text" />
+                      </div>
                     </SheetContent>
                   </Sheet>
                 )}

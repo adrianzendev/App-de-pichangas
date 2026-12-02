@@ -213,8 +213,8 @@ export function NightTabs<T extends string>({ tabs, value, onChange, ariaLabel, 
 // ───────────── Navegacion ─────────────
 
 export interface NightNavButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
-  /** "side" = fila del menu lateral; "profile" = la cuenta abajo del menu lateral; "bottom" = barra inferior movil. */
-  variant: "side" | "profile" | "bottom";
+  /** "side" = fila del menu lateral de escritorio; "drawer" = fila del menu lateral en movil (hoja, texto de 16px); "profile" = la cuenta abajo del menu lateral; "bottom" = barra inferior movil. */
+  variant: "side" | "drawer" | "profile" | "bottom";
   active?: boolean;
   icon?: LucideIcon;
   label?: string;
@@ -227,7 +227,9 @@ export function NightNavButton({ variant, active, icon: Icon, label, children, c
   const base = bottom
     ? cn("group flex flex-1 flex-col items-center justify-center gap-1 text-caption font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pitch", active ? "text-night-text" : "text-night-muted")
     : cn(
-        "flex h-12 items-center gap-3 rounded-full px-3 text-nav font-medium text-night-text transition-colors duration-fast hover:bg-night-low",
+        // text-nav (18px) es solo del menu lateral de escritorio; la hoja movil usa el texto de cuerpo (16px).
+        "flex h-12 items-center gap-3 rounded-full px-3 font-medium text-night-text transition-colors duration-fast hover:bg-night-low",
+        variant === "drawer" ? "text-body" : "text-nav",
         RING,
         variant === "side" ? "whitespace-nowrap" : "w-full text-left",
         // Como X/Twitter: el activo solo va en negrita (sin pastilla); el fondo gris queda para el hover.

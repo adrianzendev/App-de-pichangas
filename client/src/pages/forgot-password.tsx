@@ -32,11 +32,11 @@ export default function ForgotPassword() {
         throw new Error('Demasiados intentos. Intenta de nuevo en unos minutos.');
       }
       if (resetError && resetError.status !== 400 && resetError.status !== 422) {
-        throw new Error('No se pudo enviar el correo. Intenta de nuevo.');
+        throw new Error('No se pudo enviar el email. Intenta de nuevo.');
       }
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo enviar el correo. Intenta de nuevo.');
+      setError(err instanceof Error ? err.message : 'No se pudo enviar el email. Intenta de nuevo.');
     } finally {
       setLoading(false);
     }
@@ -56,7 +56,7 @@ export default function ForgotPassword() {
       {sent ? (
         <AuthNotice
           icon={MailCheck}
-          title="Revisa tu correo"
+          title="Revisa tu email"
           hint={<>
             <p className="font-bold">¿No lo encuentras?</p>
             <p>Revisa tu carpeta de spam. Puede tardar unos minutos.</p>
@@ -68,11 +68,11 @@ export default function ForgotPassword() {
         </AuthNotice>
       ) : (
         <form onSubmit={handleSubmit} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
-          <NightField label="Correo electrónico" required>
+          <NightField label="Email" required>
             {(control) => (
               <NightInput
                 type="email"
-                placeholder="correo@ejemplo.com"
+                placeholder="email@ejemplo.com"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

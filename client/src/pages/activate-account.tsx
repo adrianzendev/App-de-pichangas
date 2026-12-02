@@ -28,7 +28,7 @@ export default function ActivateAccount() {
           </>
         }
       >
-        Los enlaces de activación anteriores dejaron de funcionar. Escribe tu correo y te enviaremos un enlace nuevo para elegir tu contraseña.
+        Los enlaces de activación anteriores dejaron de funcionar. Escribe tu email y te enviaremos un enlace nuevo para elegir tu contraseña.
       </AuthNotice>
     </AuthShell>
   );

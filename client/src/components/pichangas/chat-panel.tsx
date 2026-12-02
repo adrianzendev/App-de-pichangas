@@ -50,7 +50,7 @@ export function ChatPanel({
     setDraft("");
     send.mutate(body, {
       onSuccess: (message) => {
-        if (message.censored) toast({ title: "Ocultamos tus datos de contacto", description: "En los chats abiertos no se pueden compartir teléfonos, enlaces ni correos." });
+        if (message.censored) toast({ title: "Ocultamos tus datos de contacto", description: "En los chats abiertos no se pueden compartir teléfonos, enlaces ni emails." });
       },
       onError: (error) => {
         setDraft((d) => d || body); // no se pierde lo escrito si el envio falla (limite de ritmo, sin permiso, red)

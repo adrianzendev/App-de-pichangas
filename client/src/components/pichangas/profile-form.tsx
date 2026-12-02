@@ -77,8 +77,8 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
   const dates = birthDateRange();
   const dateValue = birthDate === "" ? null : birthDate;
   const emailChanged = email.trim().toLowerCase() !== user.email.toLowerCase();
-  const emailError = emailChanged && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? "Escribe un correo válido." : null;
-  const passwordError = emailChanged && !currentPassword ? "Escribe tu contraseña actual para cambiar el correo." : null;
+  const emailError = emailChanged && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ? "Escribe un email válido." : null;
+  const passwordError = emailChanged && !currentPassword ? "Escribe tu contraseña actual para cambiar el email." : null;
   // Un WhatsApp guardado sin numero (solo el prefijo, o texto basura) el formulario lo muestra vacio: cuenta como "sin telefono", no como un cambio.
   const savedPhone = splitPhone(user.whatsapp ?? "", countries).number === "" ? "" : (user.whatsapp ?? "");
   const dirty =
@@ -155,7 +155,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
         </NightField>
       )}
 
-      <NightField label="Correo" required error={submitted && emailError}>
+      <NightField label="Email" required error={submitted && emailError}>
         {(c) => <NightInput {...c} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} />}
       </NightField>
 

@@ -11,7 +11,7 @@ import { getAuthUser } from "./auth-user";
 export const DEFAULT_PASSWORD = "123456";
 
 /** Unico mensaje de login fallido: no distingue "no existe", "clave incorrecta", "cuenta de Google" ni "clave provisional". */
-export const GENERIC_LOGIN_ERROR = "Correo o contraseña incorrectos";
+export const GENERIC_LOGIN_ERROR = "Email o contraseña incorrectos";
 export const TOO_MANY_ATTEMPTS = "Demasiados intentos. Intenta de nuevo en unos minutos.";
 
 const PASSWORD_MIN = 6;

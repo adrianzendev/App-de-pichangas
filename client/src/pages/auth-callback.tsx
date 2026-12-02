@@ -98,7 +98,7 @@ export default function AuthCallback() {
           const result = auth.session?.access_token ? await loadCurrentUser() : null;
           if (!active) return;
           if (!result?.ok) {
-            setError('Correo verificado, pero no pudimos iniciar tu sesión. Si abriste el enlace en otro navegador, inicia sesión aquí.');
+            setError('Email verificado, pero no pudimos iniciar tu sesión. Si abriste el enlace en otro navegador, inicia sesión aquí.');
             timeoutId = setTimeout(() => setLocation(ROUTES.login), 4000);
             return;
           }

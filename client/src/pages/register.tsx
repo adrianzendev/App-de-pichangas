@@ -106,10 +106,10 @@ export default function Register() {
       <AuthShell>
         <AuthNotice
           icon={MailCheck}
-          title="Revisa tu correo"
+          title="Revisa tu email"
           pageTitle
           hint={<>
-            <p className="font-bold">¿No recibiste el correo?</p>
+            <p className="font-bold">¿No recibiste el email?</p>
             <p>Revisa tu carpeta de spam. Puede tardar unos minutos.</p>
           </>}
           actions={<PitchButton className="w-full" onClick={() => setLocation(ROUTES.login)}>Ir a iniciar sesión</PitchButton>}
@@ -128,7 +128,7 @@ export default function Register() {
           <AuthHeader title="Crea tu cuenta" subtitle="Reserva tu cupo en las pichangas de tu ciudad" />
 
           <div className="flex flex-col gap-3">
-            <AuthMethodButton label="Registrarme con correo" icon={<Mail className="size-icon-md" aria-hidden />} onClick={() => setMethod("email")} data-testid="button-method-email" />
+            <AuthMethodButton label="Registrarme con email" icon={<Mail className="size-icon-md" aria-hidden />} onClick={() => setMethod("email")} data-testid="button-method-email" />
             <GoogleAuthButton label="Registrarme con Google" />
           </div>
 
@@ -142,19 +142,19 @@ export default function Register() {
         </>
       ) : (
         <>
-          <AuthHeader title="Registrarme con correo" subtitle="Elige tu correo y una contraseña" />
+          <AuthHeader title="Registrarme con email" subtitle="Elige tu email y una contraseña" />
 
           <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError("")} className="flex flex-col gap-6" noValidate>
             <div className="flex flex-col gap-field-gap">
               <NightField
-                label="Correo electrónico"
+                label="Email"
                 required
-                error={errors.email?.message || (duplicateEmail && "Este correo ya está registrado. Inicia sesión.")}
+                error={errors.email?.message || (duplicateEmail && "Este email ya está registrado. Inicia sesión.")}
               >
                 {(control) => (
                   <NightInput
                     type="email"
-                    placeholder="correo@ejemplo.com"
+                    placeholder="email@ejemplo.com"
                     autoComplete="email"
                     autoFocus
                     data-testid="input-email"
