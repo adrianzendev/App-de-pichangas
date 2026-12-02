@@ -162,11 +162,11 @@ function Friends() {
 
 function Faq() {
   return (
-    <section className={`${CARD} space-y-6`} aria-label="Preguntas frecuentes">
+    <section className="space-y-6 py-2" aria-label="Preguntas frecuentes">
       <SectionTitle id="faq">Preguntas frecuentes</SectionTitle>
       <div className="space-y-2">
         {LANDING_FAQ.map((item) => (
-          <CollapsibleCard key={item.q} title={item.q} className="border border-night-border bg-transparent"><p className="text-label text-night-muted">{item.a}</p></CollapsibleCard>
+          <CollapsibleCard key={item.q} title={item.q} className="border border-night-border bg-white"><p className="text-label text-night-muted">{item.a}</p></CollapsibleCard>
         ))}
       </div>
     </section>
