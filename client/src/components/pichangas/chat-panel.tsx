@@ -60,7 +60,7 @@ export function ChatPanel({
   };
 
   return (
-    <section className={cn(surfaceClass(), "flex flex-col overflow-hidden", fill && "h-full")} aria-label={ariaLabel}>
+    <section className={cn(surfaceClass(), "flex flex-col overflow-hidden border border-night-border bg-night-lowest", fill && "h-full")} aria-label={ariaLabel}>
       <header className="flex items-center justify-between gap-3 bg-night-high px-3 py-3">{header}</header>
 
       <div

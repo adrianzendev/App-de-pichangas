@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DEFAULT_COVER } from "@/lib/pichangas";
 import { cn } from "@/lib/utils";
+import { PhotoDots } from "@/components/ui/photo-dots";
 
 export interface VenueGalleryProps {
   venue: { photos?: string[] | null };
@@ -113,21 +114,7 @@ export function VenueGallery({ venue, alt = "", className }: VenueGalleryProps) 
               <Icon className="size-icon-md" aria-hidden />
             </button>
           ))}
-          <div className="absolute inset-x-0 bottom-0 flex justify-center" role="group" aria-label="Fotos de la cancha">
-            {slides.map((src, i) => (
-              <button
-                key={src}
-                type="button"
-                aria-current={i === active ? "true" : undefined}
-                aria-label={`Foto ${i + 1} de ${slides.length}`}
-                onClick={(e) => { e.stopPropagation(); goTo(i); }}
-                className="group flex h-10 w-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-              >
-                {/* Punto de 8px dentro de un boton de 24x40px (zona tactil completa). */}
-                <span className={cn("size-2 rounded-full transition-colors duration-fast", i === active ? "bg-white" : "bg-white/50 group-hover:bg-white/80")} />
-              </button>
-            ))}
-          </div>
+          <PhotoDots count={slides.length} active={active} onSelect={goTo} groupLabel="Fotos de la cancha" />
         </>
       )}
     </div>

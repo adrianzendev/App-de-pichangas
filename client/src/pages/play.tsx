@@ -365,7 +365,8 @@ function ProfileView({ user }: { user: CurrentUser }) {
   const { data: playerProfile, isLoading, isError, refetch, isRefetching } = usePlayerProfile();
   const isHost = !!playerProfile?.isHost;
   return (
-    <div className={cn(PAGE_NARROW, "space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6")}>
+    // Pegado a la izquierda, junto al menu (como Mis partidos y el detalle): ancho de lectura sin centrar.
+    <div className="w-full max-w-content space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
       {/* Hasta saber si es anfitrion el titulo es "Perfil": sin parpadeo de "Perfil de anfitrion". */}
       <NightHeading>{isHost ? "Perfil de anfitrión" : "Perfil"}</NightHeading>
       <section className="flex items-center gap-4" aria-label="Tu cuenta">
