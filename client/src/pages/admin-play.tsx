@@ -14,7 +14,6 @@ import { UserAvatar } from "@/components/ui/user-avatar";
 import { GoalkeeperIcon, isGoalkeeper } from "@/components/pichangas/goalkeeper-icon";
 import { NightInput } from "@/components/pichangas/night-controls";
 import { LOGOUT_ACTION, PlayerShell, type ShellItem } from "@/components/pichangas/player-shell";
-import { ProfileMenuButton } from "@/components/layout/profile-menu-button";
 import { toast } from "@/hooks/use-toast";
 import { startImpersonation } from "@/lib/impersonation";
 import { ADMIN_ROUTES, PLAY_ROUTES, ROUTES } from "@/lib/routes";
@@ -489,13 +488,9 @@ export default function AdminPlayPage() {
   const { title, subtitle, View } = SECTIONS[active];
 
   return (
-    <PlayerShell active={active} items={NAV} brand="Administración" accountActions={ACCOUNT_ACTIONS}>
+    <PlayerShell active={active} items={NAV} brand="Administración" accountActions={ACCOUNT_ACTIONS} mobileSidebar>
       <ListScreen className="flex min-h-dvh flex-col">
-        <div className="flex items-start justify-between gap-3">
-          <AdminHeader title={title} subtitle={subtitle} />
-          {/* En movil no hay menu lateral: la cuenta (con Cerrar sesion) va como avatar en la cabecera. */}
-          <ProfileMenuButton align="right" placement="below" actions={ACCOUNT_ACTIONS} className="shrink-0 lg:hidden" />
-        </div>
+        <AdminHeader title={title} subtitle={subtitle} />
         <div className="flex flex-1 flex-col"><View /></div>
       </ListScreen>
     </PlayerShell>

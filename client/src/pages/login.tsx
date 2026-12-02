@@ -9,8 +9,9 @@ import { queryClient } from '@/lib/queryClient';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthAlert } from '@/components/auth/auth-alert';
-import { AuthDivider, GoogleAuthButton } from '@/components/auth/google-auth-button';
-import { AuthOutlineButton } from '@/components/auth/auth-outline-button';
+import { GoogleAuthButton } from '@/components/auth/google-auth-button';
+import { AuthMethodButton, AuthOutlineButton } from '@/components/auth/auth-outline-button';
+import { ArrowLeft, Mail } from 'lucide-react';
 import { AuthPasswordInput } from '@/components/auth/auth-password-field';
 import { DevQuickLogin } from '@/components/auth/dev-quick-login';
 import { LegalLinks } from '@/components/auth/legal-links';
@@ -48,6 +49,8 @@ export default function LoginPage() {
   const [, setLocation] = useLocation();
   useRedirectIfLoggedIn();
   const [error, setError] = useState('');
+  // Primero se elige el metodo (correo o Google); el formulario de correo es el segundo paso. Con ?email= se abre directo.
+  const [method, setMethod] = useState<'options' | 'email'>(new URLSearchParams(window.location.search).get('email') ? 'email' : 'options');
 
   interface User {
     id: string;
@@ -161,57 +164,74 @@ export default function LoginPage() {
 
   return (
     <AuthShell>
-      <AuthHeader title="Iniciar sesión" />
+      {method === 'options' ? (
+        <>
+          <AuthHeader title="Ingresa a tu cuenta" />
 
-      <GoogleAuthButton />
+          <div className="flex flex-col gap-3">
+            <AuthMethodButton label="Ingresar con email" icon={<Mail className="size-icon-md" aria-hidden />} onClick={() => setMethod('email')} data-testid="button-method-email" />
+            <GoogleAuthButton label="Ingresar con Google" />
+          </div>
 
-      <AuthDivider />
+          <div className="mt-auto space-y-3 text-center">
+            <p className="text-body text-night-muted">¿No tienes cuenta?</p>
+            <AuthOutlineButton onClick={() => setLocation(ROUTES.register)} data-testid="link-register">
+              Crear cuenta
+            </AuthOutlineButton>
+          </div>
+          <LegalLinks />
 
-      <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
-        <div className="flex flex-col gap-field-gap">
-          <NightField label="Correo electrónico" required error={errors.email?.message}>
-            {(control) => (
-              <NightInput type="email" placeholder="correo@ejemplo.com" autoComplete="email" data-testid="input-email" {...control} {...register('email')} />
-            )}
-          </NightField>
+          {/* Acceso rapido: solo en desarrollo. */}
+          {import.meta.env.DEV && (
+            <DevQuickLogin
+              groups={[
+                { title: 'Anfitriones de prueba (organizan partidos)', users: hosts },
+                { title: 'Jugadores de prueba', users: players },
+                { title: 'Administración', users: admin },
+              ]}
+              onLogin={handleTestLogin}
+              disabled={loginMutation.isPending}
+            />
+          )}
+          {error && <AuthAlert>{error}</AuthAlert>}
+        </>
+      ) : (
+        <>
+          <AuthHeader title="Ingresar con email" />
 
-          <NightField label="Contraseña" required error={errors.password?.message}>
-            {(control) => (
-              <AuthPasswordInput autoComplete="current-password" data-testid="input-password" toggleTestId="button-toggle-password" {...control} {...register('password')} />
-            )}
-          </NightField>
-        </div>
+          <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
+            <div className="flex flex-col gap-field-gap">
+              <NightField label="Correo electrónico" required error={errors.email?.message}>
+                {(control) => (
+                  <NightInput type="email" placeholder="correo@ejemplo.com" autoComplete="email" autoFocus data-testid="input-email" {...control} {...register('email')} />
+                )}
+              </NightField>
 
-        <NightLinkButton className="self-end" onClick={() => setLocation(AUTH_ROUTES.forgotPassword)}>
-          ¿Olvidaste tu contraseña?
-        </NightLinkButton>
+              <NightField label="Contraseña" required error={errors.password?.message}>
+                {(control) => (
+                  <AuthPasswordInput autoComplete="current-password" data-testid="input-password" toggleTestId="button-toggle-password" {...control} {...register('password')} />
+                )}
+              </NightField>
+            </div>
 
-        {error && <AuthAlert>{error}</AuthAlert>}
+            <NightLinkButton className="self-end" onClick={() => setLocation(AUTH_ROUTES.forgotPassword)}>
+              ¿Olvidaste tu contraseña?
+            </NightLinkButton>
 
-        <PitchButton type="submit" isLoading={loginMutation.isPending} className="w-full" data-testid="button-submit">
-          {loginMutation.isPending ? 'Iniciando sesión…' : 'Iniciar sesión'}
-        </PitchButton>
-      </form>
+            {error && <AuthAlert>{error}</AuthAlert>}
 
-      <div className="mt-auto space-y-3 text-center">
-        <p className="text-body text-night-muted">¿No tienes cuenta?</p>
-        <AuthOutlineButton onClick={() => setLocation(ROUTES.register)} data-testid="link-register">
-          Crear cuenta
-        </AuthOutlineButton>
-      </div>
-      <LegalLinks />
+            <PitchButton type="submit" isLoading={loginMutation.isPending} className="w-full" data-testid="button-submit">
+              {loginMutation.isPending ? 'Iniciando sesión…' : 'Iniciar sesión'}
+            </PitchButton>
 
-      {/* Acceso rapido: solo en desarrollo. */}
-      {import.meta.env.DEV && (
-        <DevQuickLogin
-          groups={[
-            { title: 'Anfitriones de prueba (organizan partidos)', users: hosts },
-            { title: 'Jugadores de prueba', users: players },
-            { title: 'Administración', users: admin },
-          ]}
-          onLogin={handleTestLogin}
-          disabled={loginMutation.isPending}
-        />
+            <NightLinkButton className="self-center" onClick={() => { setError(''); setMethod('options'); }}>
+              <ArrowLeft className="size-icon-md" aria-hidden />
+              Otras formas de ingresar
+            </NightLinkButton>
+          </form>
+
+          <LegalLinks />
+        </>
       )}
     </AuthShell>
   );

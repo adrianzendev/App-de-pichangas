@@ -1,15 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarPlus, ChevronDown, LogOut, MessageCircle, Search, Ticket, User, type LucideIcon } from "lucide-react";
+import { CalendarPlus, ChevronDown, LogOut, Menu, MessageCircle, Search, Ticket, User, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { logout } from "@/lib/logout";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { MQ } from "@/lib/breakpoints";
-import { NightNavButton } from "@/components/pichangas/night-controls";
+import { NightIconButton, NightNavButton } from "@/components/pichangas/night-controls";
 import { BrandLogo } from "@/components/brand-logo";
 import { ProfileMenuButton } from "@/components/layout/profile-menu-button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { AccountAction } from "@/components/account/use-account-actions";
 
 /** Cerrar sesion: el unico cierre de sesion de la app es lib/logout (limpia cache y sesion del dispositivo). */
@@ -76,17 +77,19 @@ interface PlayerShellProps {
   headerAction?: ReactNode;
   /** Oculta la cabecera y la barra inferior movil (pantalla de detalle): la accion principal ocupa su lugar. */
   hideMobileBar?: boolean;
+  mobileSidebar?: boolean;
   children: ReactNode;
 }
 
 // Armazon del jugador, tema "Pichanga Black" (superficies claras, nombres night-* heredados): Satoshi, acento brand (amarillo) solo para la accion principal.
 // Misma cuadricula que el shell de home.tsx (CLAUDE.md "Shell de escritorio"): 12 columnas, gap-6, tope `max-w-shell`.
-export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, accountActions, headerAction, hideMobileBar, children }: PlayerShellProps) {
+export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, accountActions, headerAction, hideMobileBar, mobileSidebar, children }: PlayerShellProps) {
   const [, setLocation] = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   // Un solo montaje por tamaño: escritorio = menu lateral; movil/tablet = cabecera + barra inferior (sin duplicar landmarks ni testids).
   const isDesktop = useMediaQuery(MQ.lg);
   // Con la barra inferior visible, los avisos (toast) se apoyan sobre ella; sin barra bajan al borde de la pantalla.
-  const barVisible = !isDesktop && !hideMobileBar;
+  const barVisible = !isDesktop && !hideMobileBar && !mobileSidebar;
   useEffect(() => {
     if (!barVisible) return undefined;
     const root = document.documentElement;
@@ -101,6 +104,15 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
     { id: "profile", label: "Mi perfil", icon: User, onSelect: () => setLocation(PLAY_ROUTES.profile), testId: "menu-profile" },
     LOGOUT_ACTION,
   ];
+  const renderSidebarNav = (go: (path: string) => void) => (
+    <nav aria-label="Menú principal" className="flex min-h-0 flex-col gap-1 overflow-y-auto">
+      {items.map((item) => item.children ? (
+        <NavGroup key={item.id} item={item} active={active} go={go} />
+      ) : (
+        <NightNavButton key={item.id} variant="side" active={item.id === active} icon={item.icon} label={item.label} onClick={() => go(item.path)} />
+      ))}
+    </nav>
+  );
 
   return (
     <div className="min-h-dvh bg-night font-satoshi text-night-text">
@@ -116,15 +128,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
               </Link>
               {brand && <p className="mt-1 text-label font-semibold text-night-muted">{brand}</p>}
             </div>
-            <nav aria-label="Menú principal" className="flex flex-col gap-1">
-              {items.map((item) => {
-                if (item.children) return <NavGroup key={item.id} item={item} active={active} go={setLocation} />;
-                const on = item.id === active;
-                return (
-                  <NightNavButton key={item.id} variant="side" active={on} icon={item.icon} label={item.label} onClick={() => setLocation(item.path)} />
-                );
-              })}
-            </nav>
+            {renderSidebarNav(setLocation)}
             {/* Cuenta: avatar + nombre abajo del menu; el popover abre hacia arriba. */}
             <div className="mt-auto space-y-1 pb-2">
               {/* Estilo X: al tocar la cuenta se abre un popover con "Mi perfil" y "Cerrar sesión". */}
@@ -133,12 +137,32 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
           </aside>
         )}
 
-        <main id="contenido-principal" tabIndex={-1} className={cn("min-w-0 focus-visible:outline-none lg:col-span-10 lg:px-4", !hideMobileBar && "pb-bottom-nav lg:pb-0")}>
+        <main id="contenido-principal" tabIndex={-1} className={cn("min-w-0 focus-visible:outline-none lg:col-span-10 lg:px-4", barVisible && "pb-bottom-nav")}>
           {!isDesktop && !hideMobileBar && (
             <header className="sticky top-0 z-sticky flex h-16 items-center justify-between bg-night/90 px-page-h shadow-night-bar">
-              <Link href={PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
-                <BrandLogo size="sm" />
-              </Link>
+              <div className="flex items-center gap-2">
+                {mobileSidebar && (
+                  <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+                    <SheetTrigger asChild>
+                      <NightIconButton tone="ghost" aria-label="Abrir menú de administración">
+                        <Menu className="size-icon-nav" aria-hidden />
+                      </NightIconButton>
+                    </SheetTrigger>
+                    <SheetContent side="left" aria-describedby={undefined} className="flex h-dvh flex-col border-night-border bg-night p-4 font-satoshi text-night-text">
+                      {/* App nativa (edge-to-edge): el menu no debe quedar bajo la barra de estado; 0 en navegador. */}
+                      <div aria-hidden className="h-safe-top shrink-0" />
+                      <SheetTitle className="pr-10 text-night-text">{brand}</SheetTitle>
+                      {renderSidebarNav((path) => {
+                        setSidebarOpen(false);
+                        setLocation(path);
+                      })}
+                    </SheetContent>
+                  </Sheet>
+                )}
+                <Link href={mobileSidebar ? items[0]?.path ?? PLAY_ROUTES.feed : PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
+                  <BrandLogo size="sm" />
+                </Link>
+              </div>
               <div className="flex items-center gap-2">
                 {headerAction}
                 <ProfileMenuButton align="right" actions={actions} showName={false} />
@@ -149,7 +173,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
         </main>
       </div>
 
-      {!isDesktop && !hideMobileBar && (
+      {barVisible && (
         <nav
           aria-label="Menú principal"
           className="fixed inset-x-0 bottom-0 z-sticky flex h-bottom-nav bg-night/90 pb-safe-nav shadow-night-nav"

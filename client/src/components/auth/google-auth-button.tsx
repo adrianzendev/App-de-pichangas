@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AuthOutlineButton } from "@/components/auth/auth-outline-button";
+import { AuthMethodButton } from "@/components/auth/auth-outline-button";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { authRedirectUrl, isNativeApp } from "@/lib/auth-redirect";
@@ -30,7 +30,7 @@ export function AuthDivider() {
   );
 }
 
-export function GoogleAuthButton() {
+export function GoogleAuthButton({ label = "Continuar con Google" }: { label?: string }) {
   const [loading, setLoading] = useState(false);
 
   const handleClick = async () => {
@@ -65,9 +65,6 @@ export function GoogleAuthButton() {
   };
 
   return (
-    <AuthOutlineButton onClick={handleClick} isLoading={loading} data-testid="button-google">
-      {!loading && <GoogleIcon />}
-      Continuar con Google
-    </AuthOutlineButton>
+    <AuthMethodButton label={label} icon={loading ? null : <GoogleIcon />} onClick={handleClick} isLoading={loading} data-testid="button-google" />
   );
 }
