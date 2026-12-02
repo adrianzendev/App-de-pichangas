@@ -125,7 +125,7 @@ export default function Register() {
     <AuthShell>
       {method === "options" ? (
         <>
-          <AuthHeader title="Crea tu cuenta" subtitle="Reserva tu cupo en las pichangas de tu ciudad" />
+          <AuthHeader title="Crea tu cuenta" />
 
           <div className="flex flex-col gap-3">
             <AuthMethodButton label="Registrarme con email" icon={<Mail className="size-icon-md" aria-hidden />} onClick={() => setMethod("email")} data-testid="button-method-email" />
@@ -142,7 +142,7 @@ export default function Register() {
         </>
       ) : (
         <>
-          <AuthHeader title="Registrarme con email" subtitle="Elige tu email y una contraseña" />
+          <AuthHeader title="Registrarme con email" />
 
           <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError("")} className="flex flex-col gap-6" noValidate>
             <div className="flex flex-col gap-field-gap">
