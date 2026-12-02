@@ -1,7 +1,7 @@
 // Service Worker - Pelota Amarilla: push + cache del app shell.
 // Subir CACHE_NAME al cambiar la estrategia: activate borra las caches anteriores.
 
-const CACHE_NAME = 'pelotaamarilla-v10';
+const CACHE_NAME = 'pelotaamarilla-v11';
 const OFFLINE_URL = '/offline.html'; // fallback si no hay shell cacheado
 const SHELL_KEY = '/'; // index.html guardado tras cada navegacion exitosa (fallback offline)
 
