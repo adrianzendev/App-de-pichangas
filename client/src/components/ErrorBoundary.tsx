@@ -1,7 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { AdminButton } from '@/components/pichangas/admin-ui';
 import { NightLinkButton } from '@/components/pichangas/night-controls';
+import { NightEmpty, PitchButton } from '@/components/pichangas/night-ui';
 
 interface Props {
   children: ReactNode;
@@ -48,46 +48,39 @@ export class ErrorBoundary extends Component<Props, State> {
       const { error, errorInfo, showDetails } = this.state;
       
       return (
-        <div className="flex min-h-screen items-center justify-center bg-night p-4 font-satoshi text-night-text">
-          <div className="w-full max-w-lg rounded-md bg-night-container p-6 shadow-night-card">
-            <div className="text-center">
-              <TriangleAlert className="mx-auto mb-4 size-icon-empty text-crimson" aria-hidden />
-              <h2 className="mb-2 text-subheading font-bold text-night-text">
-                Algo salió mal
-              </h2>
-              <p className="mb-4 text-body text-night-muted">
-                Ha ocurrido un error inesperado. Por favor, intenta de nuevo.
-              </p>
-
-              {/* Error details toggle */}
-              <NightLinkButton onClick={this.toggleDetails} className="mb-4 underline">
-                {showDetails ? 'Ocultar detalles' : 'Ver detalles del error'}
-              </NightLinkButton>
-
-              {showDetails && error && (
-                <div className="mb-4 max-h-48 overflow-auto rounded-sm bg-night-lowest p-3 text-left">
-                  <p className="mb-2 text-label text-crimson">
-                    {error.message}
-                  </p>
-                  {error.stack && (
-                    <pre className="whitespace-pre-wrap text-caption text-night-muted">
-                      {error.stack.split('\n').slice(0, 5).join('\n')}
-                    </pre>
-                  )}
-                  {errorInfo?.componentStack && (
-                    <pre className="mt-2 whitespace-pre-wrap text-caption text-night-muted">
-                      {errorInfo.componentStack.split('\n').slice(0, 5).join('\n')}
-                    </pre>
-                  )}
+        <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
+          <NightEmpty
+            tone="error"
+            icon={<TriangleAlert className="size-icon-empty" />}
+            title="Algo salió mal"
+            description="Ha ocurrido un error inesperado. Por favor, intenta de nuevo."
+            action={
+              <div className="flex max-w-lg flex-col items-center gap-3">
+                <div className="flex flex-wrap justify-center gap-3">
+                  <PitchButton onClick={this.handleRetry}>Reintentar</PitchButton>
+                  <PitchButton variant="secondary" onClick={() => window.location.reload()}>Recargar página</PitchButton>
                 </div>
-              )}
-
-              <div className="flex justify-center gap-3">
-                <AdminButton tone="pitch" onClick={this.handleRetry}>Reintentar</AdminButton>
-                <AdminButton onClick={() => window.location.reload()}>Recargar página</AdminButton>
+                <NightLinkButton onClick={this.toggleDetails} aria-expanded={showDetails} className="underline">
+                  {showDetails ? 'Ocultar detalles' : 'Ver detalles del error'}
+                </NightLinkButton>
+                {showDetails && error && (
+                  <div className="max-h-48 w-full overflow-auto rounded-sm bg-night-high p-3 text-left">
+                    <p className="mb-2 break-words text-label text-crimson">{error.message}</p>
+                    {error.stack && (
+                      <pre className="whitespace-pre-wrap break-all text-caption text-night-muted">
+                        {error.stack.split('\n').slice(0, 5).join('\n')}
+                      </pre>
+                    )}
+                    {errorInfo?.componentStack && (
+                      <pre className="mt-2 whitespace-pre-wrap break-all text-caption text-night-muted">
+                        {errorInfo.componentStack.split('\n').slice(0, 5).join('\n')}
+                      </pre>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
+            }
+          />
         </div>
       );
     }
