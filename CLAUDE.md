@@ -43,8 +43,8 @@ son solo base de layout (canvas gris + tarjetas blancas sin sombra) y no compite
 ### Reglas de diseno vigentes (decididas el 2026-11-30)
 
 - **Paleta**: la marca es negro/gris (`primary-*`, `gray-*`). El unico acento cromatico es `brand` (amarillo `#ffd60a`),
-  solo como relleno de la accion principal con `brand-on`; nunca como texto sobre blanco. Exito/en linea = color de marca
-  (`success-*`); error = crimson (`error`, `error-fg`). No hay verde, morado, coral ni azul. En comentarios y docs citar el
+  solo como relleno de la accion principal con `brand-on`; nunca como texto sobre blanco. Exito/en linea/"Inscrito" = verde
+  semantico (`success-*`, solo para estados); error = crimson (`error`, `error-fg`). No hay morado, coral ni azul. En comentarios y docs citar el
   token, no un color ("el morado", "el verde").
 - **Tipografia**: Satoshi en toda la app (`--font-family`). `font-satoshi` es un alias de la misma fuente, presente en las superficies `night` (`PlayerShell`, `play.tsx`,
   `AuthShell` en modo night, `ErrorBoundary`); no va en pantallas generales.
@@ -186,7 +186,7 @@ Reglas unicas para `Input`, `Textarea`, selectores de fecha y cualquier campo nu
 
 ### Paleta oficial de tokens
 
-La escala `gray-*` es 100% neutra (saturacion 0, sin matiz verdoso): el color de marca (negro/gris) vive en `primary-*`; no hay verde, morado, coral ni azul: exito y en linea = color de marca (`success-*`), error = crimson, aviso = orquidea, info = aqua.
+La escala `gray-*` es 100% neutra (saturacion 0, sin matiz verdoso): el color de marca (negro/gris) vive en `primary-*`; no hay morado, coral ni azul: exito, en linea e "Inscrito" = verde (`success-*`), error = crimson, aviso = orquidea, info = aqua.
 
 - Canvas / fondo global: `bg-gray-100` (neutro Bento).
 - Tarjetas/modulos: `bg-white` + `rounded-lg` (16px), sin sombra.

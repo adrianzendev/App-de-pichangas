@@ -16,7 +16,7 @@ export function ticketStatus(match: { status: string; startsAt: string; duration
   if (hasEnded(match) || match.status === "finished") return { label: "Finalizado", tone: "muted" };
   if (player?.status === "waitlist") return { label: "Suplente", tone: "accent" };
   if (hasStarted(match)) return { label: "En juego", tone: "accent" };
-  return { label: "Inscrito", tone: "brand" };
+  return { label: "Inscrito", tone: "success" };
 }
 
 /** Reloj que se actualiza cada minuto (el "Empieza en…" no se queda congelado). */

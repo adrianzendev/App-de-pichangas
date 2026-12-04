@@ -378,7 +378,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
             {(hasEnded(match) || match.status === "finished") && match.status !== "cancelled" && <NightBadge tone="muted">Finalizado</NightBadge>}
             {match.status === "cancelled" && <NightBadge tone="crimson">Cancelado</NightBadge>}
             {left === 1 && !cancelled && !started && <NightBadge tone="crimson">Última entrada</NightBadge>}
-            {me?.paid && me.status === "confirmed" && !cancelled && <NightBadge tone="brand">Inscrito</NightBadge>}
+            {me?.paid && me.status === "confirmed" && !cancelled && <NightBadge tone="success">Inscrito</NightBadge>}
             {me?.status === "waitlist" && <NightBadge tone="pitch">Suplente</NightBadge>}
           </>
         )}

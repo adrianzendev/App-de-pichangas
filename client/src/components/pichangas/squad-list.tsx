@@ -68,7 +68,7 @@ export function SquadList({
           const mine = !!mineHeld && isMe && !p.paid;
           // Estado de pago de la fila (y de sus acompañantes: pagan juntos): Pagado, o Reservado con la cuenta regresiva del plazo.
           const payBadge = p.paid
-            ? <NightBadge tone="brand" size="sm">Inscrito</NightBadge>
+            ? <NightBadge tone="success" size="sm">Inscrito</NightBadge>
             : p.receiptStatus === "pending" ? <NightBadge tone="muted" size="sm">En verificación</NightBadge>
             : p.holdExpiresAt ? <NightBadge tone="muted" size="sm" className="text-crimson">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
           // Entradas reservadas sin pagar (mias o de mis acompañantes): vuelven a mostrar el plazo al regresar del pago.

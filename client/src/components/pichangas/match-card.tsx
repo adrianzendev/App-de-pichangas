@@ -73,7 +73,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
             <p className="text-label text-night-muted">
               <MatchWhen match={match} />
             </p>
-            {paid && <NightBadge tone="brand" size="sm">Inscrito</NightBadge>}
+            {paid && <NightBadge tone="success" size="sm">Inscrito</NightBadge>}
             {live && <NightBadge tone="accent" size="sm">En juego</NightBadge>}
             {ended && !cancelled && <NightBadge tone="muted" size="sm">Finalizado</NightBadge>}
             {cancelled && <NightBadge tone="crimson" size="sm">Cancelado</NightBadge>}

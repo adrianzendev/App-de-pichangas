@@ -213,7 +213,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   // Etiqueta de estado: el mismo mapa que la fila de Mis entradas (ticketStatus). El anfitrion se identifica como tal mientras el partido sigue vigente.
   const st = ticketStatus(match, minePlayer);
   const showQr = !cancelled && !finished && !waitlist;
-  const stateChip = <NightBadge tone={showQr ? "brand" : st.tone}>
+  const stateChip = <NightBadge tone={!showQr || (st.label === "Inscrito" && !isOrganizer) ? st.tone : "brand"}>
     {isOrganizer && st.label === "Inscrito" ? "Anfitrión" : st.label}
   </NightBadge>;
 
@@ -229,7 +229,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     <section className="grid overflow-hidden rounded-lg border border-night-border bg-night-lowest lg:grid-cols-7" aria-label={guestSeat ? `Entrada de ${name}` : "Tu entrada"}>
       <div className="min-w-0 space-y-5 bg-night-low p-5 lg:col-span-4 lg:p-8 xl:space-y-6 xl:p-10">
         <div className="space-y-2">
-          <div>{guestSeat ? <NightBadge tone="brand">Inscrito</NightBadge> : stateChip}</div>
+          <div>{guestSeat ? <NightBadge tone="success">Inscrito</NightBadge> : stateChip}</div>
           <h2 className="break-words text-heading font-bold text-night-text">{match.title}</h2>
           <p className="break-words text-subheading font-bold text-night-muted">{name}</p>
         </div>

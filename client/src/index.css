@@ -22,7 +22,7 @@
    1. COLORES
       ✓ Marca = primary: bg-primary, bg-primary-600, text-primary-700, border-primary, ring-primary.
         Éxito = success / success-bg / success-fg. Neutros: text-gray-700, etc.
-        primary-* es la marca (negro/gris); el unico acento cromatico es brand (amarillo, solo relleno del CTA). success-* = estados de exito (color de marca, no verde).
+        primary-* es la marca (negro/gris); el unico acento cromatico es brand (amarillo, solo relleno del CTA). success-* = estados de exito (verde semantico).
         Texto de acento sobre fondo claro: text-primary-600 (>=4.5:1); text-primary (500) solo íconos.
       ✗ Nunca: style={{ color: '#59BC7A' }}, bg-[#F5F7F4], text-[hsl(149,38%,49%)]
 
@@ -170,12 +170,12 @@
   --gray-800: hsl(0, 0%, 25%);
   --gray-900: hsl(0, 0%, 11%);       /* Primary text */
   
-  /* === 1.5 COLORES - ESTADOS: salen de la escala de marca (negro/gris) y crimson para error; no hay verde, morado, coral ni azul === */
+  /* === 1.5 COLORES - ESTADOS: verde solo para exito, crimson para error; no hay morado, coral ni azul === */
 
   /* === 1.5a COLORES SEMÁNTICOS DE ESTADO (alias; -bg = fondo suave, -fg = texto sobre -bg) === */
-  --success: var(--primary-500);    /* exito / en linea: el color de marca (negro) */
-  --success-bg: var(--primary-100);
-  --success-fg: var(--primary-700);
+  --success: hsl(130, 70%, 34%);    /* exito / en linea / inscrito: verde */
+  --success-bg: hsl(120, 55%, 92%);
+  --success-fg: hsl(130, 70%, 24%); /* >=4.5:1 sobre success-bg y blanco */
   --warning: var(--orchid);
   --warning-bg: color-mix(in srgb, var(--orchid) 12%, transparent);
   --warning-fg: var(--orchid);
