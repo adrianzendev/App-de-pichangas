@@ -15,7 +15,7 @@
     "check:tokens": "node scripts/check-tokens.mjs && node scripts/check-css-literals.mjs && node scripts/check-button-sizes.mjs && node scripts/check-field-rules.mjs && node scripts/check-catch-logging.mjs && node scripts/check-radius.mjs",
     "prepare": "node scripts/setup-hooks.mjs",
     "db:push": "drizzle-kit push",
-    "test:unit": "tsx --test tests/contact-filter.test.ts tests/auth-token.test.ts",
+    "test:unit": "tsx --test tests/*.test.ts",
     "load:ws": "artillery run load-tests/ws-presence.yml",
     "test:e2e:perf": "playwright test tests/e2e/performance.spec.ts"
   },

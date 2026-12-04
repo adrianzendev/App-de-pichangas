@@ -141,8 +141,8 @@ for (const root of GRID_FILES) for (const p of files(root)) {
 // Pichangas (/play): botones y campos SOLO desde los controles del tema (night-controls.tsx, Button) o los archivos base de abajo.
 // Escribir <button> o <input> a mano en una pantalla rompe la consistencia (alto, radio, foco, hover): usar NightInput, NightIconButton,
 // NightLinkButton, NightTabs, NightNavButton o Button.
-const RAW_ALLOWED = ["night-controls.tsx", "night-ui.tsx", "admin-ui.tsx", "venue-gallery.tsx", "match-cover-field.tsx", "match-card.tsx"]; // match-card: el boton que cubre toda la tarjeta (acceso por teclado y lectores)
-const RAW_CONTROL = /<(?:button|input|textarea|select)(?=[\s>])/;
+const RAW_ALLOWED = ["night-controls.tsx", "night-ui.tsx", "admin-ui.tsx", "venue-gallery.tsx", "match-cover-field.tsx", "match-card.tsx", "ticket-row.tsx", "player-row.tsx", "profile-photo.tsx"]; // tarjeta, fila o avatar entero clicable (acceso por teclado y lectores)
+const RAW_CONTROL = /<(?:button|input|textarea|select)(?=[\s>]|$)/; // $: el tag puede cerrar la linea (con LF, como en CI, se escapaba)
 for (const root of GRID_FILES) for (const p of files(root)) {
   const name = p.replace(/\\/g, "/");
   if (!/\.tsx$/.test(name) || RAW_ALLOWED.some((a) => name.endsWith(a))) continue;
