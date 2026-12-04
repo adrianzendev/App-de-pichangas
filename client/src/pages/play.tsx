@@ -251,7 +251,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
           <NightMenu value={sort} options={SORT_OPTIONS} onSelect={setSort} ariaLabel="Ordenar partidos" trigger={<>Ordenar<ArrowUpDown className="size-icon-md" aria-hidden /></>} />
         </div>
 
-        <div id="feed-panel" role="tabpanel" aria-label={FEED_VIEWS.find((v) => v.id === view)?.label} className="flex flex-1 flex-col">
+        <div id="feed-panel" role="tabpanel" aria-label={FEED_VIEWS.find((v) => v.id === view)?.label} className="flex min-h-empty-center flex-1 flex-col">
           {isLoading ? (
             <CardsSkeleton />
           ) : isError ? (
@@ -329,7 +329,7 @@ function MineView() {
         {isLoading || isError ? "" : `${list.length} ${pluralizeEs(list.length, "entrada")} ${tab === "upcoming" ? pluralizeEs(list.length, "próxima") : pluralizeEs(list.length, "pasada")}`}
       </span>
 
-      <div id={panelId} role="tabpanel" aria-label={tab === "upcoming" ? "Entradas próximas" : "Entradas pasadas"} className="flex flex-1 flex-col">
+      <div id={panelId} role="tabpanel" aria-label={tab === "upcoming" ? "Entradas próximas" : "Entradas pasadas"} className="flex min-h-empty-center flex-1 flex-col">
         {isLoading ? (
           <div className="grid grid-cols-1 gap-3" aria-busy="true" aria-live="polite">
             <span className="sr-only">Cargando tus entradas…</span>
