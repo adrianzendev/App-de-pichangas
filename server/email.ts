@@ -2,7 +2,7 @@ import { Resend } from 'resend';
 import { sideEffectsEnabled } from './side-effects';
 import { NOREPLY_EMAIL, SITE_URL } from '@shared/site';
 
-const BASE_URL = (process.env.APP_URL || process.env.VITE_SITE_URL || SITE_URL).replace(/\/+$/, '');
+const BASE_URL = (process.env.APP_URL?.trim() || process.env.VITE_SITE_URL?.trim() || SITE_URL).replace(/\/+$/, '');
 const FROM = process.env.EMAIL_FROM || `Pichanguito <${NOREPLY_EMAIL}>`;
 
 // Tokens resueltos del sistema de diseño (client/src/index.css) — email no

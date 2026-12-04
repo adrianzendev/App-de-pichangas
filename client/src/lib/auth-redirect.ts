@@ -20,5 +20,6 @@ export function authRedirectUrl(path: AuthPath): string {
     const scheme = (import.meta.env.VITE_NATIVE_AUTH_SCHEME || "pichanguito://").replace(/:\/*$/, "");
     return `${scheme}://${path.replace(/^\//, "")}`;
   }
-  return (import.meta.env.VITE_SITE_URL || window.location.origin) + path;
+  // trim: un espacio en la variable de entorno invalida la URL y Supabase devuelve al usuario a su "Site URL".
+  return (import.meta.env.VITE_SITE_URL?.trim() || window.location.origin).replace(/\/+$/, "") + path;
 }
