@@ -51,20 +51,11 @@ export default function ForgotPassword() {
 
   return (
     <AuthShell>
-      <AuthHeader title="Restablecer contraseña" subtitle="Te enviaremos un enlace para elegir tu contraseña" />
+      {!sent && <AuthHeader title="Restablecer contraseña" subtitle="Te enviaremos un enlace para elegir tu contraseña" />}
 
       {sent ? (
-        <AuthNotice
-          icon={MailCheck}
-          title="Revisa tu email"
-          hint={<>
-            <p className="font-bold">¿No lo encuentras?</p>
-            <p>Revisa tu carpeta de spam. Puede tardar unos minutos.</p>
-          </>}
-          actions={backToLogin}
-        >
-          Si <span className="font-bold text-night-text">{email}</span> está registrado, te enviamos un enlace para
-          elegir tu contraseña.
+        <AuthNotice pageTitle icon={MailCheck} title="Revisa tu email" actions={backToLogin}>
+          Si <span className="font-bold text-night-text">{email}</span> está registrado, recibirás un enlace. Mira también en spam.
         </AuthNotice>
       ) : (
         <form onSubmit={handleSubmit} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
