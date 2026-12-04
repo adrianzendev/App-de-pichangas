@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { seatNumber } from "@/lib/squad";
 import { LIMA_TZ } from "@/lib/date-format";
+import { HOLD_MINUTES } from "@shared/limits";
 
 // Tipos y textos de las pichangas. Los valores (futbol_7, recreativo...) son los del servidor (shared/schema.ts).
 
@@ -197,8 +198,8 @@ export const SURFACE_LABEL: Record<string, string> = {
 export const FORMAT_OPTIONS = Object.entries(FORMAT_LABEL).map(([id, label]) => ({ id, label }));
 export const LEVEL_OPTIONS = Object.entries(LEVEL_LABEL).map(([id, label]) => ({ id, label }));
 export const GENDER_OPTIONS = Object.entries(GENDER_LABEL).map(([id, label]) => ({ id, label }));
-/** Minutos que se guarda un cupo reservado sin pagar (igual que HOLD_MINUTES del servidor). */
-export const HOLD_MINUTES = 10;
+/** Minutos que se guarda un cupo reservado sin pagar (misma fuente que el servidor). */
+export { HOLD_MINUTES };
 
 /** "Cuando" del feed (no es un campo del partido: se filtra por el dia). */
 export const WHEN_OPTIONS = [{ id: "today", label: "Hoy" }, { id: "tomorrow", label: "Mañana" }];
@@ -234,11 +235,6 @@ export const hasEnded = (m: { startsAt: string; durationMinutes: number }): bool
 /** El partido ya empezo (en juego o terminado): no admite inscripciones. */
 export const hasStarted = (m: { startsAt: string }): boolean => Date.parse(m.startsAt) <= Date.now();
 
-/** "8:00 p. m." -> "20:00": formato de 24 h, como se juega en Lima. */
-export function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString("es-PE", { timeZone: LIMA_TZ, hour: "2-digit", minute: "2-digit", hour12: false });
-}
-
 /** "8:30 PM": la hora como se dice en Lima en los avisos de partido. */
 export function time12Label(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-US", { timeZone: LIMA_TZ, hour: "numeric", minute: "2-digit", hour12: true });
@@ -264,11 +260,6 @@ export function seatsFromSearch(search: string): number {
 export function fillPercent(m: Pick<MatchSummary, "maxPlayers" | "confirmedCount">): number {
   if (m.maxPlayers <= 0) return 0;
   return Math.min(100, Math.floor((m.confirmedCount / m.maxPlayers) * 100));
-}
-
-/** Iniciales para un avatar sin foto: "Mateo Ramos" -> "MR". */
-export function initialsOf(name?: string | null): string {
-  return (name ?? "").trim().split(/s+/).slice(0, 2).map((w) => w.charAt(0)).join("").toUpperCase() || "?";
 }
 
 export function priceLabel(price: string | number): string {

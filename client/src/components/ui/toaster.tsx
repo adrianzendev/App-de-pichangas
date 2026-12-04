@@ -29,7 +29,7 @@ export function Toaster() {
         return (
           <Toast key={id} variant={variant} {...props}>
             <span aria-hidden className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${circle}`}>
-              <Icon className="h-4 w-4" />
+              <Icon className="size-icon-md" />
             </span>
             <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
               {title && <ToastTitle>{title}</ToastTitle>}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
 import { NightInput } from "@/components/pichangas/night-controls";
@@ -7,6 +7,7 @@ import { toast } from "@/hooks/use-toast";
 import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange } from "@/lib/pichangas";
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
 import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
+import { ALIAS_MAX, BIO_MAX } from "@shared/limits";
 
 const SURFACES = Object.entries(SURFACE_LABEL).map(([value, label]) => ({ value, label }));
 
@@ -97,18 +98,23 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
 
 interface PlayerFormProps {
   open: boolean;
-  /** Perfil que se edita: "player" = datos de juego (ano de nacimiento, posicion); "host" = perfil de anfitrion. Son perfiles distintos: no se mezclan. */
-  profile?: "player" | "host";
+  /** Que ficha es: "player"/"goalkeeper" = datos de juego (nacimiento, posicion); "host" = perfil de anfitrion. Son perfiles distintos: no se mezclan. */
+  kind?: "player" | "host" | "goalkeeper";
   /** null = jugador nuevo. */
   player: AdminPlayer | null;
   saving: boolean;
   onClose: () => void;
   onSubmit: (d: AdminPlayerInput) => void;
+  /** Acciones sobre la cuenta ya creada (ver como, suspender, eliminar): viven dentro de la ficha, no en la tabla. */
+  actions?: ReactNode;
 }
 
-export function AdminPlayerForm({ open, profile = "player", player, saving, onClose, onSubmit }: PlayerFormProps) {
-  const isHostProfile = profile === "host";
-  const [f, setF] = useState({ name: "", email: "", whatsapp: "", birthDate: "", position: "none", isHost: "player", alias: "", gender: "none", region: "", province: "", district: "", bio: "" });
+export function AdminPlayerForm({ open, kind = "player", player, saving, onClose, onSubmit, actions }: PlayerFormProps) {
+  const isHostProfile = kind === "host";
+  const noun = kind === "host" ? "anfitrión" : kind === "goalkeeper" ? "guardameta" : "jugador";
+  // Cuenta nueva: nace en la lista desde la que se crea.
+  const blank = { name: "", email: "", whatsapp: "", birthDate: "", position: kind === "goalkeeper" ? "portero" : "none", isHost: kind === "host" ? "host" : "player", alias: "", gender: "none", region: "", province: "", district: "", bio: "" };
+  const [f, setF] = useState(blank);
   const [tried, setTried] = useState(false);
   const qc = useQueryClient();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -120,7 +126,7 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
     setPhoto(player?.avatar ?? null);
     setF(player
       ? { name: player.name, email: player.email, whatsapp: (player.whatsapp ?? "").replace(/[^\d+]/g, ""), birthDate: player.birthDate ?? "", position: player.position ?? "none", isHost: player.isHost ? "host" : "player", alias: player.alias ?? "", gender: player.gender ?? "none", region: player.region ?? "", province: player.province ?? "", district: player.district ?? "", bio: player.bio ?? "" }
-      : { name: "", email: "", whatsapp: "", birthDate: "", position: "none", isHost: "player", alias: "", gender: "none", region: "", province: "", district: "", bio: "" });
+      : blank);
   }, [open, player?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changePhoto = async (file?: File) => {
@@ -157,13 +163,16 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
     <AdminFormDialog
       open={open}
       onOpenChange={(o) => !o && onClose()}
-      title={isHostProfile ? (player ? "Editar anfitrión" : "Nuevo anfitrión") : (player ? "Editar jugador" : "Nuevo jugador")}
+      title={player ? `Editar ${noun}` : `Nuevo ${noun}`}
       testId="admin-player-form"
       onCancel={onClose}
       onSubmit={submit}
-      submitLabel={saving ? "Guardando…" : player ? "Guardar cambios" : isHostProfile ? "Crear anfitrión" : "Crear jugador"}
+      submitLabel={saving ? "Guardando…" : player ? "Guardar cambios" : `Crear ${noun}`}
       saving={saving}
     >
+      {player && actions && (
+        <section className="flex flex-wrap gap-2" aria-label="Acciones de la cuenta">{actions}</section>
+      )}
       <div className="flex items-center gap-4" data-testid="admin-player-photo">
         <UserAvatar name={f.name || "Jugador"} avatar={photo} size="xl" />
         <div className="space-y-1">
@@ -171,7 +180,7 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
           {player ? (
             <AdminButton onClick={() => photoInput.current?.click()} isLoading={uploading}><Camera className="size-icon-md" aria-hidden />{uploading ? "Subiendo…" : "Cambiar foto"}</AdminButton>
           ) : (
-            <p className="text-label text-night-muted">La foto se puede cambiar después de crear al jugador.</p>
+            <p className="text-label text-night-muted">La foto se puede cambiar después de crear la cuenta.</p>
           )}
           {player && <p className="text-caption text-night-muted">JPG, PNG o WebP · máx. 8 MB</p>}
         </div>
@@ -200,7 +209,7 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
           <AdminSelect id="ap-pos" value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} options={[{ value: "none", label: "Sin posición" }, ...POSITION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
         </AdminField>
         <AdminField label="Alias" optional htmlFor="ap-alias">
-          <AdminInput id="ap-alias" value={f.alias} maxLength={40} onChange={(e) => setF({ ...f, alias: e.target.value })} />
+          <AdminInput id="ap-alias" value={f.alias} maxLength={ALIAS_MAX} onChange={(e) => setF({ ...f, alias: e.target.value })} />
         </AdminField>
         <AdminField label="Sexo" optional htmlFor="ap-sex">
           <AdminSelect id="ap-sex" value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })} options={[{ value: "none", label: "Sin especificar" }, ...SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
@@ -215,7 +224,7 @@ export function AdminPlayerForm({ open, profile = "player", player, saving, onCl
           <AdminInput id="ap-district" value={f.district} maxLength={80} onChange={(e) => setF({ ...f, district: e.target.value })} />
         </AdminField>
         <AdminField label="Bio" optional htmlFor="ap-bio">
-          <AdminTextarea id="ap-bio" rows={4} maxLength={500} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />
+          <AdminTextarea id="ap-bio" rows={4} maxLength={BIO_MAX} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />
         </AdminField>
         </>
       )}

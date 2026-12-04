@@ -49,7 +49,7 @@ export function MatchChat({ matchId, me, fill }: MatchChatProps) {
           <Link href={PLAY_ROUTES.match(match)} aria-label={`Ver el partido ${match.title}`} className={cn("flex min-w-0 items-center gap-3 rounded-row", RING)}>
             <HostAvatar name={match.organizerName} avatar={match.organizerAvatar} size="md" />
             <div className="min-w-0">
-              <h2 className="truncate text-label font-bold text-night-text">{match.title}</h2>
+              <h2 className="truncate text-label font-semibold text-night-text">{match.title}</h2>
               <p className="truncate text-caption text-night-muted"><MatchWhen match={match} /></p>
               <p className="flex items-center gap-1 text-caption text-pitch">
                 <Users className="size-icon-sm" aria-hidden />
@@ -60,7 +60,7 @@ export function MatchChat({ matchId, me, fill }: MatchChatProps) {
           </Link>
           {!fill && (
             <NightBadge tone="muted" size="sm" className="shrink-0">
-              {left === 0 ? "Completo" : left === 1 ? "Falta 1 entrada" : `Faltan ${left} entradas`}
+              {left === 0 ? "Completo" : pluralizeEs(left, "Falta 1 entrada", `Faltan ${left} entradas`)}
             </NightBadge>
           )}
         </>
@@ -86,8 +86,8 @@ export function GeneralChat({ me, fill }: { me: ChatUser; fill?: boolean }) {
             <Globe className="size-icon-lg" />
           </span>
           <div className="min-w-0">
-            <h2 className="truncate text-label font-bold text-night-text">Chat general</h2>
-            <p className="truncate text-caption text-night-muted">Todos los jugadores de Pelota Amarilla</p>
+            <h2 className="truncate text-label font-semibold text-night-text">Chat general</h2>
+            <p className="truncate text-caption text-night-muted">Todos los jugadores de Pichanguito</p>
           </div>
         </div>
       }

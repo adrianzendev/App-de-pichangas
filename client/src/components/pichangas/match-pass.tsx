@@ -22,10 +22,12 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
+import { pluralizeEs } from "@/lib/pluralize";
 import { copyWithToast } from "@/lib/clipboard";
+import { LIMA_TZ } from "@/lib/date-format";
 import {
-  dayLabel, googleCalendarUrl, inviteMessage,
-  passNumber, timeRange12, useMatch,
+  googleCalendarUrl, inviteMessage,
+  passNumber, timeRange12, useMatch, type MatchDetail,
 } from "@/lib/pichangas";
 
 interface MatchPassUser {
@@ -82,11 +84,18 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   const paidGuests = minePlayer ? minePlayer.guests - (minePlayer.paid ? (minePlayer.pendingSeats ?? 0) : 0) : 0;
   const [rulesOpen, setRulesOpen] = useState(false);
   const [namesDismissed, setNamesDismissed] = useState(false);
+  const [editingNames, setEditingNames] = useState(false);
   // Ya pago con acompañantes y faltan sus nombres: se piden aqui, despues del pago (primero se paga, luego se completa la plantilla).
   const needsNames = !!minePlayer && !!minePlayer.paid && paidGuests > 0 && !guestNamesComplete(minePlayer.guestNames, paidGuests);
   const saveNames = useMutation({
-    mutationFn: async (names: string[]) => (await apiRequest("PUT", `/api/matches/${matchId}/guest-names`, { guestNames: names })).json(),
-    onSuccess: () => {
+    mutationFn: async (names: string[]): Promise<{ guestNames: string[] }> =>
+      (await apiRequest("PUT", `/api/matches/${matchId}/guest-names`, { guestNames: names })).json(),
+    onSuccess: ({ guestNames }) => {
+      setEditingNames(false);
+      queryClient.setQueryData<MatchDetail>([`/api/matches/${matchId}`], (current) => current && ({
+        ...current,
+        players: current.players.map((player) => player.userId === me.id ? { ...player, guestNames } : player),
+      }));
       void queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
       toast({ title: "Nombres guardados", variant: "success" });
     },
@@ -177,18 +186,22 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     await copyWithToast(text, { title: "Invitación copiada", description: "Pégala en WhatsApp y arma tu pichanga." }, "No pudimos copiar la invitación");
   };
 
-  const download = () => {
+  const download = (name: string, ticketNumber: string, qrValue: string, guestSeat?: number) => {
     downloadTicketImage({
       title: match.title,
-      venue: `${match.venue.name} · ${match.venue.district}`,
-      when: `${dayLabel(match.startsAt)} ${timeRange12(match.startsAt, match.durationMinutes)}`,
-      name: me.name,
-      people: people === 1 ? "Entra 1 persona" : `Entran ${people} personas`,
-      number,
-      qrValue: passValue,
-      fileName: `entrada-${match.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.pdf`,
+      venue: match.venue.name,
+      address: [match.venue.address, match.venue.district].filter(Boolean).join(", "),
+      date: new Date(match.startsAt).toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+      time: timeRange12(match.startsAt, match.durationMinutes),
+      role: guestSeat || !isOrganizer ? "Inscrito" : "Anfitrión",
+      name,
+      people: "Entra 1 persona",
+      number: ticketNumber,
+      qrValue,
+      fileName: `entrada-${match.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}${guestSeat ? `-acompanante-${guestSeat}` : ""}.pdf`,
     }).catch(() => toast({ variant: "destructive", title: "No pudimos descargar tu entrada" }));
   };
+  const downloadHolder = () => download(me.name, number, passValue);
 
   const toneClass = status.tone === "pitch"
     ? "bg-pitch/15 text-pitch"
@@ -196,7 +209,6 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
       ? "bg-orchid/15 text-orchid"
       : "bg-night-high text-night-muted";
 
-  const people = 1 + paidGuests;
   const guestsPending = !!minePlayer && paidGuests > 0 && !guestNamesComplete(minePlayer.guestNames, paidGuests);
   // Etiqueta de estado: el mismo mapa que la fila de Mis entradas (ticketStatus). El anfitrion se identifica como tal mientras el partido sigue vigente.
   const st = ticketStatus(match, minePlayer);
@@ -213,47 +225,70 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     </section>
   );
 
+  const renderPass = (name: string, qrValue: string, onDownload: () => void, guestSeat?: number) => (
+    <section className="grid overflow-hidden rounded-lg border border-night-border bg-night-lowest lg:grid-cols-7" aria-label={guestSeat ? `Entrada de ${name}` : "Tu entrada"}>
+      <div className="min-w-0 space-y-5 bg-night-low p-5 lg:col-span-4 lg:p-8 xl:space-y-6 xl:p-10">
+        <div className="space-y-2">
+          <div>{guestSeat ? <NightBadge tone="brand">Inscrito</NightBadge> : stateChip}</div>
+          <h2 className="break-words text-heading font-bold text-night-text">{match.title}</h2>
+          <p className="break-words text-subheading font-bold text-night-muted">{name}</p>
+        </div>
+        <MatchInfo layout="pass" match={match} organizer={{ name: match.organizerName, avatar: match.organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
+      </div>
+
+      <div className="flex min-w-0 flex-col items-center justify-center gap-4 p-5 text-center lg:col-span-3 lg:p-8">
+        {!showQr ? (
+          <div className="flex w-full flex-col items-center justify-center gap-2 py-4">
+            <span className={cn("flex size-14 items-center justify-center rounded-full", toneClass)} aria-hidden>{status.icon}</span>
+            <p className="text-body font-bold text-night-text">{status.title}</p>
+            <p className="max-w-xs text-label text-night-muted">{status.copy}</p>
+            {waitlist && <p className="text-label font-bold text-night-text">Puesto {Math.max(1, confirmedPlayers.length)} en la fila</p>}
+          </div>
+        ) : (
+          <PassQr value={qrValue} onDownload={onDownload} />
+        )}
+      </div>
+    </section>
+  );
+
   return (
     <div className="mx-auto w-full max-w-content lg:max-w-none space-y-section-gap px-page-h py-4 lg:px-0">
       <div className="space-y-section-gap">
         {guestsPending && guestsBlock}
-        <section className="grid overflow-hidden rounded-lg border border-night-border bg-night-lowest lg:grid-cols-7" aria-label="Tu entrada">
-          <div className="min-w-0 space-y-5 bg-night-low p-5 lg:col-span-4 lg:p-8 xl:space-y-6 xl:p-10">
-            <div className="space-y-2">
-              <div>{stateChip}</div>
-              <h2 className="break-words text-heading font-bold text-night-text">{match.title}</h2>
-              <p className="break-words text-subheading font-bold text-night-muted">{me.name}</p>
+        {renderPass(me.name, passValue, downloadHolder)}
+        {!guestsPending && editingNames && guestsBlock}
+
+        {showQr && minePlayer?.paid && minePlayer.guestNames?.slice(0, paidGuests).map((savedName, index) => {
+          const name = savedName.trim();
+          if (!name) return null;
+          const guestSeat = index + 1;
+          const guestNumber = `${number}-${guestSeat}`;
+          const guestQr = `PICHANGA|pase:${guestNumber}|partido:${match.id}|jugador:${me.id}|acompanante:${guestSeat}|${match.title}`;
+          const downloadGuest = () => download(name, guestNumber, guestQr, guestSeat);
+          return (
+            <div className="space-y-2" key={guestSeat}>
+              {renderPass(name, guestQr, downloadGuest, guestSeat)}
+              <NightTile icon={<Download className="size-icon-lg" />} label={`Descargar entrada de ${name}`} onClick={downloadGuest} />
             </div>
-            <MatchInfo layout="pass" match={match} organizer={{ name: match.organizerName, avatar: match.organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
-          </div>
-
-          <div className="flex min-w-0 flex-col items-center justify-center gap-4 p-5 text-center lg:col-span-3 lg:p-8">
-            {!showQr ? (
-              <div className="flex w-full flex-col items-center justify-center gap-2 py-4">
-                <span className={cn("flex size-14 items-center justify-center rounded-full", toneClass)} aria-hidden>{status.icon}</span>
-                <p className="text-body font-bold text-night-text">{status.title}</p>
-                <p className="max-w-xs text-label text-night-muted">{status.copy}</p>
-                {waitlist && <p className="text-label font-bold text-night-text">Puesto {Math.max(1, confirmedPlayers.length)} en la fila</p>}
-              </div>
-            ) : (
-              <PassQr value={passValue} onDownload={download} />
-            )}
-          </div>
-        </section>
-
-        {!guestsPending && guestsBlock}
+          );
+        })}
 
         {/* 4. Acciones */}
         <section
           className="grid grid-cols-2 gap-2 [&>*:last-child:nth-child(odd)]:col-span-2 lg:flex lg:[&>*]:flex-1"
           aria-label="Acciones del partido"
         >
-          {showQr && <NightTile icon={<Download className="size-icon-lg" />} label="Descargar" onClick={download} />}
+          {showQr && <NightTile icon={<Download className="size-icon-lg" />} label="Descargar" onClick={downloadHolder} />}
           <NightTile icon={<Info className="size-icon-lg" />} label="Detalles" onClick={() => setLocation(PLAY_ROUTES.match(match))} />
           <NightTile icon={<CalendarPlus className="size-icon-lg" />} label="Calendario" href={googleCalendarUrl(match)} />
           <NightTile icon={<Share2 className="size-icon-lg" />} label="Invitar" onClick={share} />
           <NightTile icon={<ShieldCheck className="size-icon-lg" />} label="Reglamento" onClick={() => setRulesOpen(true)} />
         </section>
+        {!guestsPending && paidGuests > 0 && !editingNames && (
+          <PitchButton variant="secondary" onClick={() => setEditingNames(true)}>
+            Editar {pluralizeEs(paidGuests, "nombre del acompañante", "nombres de los acompañantes")}
+          </PitchButton>
+        )}
       </div>
 
       <GuestNamesDialog

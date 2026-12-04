@@ -24,7 +24,7 @@ const BADGE_TONE: Record<BadgeTone, string> = {
 /** Pastilla de estado/dato ("Inscrito", "Ultimo cupo", "+2"): una sola fuente. `md` para titulos, `sm` dentro de filas y cabeceras. */
 export function NightBadge({ tone = "plain", size = "md", className, children, ...rest }: { tone?: BadgeTone; size?: "sm" | "md"; className?: string; children: ReactNode; "data-testid"?: string }) {
   return (
-    <span {...rest} className={cn("rounded-full font-bold", size === "md" ? "px-3 py-1 text-label" : "px-2 py-0.5 text-caption", BADGE_TONE[tone], className)}>
+    <span {...rest} className={cn("rounded-full font-medium", size === "md" ? "px-3 py-1 text-label" : "px-2 py-0.5 text-caption", BADGE_TONE[tone], className)}>
       {children}
     </span>
   );

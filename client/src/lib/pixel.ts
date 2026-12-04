@@ -1,5 +1,8 @@
 // Meta Pixel con consentimiento: no se carga nada hasta que la persona acepta (banner en components/ui/consent-banner.tsx).
-const PIXEL_ID = "520742300298094";
+// Sin ID, el Pixel queda en pausa.
+const PIXEL_ID: string = import.meta.env.VITE_META_PIXEL_ID ?? "";
+/** Hay alguna analitica configurada: sin ninguna no se pide consentimiento. */
+export const ANALYTICS_ENABLED = !!(PIXEL_ID || import.meta.env.VITE_CLARITY_ID);
 const KEY = "analytics-consent";
 const EVENT = "analytics-consent-change";
 
@@ -31,7 +34,7 @@ let loaded = false;
 
 /** Inyecta fbevents.js y dispara el PageView inicial. Idempotente; no hace nada sin consentimiento. */
 export function loadPixel() {
-  if (loaded || getConsent() !== "granted" || typeof window === "undefined") return;
+  if (!PIXEL_ID || loaded || getConsent() !== "granted" || typeof window === "undefined") return;
   loaded = true;
   const w = window as any;
   if (!w.fbq) {

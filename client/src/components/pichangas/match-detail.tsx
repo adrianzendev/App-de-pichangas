@@ -332,7 +332,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     }
   }
 
-  const Title = titleLevel === 1 ? "h1" : "h2";
+  const Title = titleLevel === 2 ? "h2" : "h1";
   const totalSeats = lockedSeats ?? (verifying ? Math.max(0, seatCount - covered) : me?.paid ? (pending > 0 ? pending : Math.min(extraCount, Math.max(1, extraMax))) : Math.max(1, seatCount));
   const buying = !statusOnly && (lockedSeats !== undefined || verifying || (me ? me.status !== "waitlist" && me.receiptStatus !== "pending" : left > 0));
   const reservation = (!isDesktop || cta) && (
@@ -343,7 +343,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
       <div className="flex flex-col gap-3 lg:gap-4">
         {isDesktop && buying && (
           <div>
-            <h2 className="text-subheading font-bold text-night-text">Reserva tu cupo</h2>
+            <h2 className="text-subheading font-semibold text-night-text">Reserva tu cupo</h2>
             <p className="text-label text-night-muted">{priceLabel(Number(match.pricePerPlayer))} por entrada</p>
           </div>
         )}

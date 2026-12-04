@@ -16,7 +16,7 @@ export function MobileSubHeader({ title, onBack, children }: { title: string; /*
       <NightIconButton aria-label="Volver" onClick={() => leaveWith(onBack ?? (() => setLocation(backTarget())))}>
         <ArrowLeft className="size-icon-lg" aria-hidden />
       </NightIconButton>
-      <h1 className="min-w-0 flex-1 truncate text-body font-bold text-night-text">{title}</h1>
+      <h1 className="min-w-0 flex-1 truncate text-body font-semibold text-night-text">{title}</h1>
       {children}
     </header>
   );

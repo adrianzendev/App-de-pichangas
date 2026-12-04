@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
 import { GoalkeeperIcon } from "@/components/pichangas/goalkeeper-icon";
 import { AvatarBadge } from "@/components/pichangas/host-avatar";
 import { motion, useReducedMotion } from "framer-motion";
@@ -25,7 +24,7 @@ export interface PlayerRowProps {
   action?: ReactNode;
   /** Fila seleccionable (cupo libre): tocar cualquier parte de la fila la marca o desmarca. */
   onSelect?: () => void;
-  /** Marcada (solo con `onSelect`). */
+  /** Marcada (solo con `onSelect`): sin icono; se nota por el nombre ("Invitado" o el mio) y se anuncia con aria-pressed. */
   selected?: boolean;
   /** Fila seleccionable pero bloqueada (ocupado o maximo alcanzado): sigue enfocable y se anuncia con aria-disabled, sin accion. */
   disabled?: boolean;
@@ -78,8 +77,6 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
           {action}
         </motion.span>
       )}
-      {/* Cupo marcado: el check lo indica (sin cambiar fondo ni borde de la fila). */}
-      {selected && <Check className="size-icon-md shrink-0 text-night-text" aria-hidden />}
     </>
   );
   const rowClass = "flex h-12 w-full items-center gap-3 px-2";
@@ -89,7 +86,7 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: Math.min(index, 14) * 0.03, ease: "easeOut" }}
       className={cn(
-        // Contorno sin fondo: todas las filas iguales (la marcada no cambia de borde).
+        // Contorno sin fondo: todas las filas iguales (la marcada no cambia de borde ni lleva check).
         "rounded-lg bg-transparent ring-1 ring-inset ring-night-border",
         onSelect && !disabled && "transition-colors duration-fast hover:bg-night-low",
         className,

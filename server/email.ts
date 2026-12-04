@@ -1,8 +1,9 @@
 import { Resend } from 'resend';
 import { sideEffectsEnabled } from './side-effects';
+import { NOREPLY_EMAIL, SITE_URL } from '@shared/site';
 
-const BASE_URL = 'https://app.miltareas.com';
-const FROM = 'Pelota Amarilla <noreply@miltareas.com>';
+const BASE_URL = (process.env.APP_URL || process.env.VITE_SITE_URL || SITE_URL).replace(/\/+$/, '');
+const FROM = process.env.EMAIL_FROM || `Pichanguito <${NOREPLY_EMAIL}>`;
 
 // Tokens resueltos del sistema de diseño (client/src/index.css) — email no
 // lee var(--...), hay que hardcodear el valor final.
@@ -35,7 +36,7 @@ function BaseEmailLayout(title: string, body: string, buttonLabel: string, butto
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:24px;overflow:hidden;">
         <tr>
           <td style="padding:28px 24px 0;">
-            <a href="${BASE_URL}"><img src="${LOGO_URL}" alt="Pelota Amarilla" width="120" style="display:block;border:0;height:auto;margin:0;"></a>
+            <a href="${BASE_URL}"><img src="${LOGO_URL}" alt="Pichanguito" width="120" style="display:block;border:0;height:auto;margin:0;"></a>
           </td>
         </tr>
         <tr>
@@ -55,7 +56,7 @@ function BaseEmailLayout(title: string, body: string, buttonLabel: string, butto
         <tr>
           <td style="padding:20px 24px;border-top:1px solid ${BORDER};">
             <p style="margin:0;font-size:12px;line-height:1.5;color:${TEXT_MUTED};">
-              Este correo fue enviado automáticamente por Pelota Amarilla. Por favor no respondas a este mensaje.
+              Este correo fue enviado automáticamente por Pichanguito. Por favor no respondas a este mensaje.
             </p>
           </td>
         </tr>
@@ -83,7 +84,7 @@ async function sendEmail(to: string, subject: string, html: string): Promise<voi
 
 // Textos de la bienvenida: un solo origen para el envio real y la vista previa de desarrollo.
 const welcomeEmail = (name: string) => BaseEmailLayout(
-  `¡Hola ${name}, ya eres parte de Pelota Amarilla!`,
+  `¡Hola ${name}, ya eres parte de Pichanguito!`,
   'Encuentra tu pichanga: elige cancha y horario, anótate al partido y muestra tu entrada en la puerta.',
   'Buscar partidos',
   `${BASE_URL}/play`
@@ -91,7 +92,7 @@ const welcomeEmail = (name: string) => BaseEmailLayout(
 
 // ── 0. Bienvenida → jugador nuevo ────────────────────────────────────────────
 export async function sendWelcomeEmail(to: string, name: string): Promise<void> {
-  await sendEmail(to, `¡Bienvenido a Pelota Amarilla, ${name}!`, welcomeEmail(name));
+  await sendEmail(to, `¡Bienvenido a Pichanguito, ${name}!`, welcomeEmail(name));
 }
 
 // ── Definir o restablecer contrasena (enlace de activacion de un solo uso) ───────────────────────────────────
@@ -100,11 +101,11 @@ export async function sendWelcomeEmail(to: string, name: string): Promise<void> 
 export async function sendActivationEmail(to: string, name: string, token: string, kind: 'new' | 'reset'): Promise<void> {
   const link = `${ASSET_BASE}/activate-account?token=${token}`;
   const isNew = kind === 'new';
-  const subject = isNew ? 'Activa tu cuenta de Pelota Amarilla' : 'Restablece tu contraseña de Pelota Amarilla';
+  const subject = isNew ? 'Activa tu cuenta de Pichanguito' : 'Restablece tu contraseña de Pichanguito';
   const html = BaseEmailLayout(
     isNew ? `Hola ${name}, activa tu cuenta` : `Hola ${name}, restablece tu contraseña`,
     (isNew
-      ? 'Se creó una cuenta para ti en Pelota Amarilla. Elige tu propia contraseña para entrar.'
+      ? 'Se creó una cuenta para ti en Pichanguito. Elige tu propia contraseña para entrar.'
       : 'Recibimos una solicitud para restablecer la contraseña de tu cuenta.') +
       ' El enlace sirve una sola vez y vence en 24 horas. Si no lo pediste, ignora este correo: tu cuenta sigue igual.',
     isNew ? 'Activar mi cuenta' : 'Restablecer mi contraseña',
@@ -125,7 +126,7 @@ export const EMAIL_PREVIEWS: Record<string, { label: string; html: () => string 
     label: 'Activar cuenta (creada por el admin)',
     html: () => BaseEmailLayout(
       'Hola Juan, activa tu cuenta',
-      'Se creó una cuenta para ti en Pelota Amarilla. Elige tu propia contraseña para entrar. El enlace sirve una sola vez y vence en 24 horas. Si no lo pediste, ignora este correo: tu cuenta sigue igual.',
+      'Se creó una cuenta para ti en Pichanguito. Elige tu propia contraseña para entrar. El enlace sirve una sola vez y vence en 24 horas. Si no lo pediste, ignora este correo: tu cuenta sigue igual.',
       'Activar mi cuenta',
       `${ASSET_BASE}/activate-account?token=demo`
     ),

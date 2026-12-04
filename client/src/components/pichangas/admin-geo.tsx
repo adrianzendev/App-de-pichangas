@@ -8,6 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import { PERU_DEPARTMENTS, PERU_DISTRICTS, PERU_PROVINCES, districtCodesUnder } from "@shared/peru-geo";
 import { setGeoRequest, useAdminGeo } from "@/lib/admin-pichangas";
 import { cn } from "@/lib/utils";
+import { pluralizeEs } from "@/lib/pluralize";
 
 type Filter = "all" | "on" | "off";
 const FILTERS = [{ id: "all", label: "Todas" }, { id: "on", label: "Activas" }, { id: "off", label: "Sin activar" }] as const;
@@ -199,7 +200,7 @@ export function AdminGeoView() {
         {/* Confirmacion: debajo del detalle, siempre en el mismo lugar. */}
         <AdminPanel className={cn("flex flex-wrap items-center justify-between gap-3 p-3", changes > 0 && "border-pitch")}>
           <p className="text-body text-night-text">
-            {changes > 0 ? <>Tienes <strong>{changes}</strong> {changes === 1 ? "cambio" : "cambios"} sin guardar.</> : "No hay cambios por guardar."}
+            {changes > 0 ? <>Tienes <strong>{changes}</strong> {pluralizeEs(changes, "cambio")} sin guardar.</> : "No hay cambios por guardar."}
           </p>
           <div className="flex gap-2">
             <AdminButton disabled={changes === 0 || mutation.isPending} onClick={() => setDraft(null)}>Descartar</AdminButton>

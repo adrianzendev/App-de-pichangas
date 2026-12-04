@@ -18,7 +18,7 @@ const PASSWORD_MIN = 6;
 const PASSWORD_MAX = 200;
 const COMMON_PASSWORDS = new Set([
   "123456", "1234567", "12345678", "123456789", "1234567890", "111111", "000000", "654321", "123123", "121212",
-  "password", "contraseña", "contrasena", "qwerty", "qwerty123", "abc123", "iloveyou", "admin", "miltareas",
+  "password", "contraseña", "contrasena", "qwerty", "qwerty123", "abc123", "iloveyou", "admin", "pichanguito",
 ]);
 
 /** Motivo por el que una contrasena no se acepta, o null si es valida. Mensaje apto para mostrar al usuario. */

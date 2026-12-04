@@ -97,7 +97,7 @@ const ToastClose = React.forwardRef<
     aria-label="Cerrar notificación"
     {...props}
   >
-    <X className="h-4 w-4" />
+    <X className="size-icon-md" />
   </ToastPrimitives.Close>
 ))
 ToastClose.displayName = ToastPrimitives.Close.displayName

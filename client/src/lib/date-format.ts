@@ -6,6 +6,9 @@ type DateInput = Date | string | number;
 
 const toDate = (d: DateInput) => (d instanceof Date ? d : new Date(d));
 
+/** Parte suelta de una fecha en español y hora de Lima (dia de la semana, mes largo...). */
+export const fmtLima = (d: DateInput, options: Intl.DateTimeFormatOptions) => toDate(d).toLocaleDateString("es-PE", { timeZone: LIMA_TZ, ...options });
+
 // Propios (no Intl): el locale es-PE devuelve el mes corto con guion ("17-jun.").
 const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 

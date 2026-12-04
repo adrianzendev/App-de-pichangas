@@ -241,7 +241,7 @@ export function NightNavButton({ variant, active, icon: Icon, label, children, c
     <button type="button" aria-current={active ? "page" : undefined} className={cn(base, className)} {...props}>
       {/* Barra inferior: la pestana activa lleva una pastilla detras del icono; el color solo no basta para distinguirla. */}
       {bottom && icon ? <span className={cn("flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-fast", active ? "bg-night-high" : "group-hover:bg-night-low group-active:bg-night-high")}>{icon}</span> : icon}
-      {label && (bottom ? <span>{label}</span> : label)}
+      {label && (bottom ? <span>{label}</span> : <span className="min-w-0 truncate" title={typeof label === "string" ? label : undefined}>{label}</span>)}
       {children}
     </button>
   );

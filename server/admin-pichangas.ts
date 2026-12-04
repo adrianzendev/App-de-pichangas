@@ -1,3 +1,4 @@
+import { MAIN_ADMIN_EMAIL } from "@shared/admin";
 import type { Express, Request, Response } from "express";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -248,7 +249,7 @@ export function registerAdminPichangas(app: Express) {
     if (!requireAdminUser(req, res)) return;
     try {
       const now = new Date();
-      const [players] = await db.select({ n: sql<number>`count(*)::int` }).from(users).where(sql`${users.email} <> 'admin@miltareas.com'`);
+      const [players] = await db.select({ n: sql<number>`count(*)::int` }).from(users).where(sql`${users.email} <> ${MAIN_ADMIN_EMAIL}`);
       const [venueStats] = await db
         .select({ active: sql<number>`count(*) filter (where ${venues.isActive})::int`, pending: sql<number>`count(*) filter (where not ${venues.isActive})::int` })
         .from(venues);
@@ -484,7 +485,7 @@ export function registerAdminPichangas(app: Express) {
         })
         .from(users)
         .leftJoin(matchPlayers, eq(matchPlayers.userId, users.id))
-        .where(sql`${users.email} <> 'admin@miltareas.com'`)
+        .where(sql`${users.email} <> ${MAIN_ADMIN_EMAIL} and coalesce(${users.role}, '') not in ('admin', 'agent') and coalesce(${users.status}, '') <> 'deleted'`)
         .groupBy(users.id)
         .orderBy(desc(sql`count(${matchPlayers.id})`), asc(users.name))
         .limit(300);
@@ -518,7 +519,7 @@ export function registerAdminPichangas(app: Express) {
       const rows = await db
         .select({ id: users.id, name: users.name, email: users.email, role: users.role, status: users.status, lastSeen: users.lastSeen })
         .from(users)
-        .where(sql`${users.email} = 'admin@miltareas.com' or ${users.role} in ('admin', 'agent')`)
+        .where(sql`${users.email} = ${MAIN_ADMIN_EMAIL} or ${users.role} in ('admin', 'agent')`)
         .orderBy(asc(users.name));
       res.json(rows);
     } catch (error) {
@@ -609,7 +610,7 @@ export function registerAdminPichangas(app: Express) {
     try {
       const [target] = await db.select({ email: users.email }).from(users).where(eq(users.id, req.params.id));
       if (!target) return res.status(404).json({ message: "Jugador no encontrado" });
-      if (target.email === "admin@miltareas.com") return res.status(400).json({ message: "No se puede eliminar al administrador" });
+      if (target.email === MAIN_ADMIN_EMAIL) return res.status(400).json({ message: "No se puede eliminar al administrador" });
       await db.delete(users).where(eq(users.id, req.params.id));
       res.json({ ok: true });
     } catch (error) {

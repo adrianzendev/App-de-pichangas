@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, timestamp, date, numeric, integer, boolean, jsonb, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { MATCH_LIMITS, ALIAS_MAX, BIO_MAX } from "./limits";
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -255,12 +256,12 @@ export function isBirthDateInRange(v: string): boolean {
 export const playerProfileFields = {
   birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha de nacimiento no válida")
     .refine(isBirthDateInRange, `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años`).nullable().optional(),
-  alias: z.string().trim().max(40).nullable().optional(),
+  alias: z.string().trim().max(ALIAS_MAX).nullable().optional(),
   gender: z.enum(PLAYER_GENDERS).nullable().optional(),
   region: z.string().trim().max(80).nullable().optional(),
   province: z.string().trim().max(80).nullable().optional(),
   district: z.string().trim().max(80).nullable().optional(),
-  bio: z.string().trim().max(500).nullable().optional(),
+  bio: z.string().trim().max(BIO_MAX).nullable().optional(),
 };
 
 // Perfil de jugador de pichangas (edad y posicion). Tabla propia: la de usuarios la comparten otras apps.
@@ -406,12 +407,12 @@ export const insertMatchSchema = z.object({
   title: z.string().trim().min(3).max(100),
   description: z.string().trim().max(2000).optional().nullable(),
   startsAt: z.coerce.date().refine((d) => d.getTime() > Date.now(), "La fecha debe ser futura"),
-  durationMinutes: z.coerce.number().int().min(30).max(240).default(60),
+  durationMinutes: z.coerce.number().int().min(MATCH_LIMITS.durationMinutes.min).max(MATCH_LIMITS.durationMinutes.max).default(60),
   format: z.enum(MATCH_FORMATS),
   level: z.enum(MATCH_LEVELS),
   gender: z.enum(MATCH_GENDERS),
-  maxPlayers: z.coerce.number().int().min(4).max(30),
-  pricePerPlayer: z.coerce.number().min(0).max(500),
+  maxPlayers: z.coerce.number().int().min(MATCH_LIMITS.maxPlayers.min).max(MATCH_LIMITS.maxPlayers.max),
+  pricePerPlayer: z.coerce.number().min(MATCH_LIMITS.pricePerPlayer.min).max(MATCH_LIMITS.pricePerPlayer.max),
   // Portadas subidas desde el panel (rutas /uploads/... o /objects/...); maximo 6.
   photos: z.array(z.string().trim().max(300).regex(/^(\/uploads\/|\/objects\/|\/venues\/|https:\/\/)/, "Foto no válida")).max(6).optional(),
 });

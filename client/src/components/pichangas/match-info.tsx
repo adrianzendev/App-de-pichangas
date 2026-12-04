@@ -3,18 +3,18 @@ import { CalendarDays, Clock, Layers, MapPin, Timer, Users } from "lucide-react"
 import { DirectionsButton } from "@/components/pichangas/directions-button";
 import { InfoTitle, InfoValue, OrganizerCard } from "@/components/pichangas/detail-cards";
 import { cn } from "@/lib/utils";
-import { LIMA_TZ } from "@/lib/date-format";
+import { fmtLima } from "@/lib/date-format";
 import { pluralizeEs } from "@/lib/pluralize";
 import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, timeRange12, type MatchSummary } from "@/lib/pichangas";
 
 /** Fecha en hora de Lima con el mes completo ("Mañana 1 de diciembre", "viernes, 4 de diciembre"). */
 const dateText = (iso: string) => {
   const d = new Date(iso);
-  const day = d.toLocaleDateString("es-PE", { timeZone: LIMA_TZ, day: "numeric" });
-  const month = d.toLocaleDateString("es-PE", { timeZone: LIMA_TZ, month: "long" }).toLowerCase();
+  const day = fmtLima(d, { day: "numeric" });
+  const month = fmtLima(d, { month: "long" }).toLowerCase();
   const rel = dayLabel(iso);
   if (rel === "Hoy" || rel === "Mañana") return `${rel} ${day} de ${month}`;
-  const weekday = d.toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: "long" });
+  const weekday = fmtLima(d, { weekday: "long" });
   return `${weekday}, ${day} de ${month}`;
 };
 

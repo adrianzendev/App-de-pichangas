@@ -9,6 +9,7 @@ import { surfaceClass } from "@/components/pichangas/surface";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { time12Label, useChatMessages, useSendChatMessage, type MatchMessage } from "@/lib/pichangas";
+import { MESSAGE_MAX } from "@shared/limits";
 
 export interface ChatPanelProps {
   /** Endpoint del chat (GET lista, POST envia): el del equipo, el general o las preguntas de un partido. */
@@ -124,7 +125,7 @@ export function ChatPanel({
       </div>
 
       <form onSubmit={submit} className="flex items-center gap-2 border-t border-night-high p-3">
-        <NightInput shape="pill" type="text" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={500} placeholder={placeholder} aria-label="Escribir mensaje" className="min-w-0 flex-1" />
+        <NightInput shape="pill" type="text" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={MESSAGE_MAX} placeholder={placeholder} aria-label="Escribir mensaje" className="min-w-0 flex-1" />
         <NightIconButton type="submit" size="lg" tone="pitch" aria-label="Enviar mensaje" disabled={!draft.trim() || send.isPending}>
           <Send className="size-icon-lg" aria-hidden />
         </NightIconButton>

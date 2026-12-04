@@ -223,7 +223,7 @@ export async function sendNewUserNotification(
   const countryText = country ? ` · ${country}` : '';
   const payload: PushNotificationPayload = {
     title: `🎉 Nuevo ${roleLabel} registrado`,
-    body: `${userName} (${userEmail})${countryText} se unió a Pelota Amarilla`,
+    body: `${userName} (${userEmail})${countryText} se unió a Pichanguito`,
     tag: `new-user-${Date.now()}`,
     requireInteraction: false,
     data: {

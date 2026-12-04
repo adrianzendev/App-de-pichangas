@@ -19,6 +19,7 @@ import {
   insertVenueSchema, insertMatchSchema,
   MATCH_FORMATS, MATCH_LEVELS, MATCH_GENDERS,
 } from "@shared/schema";
+import { HOLD_MINUTES, MESSAGE_MAX } from "@shared/limits";
 
 function currentUserId(req: Request): string | null {
   return getAuthUser(req)?.id ?? null;
@@ -169,7 +170,7 @@ function registerOpenChat(app: Express, path: string, resolve: (req: Request) =>
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
-      const parsed = z.object({ body: z.string().trim().min(1).max(500) }).safeParse(req.body);
+      const parsed = z.object({ body: z.string().trim().min(1).max(MESSAGE_MAX) }).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Escribe un mensaje de hasta 500 caracteres" });
       if (chatPostedTooFast(userId)) return res.status(429).json({ message: "Espera un momento antes de enviar otro mensaje" });
 
@@ -222,7 +223,7 @@ const shortIds = new Map<string, string>();
 const rememberMatchIds = (rows: { id: string }[]) => { for (const r of rows) shortIds.set(r.id.slice(0, 8), r.id); };
 
 /** Minutos que se reserva un cupo sin pagar: pasado el plazo se libera y entra el siguiente de la lista de espera. */
-export const HOLD_MINUTES = 10;
+export { HOLD_MINUTES };
 const HOLD_MS = HOLD_MINUTES * 60_000;
 
 async function ensureConfirmedAtColumn() {
@@ -922,7 +923,7 @@ export function registerPichangas(app: Express) {
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
-      const parsed = z.object({ body: z.string().trim().min(1).max(500) }).safeParse(req.body);
+      const parsed = z.object({ body: z.string().trim().min(1).max(MESSAGE_MAX) }).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Escribe un mensaje de hasta 500 caracteres" });
       if (chatPostedTooFast(userId)) return res.status(429).json({ message: "Espera un momento antes de enviar otro mensaje" });
       if (!(await isMatchMember(req.params.id, userId))) return res.status(403).json({ message: "Solo quienes tienen entrada escriben en este chat" });

@@ -20,7 +20,7 @@ const highlightMatch = (text: string, query: string): string[] => {
 }
 
 // Helper functions for recent selections storage
-const RECENTS_KEY_PREFIX = 'pelotaamarilla_recents_'
+const RECENTS_KEY_PREFIX = 'pichanguito_recents_'
 const MAX_RECENTS = 5
 
 const getRecents = (fieldId: string): ComboboxOption[] => {

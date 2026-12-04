@@ -11,6 +11,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, birthDateRange, useHostProfile, usePlayerProfile, type PlayerGender, type PlayerPosition } from "@/lib/pichangas";
+import { fmtLima } from "@/lib/date-format";
+import { ALIAS_MAX, BIO_MAX } from "@shared/limits";
 
 /** Selector con el tema night (el de ui/select es blanco). */
 const SELECT_CLASS = "border-night-border bg-night-lowest text-night-text hover:bg-night-low focus-visible:border-night-border focus-visible:ring-pitch";
@@ -151,7 +153,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
 
       {!isHostProfile && (
         <NightField label="Alias" optional>
-          {(c) => <NightInput {...c} value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={40} placeholder="Cómo te dicen en la cancha" />}
+          {(c) => <NightInput {...c} value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={ALIAS_MAX} placeholder="Cómo te dicen en la cancha" />}
         </NightField>
       )}
 
@@ -182,9 +184,9 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
       {isHostProfile ? (
         <>
           <NightField label="Presentación" optional hint={`Se muestra en el detalle de tus partidos. ${bio.length}/500`}>
-            {(c) => <NightTextarea {...c} rows={5} maxLength={500} value={bio} placeholder="Cuéntales a los jugadores quién eres, cómo organizas tus partidos y qué pueden esperar." onChange={(e) => setBio(e.target.value)} />}
+            {(c) => <NightTextarea {...c} rows={5} maxLength={BIO_MAX} value={bio} placeholder="Cuéntales a los jugadores quién eres, cómo organizas tus partidos y qué pueden esperar." onChange={(e) => setBio(e.target.value)} />}
           </NightField>
-          {hostProfile?.hostSince && <p className="text-caption text-night-muted">Anfitrión desde {new Date(hostProfile.hostSince).toLocaleDateString("es-PE", { month: "long", year: "numeric" })}.</p>}
+          {hostProfile?.hostSince && <p className="text-caption text-night-muted">Anfitrión desde {fmtLima(hostProfile.hostSince, { month: "long", year: "numeric" })}.</p>}
         </>
       ) : (
         <>
@@ -220,7 +222,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
           <GeoFields region={region} province={province} district={district} onRegionChange={setRegion} onProvinceChange={setProvince} onDistrictChange={setDistrict} />
 
           <NightField label="Bio" optional hint={`${playerBio.length}/500`}>
-            {(c) => <NightTextarea {...c} rows={4} maxLength={500} value={playerBio} placeholder="Cuéntanos de ti: con qué equipo juegas, cuánto tiempo llevas, qué te gusta del fútbol…" onChange={(e) => setPlayerBio(e.target.value)} />}
+            {(c) => <NightTextarea {...c} rows={4} maxLength={BIO_MAX} value={playerBio} placeholder="Cuéntanos de ti: con qué equipo juegas, cuánto tiempo llevas, qué te gusta del fútbol…" onChange={(e) => setPlayerBio(e.target.value)} />}
           </NightField>
         </>
       )}

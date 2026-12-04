@@ -791,7 +791,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Mismos atributos que la cookie de sesion (server/index.ts) para que el navegador la reconozca.
     req.session.destroy((err) => {
       if (err) console.error('Session destroy error:', err);
-      res.clearCookie('pelotaamarilla.session', {
+      res.clearCookie('pichanguito.session', {
         httpOnly: true,
         secure: req.secure,
         sameSite: req.secure ? 'none' : 'lax',
@@ -1431,7 +1431,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       req.session.destroy(() => {
-        res.clearCookie('pelotaamarilla.session');
+        res.clearCookie('pichanguito.session');
         res.json({ success: true });
       });
     } catch (error) {
@@ -1495,7 +1495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const result = await sendPushNotification(userId, {
         title: title || 'Prueba de notificación',
-        body: body || 'Esta es una notificación de prueba de Pelota Amarilla',
+        body: body || 'Esta es una notificación de prueba de Pichanguito',
         tag: 'test',
       });
 

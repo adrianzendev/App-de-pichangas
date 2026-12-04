@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/lib/routes";
-import { getConsent, loadPixel, setConsent } from "@/lib/pixel";
+import { ANALYTICS_ENABLED, getConsent, loadPixel, setConsent } from "@/lib/pixel";
 
 /** Aviso de analitica (Meta Pixel y Clarity): nada se carga hasta que la persona acepta. Rechazar es igual de visible que aceptar. */
 export function ConsentBanner() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
+    if (!ANALYTICS_ENABLED) return;
     if (getConsent() === null) setOpen(true);
     else loadPixel();
   }, []);

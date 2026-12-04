@@ -67,3 +67,9 @@ skills-lock.json
 
 # La plantilla de variables SI se versiona (solo nombres, sin valores)
 !.env.example
+
+# Archivos de sesiones y pruebas apartados: contienen cookies, nunca al repositorio
+_archivo-sesiones-prueba/
+
+# Worktrees locales de otras sesiones
+.worktrees/

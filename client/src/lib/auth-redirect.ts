@@ -13,11 +13,11 @@ export function isNativeApp(): boolean {
  *
  * - Web (y WebView que carga la web con `server.url`): `VITE_SITE_URL` o el origen actual.
  * - App nativa con archivos empaquetados: el origen del WebView (`capacitor://localhost`) no es alcanzable desde
- *   el navegador del sistema, asi que se usa el esquema propio (`VITE_NATIVE_AUTH_SCHEME`, por defecto `pelotaamarilla://`).
+ *   el navegador del sistema, asi que se usa el esquema propio (`VITE_NATIVE_AUTH_SCHEME`, por defecto `pichanguito://`).
  */
 export function authRedirectUrl(path: AuthPath): string {
   if (isNativeApp() && !import.meta.env.VITE_NATIVE_USE_WEB_ORIGIN) {
-    const scheme = (import.meta.env.VITE_NATIVE_AUTH_SCHEME || "pelotaamarilla://").replace(/:\/*$/, "");
+    const scheme = (import.meta.env.VITE_NATIVE_AUTH_SCHEME || "pichanguito://").replace(/:\/*$/, "");
     return `${scheme}://${path.replace(/^\//, "")}`;
   }
   return (import.meta.env.VITE_SITE_URL || window.location.origin) + path;

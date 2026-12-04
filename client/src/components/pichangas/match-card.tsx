@@ -9,6 +9,7 @@ import { isRecent, useSeenMatches } from "@/lib/seen-matches";
 import { hasEnded, hasStarted } from "@/lib/pichangas";
 import { MatchPrice, MatchWhen, SeatCount } from "@/components/pichangas/match-bits";
 import { coverPhotos, spotsLeft, type MatchSummary } from "@/lib/pichangas";
+import { pluralizeEs } from "@/lib/pluralize";
 
 interface MatchCardProps {
   match: MatchSummary;
@@ -59,7 +60,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
       <div className={cn("relative h-32 bg-night-high", row && "lg:h-auto lg:min-h-36 lg:w-56 lg:shrink-0")}>
         <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className={cn("h-full w-full", row && "lg:absolute lg:inset-0")} />
         {lowLeft && (
-          <NightBadge tone="crimson" size="sm" className="pointer-events-none absolute left-3 top-3" data-testid="badge-low">{left === 1 ? "Última entrada" : `Quedan ${left} entradas`}</NightBadge>
+          <NightBadge tone="crimson" size="sm" className="pointer-events-none absolute left-3 top-3" data-testid="badge-low">{pluralizeEs(left, "Última entrada", `Quedan ${left} entradas`)}</NightBadge>
         )}
         {isNew && (
           <NightBadge tone="white" size="sm" className="pointer-events-none absolute right-3 top-3 uppercase" data-testid="badge-new">Nuevo</NightBadge>
@@ -77,7 +78,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
             {ended && !cancelled && <NightBadge tone="muted" size="sm">Finalizado</NightBadge>}
             {cancelled && <NightBadge tone="crimson" size="sm">Cancelado</NightBadge>}
           </div>
-          <h3 className="break-words text-subheading font-bold text-night-text">{match.title}</h3>
+          <h3 className="break-words text-subheading font-semibold text-night-text">{match.title}</h3>
           <p className="flex items-start gap-1 text-label text-night-muted">
             <MapPin className="size-icon-md shrink-0 fill-current text-night-muted [&_circle]:fill-night-lowest" aria-hidden />
             <span className="min-w-0 break-words">{match.venue.name} · {match.venue.district}</span>

@@ -20,7 +20,7 @@ export default function PwaInstallBanner() {
     installClicked.current = false;
     toastId.current = toast({
       icon: Smartphone,
-      title: "Instala Pelota Amarilla",
+      title: "Instala Pichanguito",
       description: isIos ? "Toca Compartir y luego «Agregar a pantalla de inicio»" : "Recibe notificaciones al instante",
       duration: Infinity,
       ...(isIos
@@ -28,7 +28,7 @@ export default function PwaInstallBanner() {
         : {
             action: (
               <ToastAction
-                altText="Instalar Pelota Amarilla"
+                altText="Instalar Pichanguito"
                 onClick={() => {
                   installClicked.current = true;
                   handleInstall();

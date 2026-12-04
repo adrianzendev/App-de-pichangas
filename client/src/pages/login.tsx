@@ -56,7 +56,7 @@ export default function LoginPage() {
     id: string;
     email: string;
     name: string;
-    userType: 'student' | 'tutor' | 'admin' | 'agent';
+    userType: string;
   }
 
   const { data: users = [] } = useQuery<User[]>({

@@ -49,7 +49,7 @@ export function DateTimeField({ value, onChange, placeholder = "Seleccionar fech
         data-testid="button-open-datetime"
       >
         <span className="truncate">{label || placeholder}</span>
-        <Calendar className="h-5 w-5 shrink-0 text-gray-700" />
+        <Calendar className="size-icon-lg shrink-0 text-gray-700" />
       </button>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>

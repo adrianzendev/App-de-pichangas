@@ -7,6 +7,9 @@ import { PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
 import { cn } from "@/lib/utils";
 import { FORMAT_LABEL, GENDER_LABEL, LEVEL_LABEL } from "@/lib/pichangas";
 import type { AdminMatch, AdminMatchInput, AdminVenue } from "@/lib/admin-pichangas";
+import { MATCH_DESCRIPTION_MAX, MATCH_LIMITS } from "@shared/limits";
+
+const { durationMinutes: DURATION, maxPlayers: PLAYERS, pricePerPlayer: PRICE } = MATCH_LIMITS;
 
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 const FORMATS = toOptions(FORMAT_LABEL);
@@ -51,9 +54,9 @@ function useMatchForm(match: AdminMatch | null, active: boolean) {
     venueId: !f.venueId,
     title: f.title.trim().length < 3,
     startsAt: !f.startsAt,
-    durationMinutes: !(duration >= 30 && duration <= 240),
+    durationMinutes: !(duration >= DURATION.min && duration <= DURATION.max),
     maxPlayers: !(Number.isInteger(max) && max >= 4 && max <= 30),
-    pricePerPlayer: !(price >= 0 && price <= 500),
+    pricePerPlayer: !(price >= PRICE.min && price <= PRICE.max),
   };
   const err = (k: keyof typeof errors) => tried && errors[k];
 
@@ -92,20 +95,20 @@ function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatch
         <NightField label="Nivel" required>{(c) => <AdminSelect id={c.id} options={LEVELS} value={f.level} onChange={(e) => set("level", e.target.value)} />}</NightField>
         <NightField label="Género" required>{(c) => <AdminSelect id={c.id} options={GENDERS} value={f.gender} onChange={(e) => set("gender", e.target.value)} />}</NightField>
         <NightField label="Duración (min)" required error={err("durationMinutes") && "Entre 30 y 240 minutos."}>
-          {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={30} max={240} value={f.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} />}
+          {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={DURATION.min} max={DURATION.max} value={f.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} />}
         </NightField>
         <NightField label="Entradas" required error={err("maxPlayers") && "Entre 4 y 30 entradas."}>
-          {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={4} max={30} value={f.maxPlayers} onChange={(e) => set("maxPlayers", e.target.value)} />}
+          {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={PLAYERS.min} max={PLAYERS.max} value={f.maxPlayers} onChange={(e) => set("maxPlayers", e.target.value)} />}
         </NightField>
-        <NightField label="Cuota (S/)" required error={err("pricePerPlayer") && "Entre S/ 0 y S/ 500."}>
-          {(c) => <AdminInput {...c} type="number" inputMode="decimal" min={0} max={500} step="0.5" value={f.pricePerPlayer} onChange={(e) => set("pricePerPlayer", e.target.value)} />}
+        <NightField label="Cuota (S/)" required error={err("pricePerPlayer") && `Entre S/ ${PRICE.min} y S/ ${PRICE.max}.`}>
+          {(c) => <AdminInput {...c} type="number" inputMode="decimal" min={PRICE.min} max={PRICE.max} step="0.5" value={f.pricePerPlayer} onChange={(e) => set("pricePerPlayer", e.target.value)} />}
         </NightField>
       </div>
       <NightField label="Portadas" optional hint="La primera es la principal. Si no subes ninguna se usan las fotos de la cancha.">
         {(c) => <MatchCoverField id={c.id} value={f.photos} onChange={(photos) => set("photos", photos)} />}
       </NightField>
       <NightField label="Descripción" optional>
-        {(c) => <NightTextarea {...c} rows={3} maxLength={500} value={f.description} onChange={(e) => set("description", e.target.value)} />}
+        {(c) => <NightTextarea {...c} rows={3} maxLength={MATCH_DESCRIPTION_MAX} value={f.description} onChange={(e) => set("description", e.target.value)} />}
       </NightField>
     </>
   );

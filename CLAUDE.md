@@ -1,4 +1,4 @@
-# Pelota Amarilla
+# Pichanguito
 
 ## Maquetacion: margen lateral y grilla
 
@@ -46,7 +46,7 @@ son solo base de layout (canvas gris + tarjetas blancas sin sombra) y no compite
   solo como relleno de la accion principal con `brand-on`; nunca como texto sobre blanco. Exito/en linea = color de marca
   (`success-*`); error = crimson (`error`, `error-fg`). No hay verde, morado, coral ni azul. En comentarios y docs citar el
   token, no un color ("el morado", "el verde").
-- **Tipografia**: Manrope en toda la app. `font-satoshi` solo dentro de las superficies `night` (`PlayerShell`, `play.tsx`,
+- **Tipografia**: Satoshi en toda la app (`--font-family`). `font-satoshi` es un alias de la misma fuente, presente en las superficies `night` (`PlayerShell`, `play.tsx`,
   `AuthShell` en modo night, `ErrorBoundary`); no va en pantallas generales.
 - **Tema**: un solo tema, claro. No hay modo oscuro: no escribir `dark:` ni reintroducir `.dark`/`darkMode`. Los tokens
   `night-*` son legado de nombre: significan "superficie del jugador" y son claros.
@@ -65,7 +65,7 @@ son solo base de layout (canvas gris + tarjetas blancas sin sombra) y no compite
 
 - **Hora y fecha**: la hora va sin cero a la izquierda ("8:00 PM", nunca "08:00 PM"); el dia se escribe con `dayLabel` (Hoy, Mañana, "Mié 2") y la hora con `time12Label`/`timeRange12` (`lib/pichangas.ts`). Entre dia y hora va un espacio, no un punto. Los selectores de fecha usan `DateTimeField`, no `datetime-local`.
 - **Encabezados**: titulo de pantalla = `NightHeading` (h1, `text-heading` negrita); titulo de seccion = h2 `text-subheading` semibold. Excepcion: el titulo del ticket (`match-pass.tsx`) y el nombre del departamento en `admin-geo.tsx` usan h2 `text-heading` a proposito.
-- **Estados duplicados**: en pichangas se usan los de `night-states.tsx` / `night-ui.tsx` (`NightEmpty`, `NightSkeleton`, `DetailSkeleton`, `LoadError`); no usar `EmptyState`/`Skeleton`/`Spinner` de `components/ui` dentro de superficies night.
+- **Estados duplicados**: en pichangas se usan los de `night-states.tsx` / `night-ui.tsx` (`NightEmpty`, `NightSkeleton`, `DetailSkeleton`, `LoadError`); no usar `Skeleton`/`Spinner` de `components/ui` dentro de superficies night.
 - **Espaciado**: `section-gap` y `card-pad` son responsivos (16→24 px y 12→16 px). Un `gap-4`/`p-4` suelto es valido cuando se quiere 16 px fijos en todos los anchos; no se sustituye a ciegas por el token.
 - **Tamanos**: `size-N`/`h-N w-N` en contenedores, avatares, esqueletos y puntos es normal; los iconos de lucide llevan siempre `size-icon-*`.
 - **Zona horaria**: `date-format.ts` (`client/src/lib/date-format.ts`) es la unica fuente de la zona horaria (`LIMA_TZ`); no declarar otra constante de zona horaria.
@@ -117,7 +117,7 @@ El modal ya es `bg-white`, asi que una tarjeta blanca sin borde no se distingue.
 Agrupar controles (toggles, bloques de opciones) con
 `bg-card rounded-lg border border-border p-card-pad` (tokens semanticos de `index.css`/`tailwind.config.ts`: `--card`, `--border`, `--spacing-card-padding`; no colores sueltos). No usar `bg-gray-100`
 para tarjetas (es el color del canvas) ni `border-t`/`divide-y` para separar
-bloques. Titulo del modal: `text-subheading font-semibold` y descripcion `text-label text-muted` (ya lo aplican `DialogTitle`, `AlertDialogTitle`, `SheetTitle`, `FormDialog` y `SidePanel`: no pasar tamano/peso por modal).
+bloques. Titulo del modal: `text-subheading font-semibold` y descripcion `text-label text-muted` (ya lo aplican `DialogTitle`, `AlertDialogTitle`, `SheetTitle`, y `FormDialog`: no pasar tamano/peso por modal).
 
 ### Radios: tarjetas vs miniaturas
 
@@ -217,7 +217,7 @@ cambia de tamano (breakpoint 768px):
 - `text-body` — parrafo e inputs: 16px / 24px.
 - `text-caption` — metadata, etiquetas de la barra inferior y notas: 12px / 16px.
 - `text-nav` (18px / linea 24px) — SOLO las filas del menu lateral de escritorio (menu lateral de `PlayerShell` y `night-controls.tsx`); no usarlo en otra parte.
-- `text-label` (14px / linea 20px, `font-medium`) — botones, chips, estados (`Badge`), plazos, etiquetas de campo y descripciones de modal u hoja (son metadatos de apoyo, no lectura larga). Ya lo traen `Button`, `Chip`, `FilterPills` y `Badge`.
+- `text-label` (14px / linea 20px, `font-medium`) — botones, chips, estados (`Badge`), plazos, etiquetas de campo y descripciones de modal u hoja (son metadatos de apoyo, no lectura larga). Ya lo traen `Button`, `Chip` y `Badge` (`NightBadge` tambien va en medium).
 - Mensajes de error y ayuda de un campo: `text-caption` (12px), igual en todos los formularios.
 - **Montos destacados** (precio del partido, monto a pagar en el checkout): `text-heading font-bold`. Un solo token, no `text-xl`/`text-3xl`.
 
@@ -260,7 +260,7 @@ No armar a mano lo que ya tiene componente:
   Nada de `<span className="rounded-… px-… py-…">` sueltos ni overrides de tamano/peso.
   Estados con color usan `Badge variant="outline"` + clases de borde/texto.
 - **Chips / atajos**: `Chip` (`components/ui/chip.tsx`, `rounded-full` h-10; `compact` para formularios densos: `rounded-chip` 6px, h-7, `text-caption`). Con `active` es seleccionable (`aria-pressed`); sin `active` es una accion.
-  Los filtros de estado son `FilterPills` (chips sueltos con `Chip`; todo `Chip active`, tambien en formularios, es borde de marca y texto en negrita sobre blanco). No armar `<button className="rounded-full border …">` sueltos.
+  Los filtros de estado son chips sueltos (`Chip active`, tambien en formularios: borde de marca y texto en negrita sobre blanco). No armar `<button className="rounded-full border …">` sueltos.
 - **Papelera**: `DeleteIconButton` (solo icono) y `DeleteButton` (con texto, modales) en `components/ui/delete-button.tsx`; rojo fijo (`text-error-fg`). `check:field-rules` falla con un `<Trash2>` fuera de ese archivo, en todo `client/src`.
 - **Avisos (toast y push)**: un solo componente, `toast()` de `hooks/use-toast.ts` (se pinta en `<Toaster />`; piezas en
   `components/ui/toast.tsx`). No armar tarjetas flotantes propias con `fixed`/`z-toast`. Tarjeta blanca `rounded-lg` con `shadow-modal`
@@ -280,6 +280,17 @@ No armar a mano lo que ya tiene componente:
 - **Accesibilidad**: elementos clicables que no son `<button>` llevan `role="button"`, `tabIndex={0}`, Enter/Espacio y anillo de foco; filtros/chips con `aria-pressed`; nav con `aria-current="page"`; botones de solo icono con `aria-label`; zoom del viewport nunca bloqueado.
 - **Textos**: plurales con `pluralizeEs` (`lib/pluralize.ts`); fechas con `lib/date-format.ts`; puntos suspensivos `…`.
 - `check:field-rules` vigila la lista `SCOPE` del script: al migrar un archivo, agregarlo.
+
+## Limites y plurales
+
+Los limites que comparten formulario y servidor (cuota, duracion, jugadores, alias, bio, mensaje, `HOLD_MINUTES`) viven en
+`shared/limits.ts`: no repetir el numero. Los plurales usan `pluralizeEs`; `check:field-rules` lo vigila tambien en `pages/play.tsx` y
+`admin-play.tsx`. Microsoft Clarity no graba `/panel` ni a administradores; los emails extra van en `VITE_CLARITY_EXCLUDED_EMAILS`.
+
+## Dominio y analitica
+
+El dominio (`pichanguito.com`) sale de `shared/site.ts`; no escribirlo en otro archivo (excepcion: `AndroidManifest.xml`). Clarity y
+Meta Pixel se activan con `VITE_CLARITY_ID` y `VITE_META_PIXEL_ID`; estan **en pausa** (sin ID) hasta tener cuentas nuevas.
 
 ## Chats de pichangas
 

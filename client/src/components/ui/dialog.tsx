@@ -53,7 +53,7 @@ const DialogContent = React.forwardRef<
       {/* Cierre: objetivo tactil de 40px (size-touch); el icono sigue en 16px. */}
       {!hideClose && (
         <DialogPrimitive.Close className="absolute right-2 top-2 flex size-touch items-center justify-center rounded-full opacity-70 ring-offset-background transition-opacity hover:bg-gray-100 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none">
-          <X className="h-4 w-4" />
+          <X className="size-icon-md" />
           <span className="sr-only">Cerrar</span>
         </DialogPrimitive.Close>
       )}

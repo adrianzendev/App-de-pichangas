@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { NightField, NightInput } from "@/components/pichangas/night-controls";
 import { PitchButton } from "@/components/pichangas/night-ui";
 import { GUEST_NAME_MAX, cleanGuestNames, guestNamesComplete } from "@/lib/guest-names";
+import { pluralizeEs } from "@/lib/pluralize";
 
 interface GuestNamesDialogProps {
   open: boolean;
@@ -36,8 +37,8 @@ export function GuestNamesDialog({ open, count, initial, onConfirm, onCancel }: 
     <Dialog open={open} onOpenChange={(o) => { if (!o) onCancel(); }}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{count === 1 ? "¿Quién te acompaña?" : "¿Quiénes te acompañan?"}</DialogTitle>
-          <DialogDescription>Escribe el nombre de {count === 1 ? "tu acompañante" : `tus ${count} acompañantes`}. Aparecerá en la plantilla.</DialogDescription>
+          <DialogTitle>{pluralizeEs(count, "¿Quién te acompaña?", "¿Quiénes te acompañan?")}</DialogTitle>
+          <DialogDescription>Escribe el nombre de {pluralizeEs(count, "tu acompañante", `tus ${count} acompañantes`)}. Aparecerá en la plantilla.</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-field-gap">
           {names.map((name, i) => (

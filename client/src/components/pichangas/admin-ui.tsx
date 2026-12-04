@@ -114,7 +114,8 @@ export function AdminPills<T extends string>({ options, value, onChange, ariaLab
 
 /** Tarjeta de la tabla: llena el alto libre de la pantalla (su borde inferior siempre llega al final, con 0, 3 o 300 filas). */
 export function AdminTableCard({ children }: { children: ReactNode }) {
-  return <div className={cn(surfaceClass(), "flex-1 overflow-x-auto")}>{children}</div>;
+  // Sin fondo propio: la tabla va sobre el blanco de la pagina; el gris queda para la cabecera y el hover.
+  return <div className="flex-1 overflow-x-auto">{children}</div>;
 }
 
 export function AdminTable({ minWidth, className, style, ...props }: HTMLAttributes<HTMLTableElement> & { minWidth?: number }) {
@@ -122,7 +123,7 @@ export function AdminTable({ minWidth, className, style, ...props }: HTMLAttribu
 }
 
 export function AdminThead({ className, ...props }: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className={cn("sticky top-0 z-sticky bg-night-high", className)} {...props} />;
+  return <thead className={cn("sticky top-0 z-sticky bg-night-low", className)} {...props} />;
 }
 
 /**
@@ -140,7 +141,7 @@ export function AdminTr({ className, onOpen, onKeyDown, ...props }: HTMLAttribut
   };
   return (
     <tr
-      className={cn("transition-colors duration-fast hover:bg-night-high", onOpen && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pitch", className)}
+      className={cn("transition-colors duration-fast hover:bg-night-low", onOpen && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pitch", className)}
       tabIndex={onOpen ? 0 : undefined}
       onClick={onOpen}
       onKeyDown={key}

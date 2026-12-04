@@ -1,6 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { AdminButton } from '@/components/pichangas/admin-ui';
+import { NightLinkButton } from '@/components/pichangas/night-controls';
 
 interface Props {
   children: ReactNode;
@@ -59,12 +60,9 @@ export class ErrorBoundary extends Component<Props, State> {
               </p>
 
               {/* Error details toggle */}
-              <button
-                onClick={this.toggleDetails}
-                className="mb-4 rounded-sm text-label text-night-muted underline hover:text-night-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch"
-              >
+              <NightLinkButton onClick={this.toggleDetails} className="mb-4 underline">
                 {showDetails ? 'Ocultar detalles' : 'Ver detalles del error'}
-              </button>
+              </NightLinkButton>
 
               {showDetails && error && (
                 <div className="mb-4 max-h-48 overflow-auto rounded-sm bg-night-lowest p-3 text-left">

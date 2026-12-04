@@ -97,13 +97,13 @@ test("abrir algo no deja rastro en la cuenta real: leido, descargado y vistas re
 });
 
 test("iniciar/terminar: solo desde el mismo origen", () => {
-  const hosts = ["app.miltareas.com", "app.miltareas.com"];
-  assert.equal(isSameOrigin("https://app.miltareas.com", hosts), true);
-  assert.equal(isSameOrigin("https://APP.miltareas.com", hosts), true);
+  const hosts = ["pichanguito.com", "pichanguito.com"];
+  assert.equal(isSameOrigin("https://pichanguito.com", hosts), true);
+  assert.equal(isSameOrigin("https://PICHANGUITO.com", hosts), true);
   assert.equal(isSameOrigin("http://localhost:5000", ["localhost:5000", "localhost"]), true);
-  assert.equal(isSameOrigin("https://app.miltareas.com", ["interno:8080", "app.miltareas.com"]), true); // detras de proxy
+  assert.equal(isSameOrigin("https://pichanguito.com", ["interno:8080", "pichanguito.com"]), true); // detras de proxy
   assert.equal(isSameOrigin("https://evil.com", hosts), false);
-  assert.equal(isSameOrigin("https://app.miltareas.com.evil.com", hosts), false);
+  assert.equal(isSameOrigin("https://pichanguito.com.evil.com", hosts), false);
   assert.equal(isSameOrigin("null", hosts), false);
   assert.equal(isSameOrigin(undefined, hosts), false);
 });

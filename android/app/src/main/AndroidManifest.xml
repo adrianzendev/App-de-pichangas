@@ -30,13 +30,13 @@
             </intent-filter>
 
             <!-- App Links: los correos de registro y de recuperacion abren la app. Requiere
-                 https://app.miltareas.com/.well-known/assetlinks.json con la huella del certificado de firma. -->
+                 https://pichanguito.com/.well-known/assetlinks.json con la huella del certificado de firma. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="app.miltareas.com" android:pathPrefix="/auth/callback" />
-                <data android:scheme="https" android:host="app.miltareas.com" android:pathPrefix="/reset-password" />
+                <data android:scheme="https" android:host="pichanguito.com" android:pathPrefix="/auth/callback" />
+                <data android:scheme="https" android:host="pichanguito.com" android:pathPrefix="/reset-password" />
             </intent-filter>
         </activity>
 

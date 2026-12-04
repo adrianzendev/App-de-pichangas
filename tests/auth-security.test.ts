@@ -8,7 +8,7 @@ import {
 import { hashPassword, verifyPassword } from "../server/password";
 
 test("la clave por defecto y las comunes no se aceptan", () => {
-  for (const weak of [DEFAULT_PASSWORD, "12345678", "111111", "Password", "QWERTY", "aaaaaaaa", "miltareas"]) {
+  for (const weak of [DEFAULT_PASSWORD, "12345678", "111111", "Password", "QWERTY", "aaaaaaaa", "pichanguito"]) {
     assert.ok(passwordProblem(weak), weak);
   }
 });

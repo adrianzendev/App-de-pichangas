@@ -91,7 +91,7 @@ const sessionMiddleware = session({
     maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
     sameSite: isProduction ? 'none' : 'lax' // Allow cross-site cookies in production
   },
-  name: 'pelotaamarilla.session' // Custom session name
+  name: 'pichanguito.session' // Custom session name
 });
 app.use(sessionMiddleware);
 // Usuario por token de Supabase (Authorization: Bearer). Convive con la sesion antigua hasta el paso 6 de la migracion.

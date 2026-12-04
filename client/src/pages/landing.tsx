@@ -181,7 +181,7 @@ function Footer() {
       <div className="rounded-lg bg-night-text px-6 text-night-lowest md:px-10">
         <div className="grid gap-8 py-10 md:grid-cols-2 md:py-12">
           <div className="space-y-4">
-            <Link href={ROUTES.root} aria-label="Pelota Amarilla, inicio" className="inline-flex rounded-md bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+            <Link href={ROUTES.root} aria-label="Pichanguito, inicio" className="inline-flex rounded-md bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
               <img src={LANDING_IMAGES.logo} alt="" width={480} height={154} loading="lazy" className="h-12 w-auto" />
             </Link>
             <p className="max-w-xs text-label text-white/80">Encuentra pichangas en tu ciudad y reserva tu cupo.</p>
@@ -212,7 +212,7 @@ function Footer() {
           </div>
         </div>
         <div className="border-t border-white/20 py-6 text-label text-white/80">
-          © {new Date().getFullYear()} Pelota Amarilla
+          © {new Date().getFullYear()} Pichanguito
         </div>
       </div>
     </footer>
@@ -220,7 +220,7 @@ function Footer() {
 }
 
 export default function Landing() {
-  useEffect(() => { document.title = "Pelota Amarilla - Encuentra tu pichanga"; }, []);
+  useEffect(() => { document.title = "Pichanguito - Encuentra tu pichanga"; }, []);
   return (
     <div className="landing-page min-h-dvh bg-gray-100 font-sans text-night-text">
       <Header />

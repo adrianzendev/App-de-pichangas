@@ -3,6 +3,7 @@ import { TicketBox } from "@/components/pichangas/ticket-box";
 import { NightField, NightInput } from "@/components/pichangas/night-controls";
 import { PitchButton } from "@/components/pichangas/night-ui";
 import { GUEST_NAME_MAX, cleanGuestNames, guestNamesComplete } from "@/lib/guest-names";
+import { pluralizeEs } from "@/lib/pluralize";
 
 interface GuestNamesEditorProps {
   /** Cuantos acompañantes tiene la inscripcion. */
@@ -22,7 +23,7 @@ export function GuestNamesEditor({ count, saved, saving, onSave }: GuestNamesEdi
 
   const dirty = names.some((n, i) => n.trim() !== (saved?.[i] ?? "").trim());
   const complete = guestNamesComplete(names, count);
-  const title = count === 1 ? "Acompañante" : "Acompañantes";
+  const title = pluralizeEs(count, "Acompañante");
 
   return (
     <TicketBox
@@ -33,7 +34,7 @@ export function GuestNamesEditor({ count, saved, saving, onSave }: GuestNamesEdi
       onSubmit={(e) => { e.preventDefault(); if (complete && dirty) onSave(cleanGuestNames(names)); }}
     >
       {names.map((name, i) => (
-        <NightField key={i} label={count === 1 ? "Nombre del acompañante" : `Acompañante ${i + 1}`} required>
+        <NightField key={i} label={pluralizeEs(count, "Nombre del acompañante", `Acompañante ${i + 1}`)} required>
           {(control) => (
             <NightInput
               {...control}

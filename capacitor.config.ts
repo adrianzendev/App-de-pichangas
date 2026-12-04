@@ -4,10 +4,11 @@
 //   npx cap add android && npx cap add ios
 // Este archivo queda fuera de tsconfig (no se compila con la web); `@capacitor/cli` aporta el tipo al instalarse.
 import type { CapacitorConfig } from "@capacitor/cli";
+import { SITE_URL } from "./shared/site";
 
 const config: CapacitorConfig = {
-  appId: "com.pelotaamarilla.app",
-  appName: "Pelota Amarilla",
+  appId: "com.pichanguito.app",
+  appName: "Pichanguito",
   // Salida de `vite build` (dist/ tambien contiene el servidor Express empaquetado). Con `server.url` el WebView no
   // la usa, pero Capacitor exige que exista (`npm run build`).
   webDir: "dist/public",
@@ -15,8 +16,8 @@ const config: CapacitorConfig = {
     androidScheme: "https", // origen https://localhost en Android (no http)
     // Opcion A: el WebView carga la web de produccion. El origen es el de la app web: cookies de sesion,
     // /api, /uploads y el WebSocket funcionan sin CORS ni cambios. Para pruebas contra otro entorno:
-    // CAP_SERVER_URL=https://staging.miltareas.com npx cap sync
-    url: process.env.CAP_SERVER_URL ?? "https://app.miltareas.com",
+    // CAP_SERVER_URL=https://staging.pichanguito.com npx cap sync
+    url: process.env.CAP_SERVER_URL ?? SITE_URL,
     cleartext: false, // solo HTTPS
     errorPath: "offline.html", // client/public/offline.html, al fallar la carga sin conexion
   },

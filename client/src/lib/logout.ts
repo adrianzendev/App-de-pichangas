@@ -7,7 +7,7 @@ import { toast } from "@/hooks/use-toast";
 
 // Claves de localStorage que dependen de la cuenta (el resto, p. ej. soundEnabled, es del dispositivo).
 const USER_KEYS = ["cached_user_session", "lastUserContext"];
-const USER_KEY_PREFIXES = ["tutor_tasks_cursor_", "admin_"];
+const USER_KEY_PREFIXES = ["admin_"];
 
 // Unica salida de sesion de la app: cierra sesion en el servidor y borra todo rastro de la
 // cuenta saliente en este dispositivo, para que la siguiente cuenta no rehidrate nada ajeno.

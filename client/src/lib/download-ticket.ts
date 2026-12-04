@@ -3,7 +3,10 @@ import QRCode from "qrcode";
 export interface TicketImage {
   title: string;
   venue: string;
-  when: string;
+  address: string;
+  date: string;
+  time: string;
+  role: string;
   name: string;
   people: string;
   number: string;
@@ -30,45 +33,87 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
 export async function downloadTicketImage(t: TicketImage): Promise<void> {
   const W = 720, PAD = 48;
   const font = getComputedStyle(document.body).fontFamily || "sans-serif";
-  const ink = "black", muted = "dimgray", brand = cssColor("--brand", "gold");
-  const qrUrl = await QRCode.toDataURL(t.qrValue, { width: 480, margin: 1, errorCorrectionLevel: "M" });
-  const qr = await new Promise<HTMLImageElement>((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = qrUrl; });
+  const ink = cssColor("--gray-900", "black"), muted = cssColor("--gray-700", "dimgray"), brand = cssColor("--brand", "gold");
+  const logo = new Image();
+  logo.src = "/logo-pichanguito.webp";
+  await logo.decode().catch(() => undefined);
 
-  const measure = document.createElement("canvas").getContext("2d")!;
-  measure.font = `800 44px ${font}`;
-  const titleLines = wrap(measure, t.title.toUpperCase(), W - PAD * 2);
-  const H = 120 + titleLines.length * 54 + 150 + 480 + 226;
+  const { modules } = QRCode.create(t.qrValue, { errorCorrectionLevel: "M" });
+  const quietZone = 4;
+  const moduleSize = Math.max(2, Math.floor(420 / (modules.size + 2 * quietZone)));
+  const qrSize = (modules.size + 2 * quietZone) * moduleSize;
 
   const c = document.createElement("canvas");
-  c.width = W; c.height = H;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "white"; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = brand; ctx.fillRect(0, 0, W, 88);
-  ctx.fillStyle = ink; ctx.textAlign = "center"; ctx.font = `800 34px ${font}`;
-  ctx.fillText("MI ENTRADA · PELOTA AMARILLA", W / 2, 56);
+  const details = [
+    { text: t.title, font: "800 46px", step: 54, gap: 24, color: ink },
+    { text: t.role.toUpperCase(), font: "700 21px", step: 30, gap: 0, color: muted },
+    { text: t.name, font: "800 36px", step: 44, gap: 24, color: ink },
+    { text: t.date, font: "700 28px", step: 38, gap: 0, color: ink },
+    { text: t.time, font: "500 26px", step: 34, gap: 16, color: muted },
+    { text: t.venue, font: "700 28px", step: 36, gap: 0, color: ink },
+    { text: t.address, font: "500 26px", step: 34, gap: 0, color: muted },
+  ].map((block) => {
+    ctx.font = block.font + " " + font;
+    return { ...block, lines: wrap(ctx, block.text, W - 2 * PAD) };
+  });
+  const detailsTop = 152;
+  const dividerY = detailsTop + details.reduce((height, block) => height + block.lines.length * block.step + block.gap, 0) + 24;
+  const qrY = dividerY + 16;
+  const H = qrY + qrSize + 78;
+  c.width = W;
+  c.height = H;
+
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = brand;
+  ctx.fillRect(0, 0, W, 112);
+  ctx.fillStyle = ink;
+  ctx.font = "800 27px " + font;
+  ctx.textBaseline = "middle";
+  if (logo.naturalWidth) {
+    const scale = Math.min(212 / logo.naturalWidth, 68 / logo.naturalHeight);
+    const height = logo.naturalHeight * scale;
+    ctx.drawImage(logo, PAD, (112 - height) / 2, logo.naturalWidth * scale, height);
+  } else {
+    ctx.fillText("Pichanguito.com", PAD, 56);
+  }
+  ctx.textAlign = "right";
+  ctx.fillText("Entrada #" + t.number, W - PAD, 56);
 
   ctx.textAlign = "left";
-  let y = 150;
-  ctx.font = `800 44px ${font}`;
-  for (const l of titleLines) { ctx.fillText(l, PAD, y); y += 54; }
-  ctx.font = `500 28px ${font}`; ctx.fillStyle = muted;
-  y += 8; ctx.fillText(t.venue, PAD, y);
-  ctx.font = `700 30px ${font}`; ctx.fillStyle = ink;
-  y += 46; ctx.fillText(t.when, PAD, y);
+  ctx.textBaseline = "top";
+  let y = detailsTop;
+  for (const block of details) {
+    ctx.font = block.font + " " + font;
+    ctx.fillStyle = block.color;
+    for (const line of block.lines) {
+      ctx.fillText(line, PAD, y, W - 2 * PAD);
+      y += block.step;
+    }
+    y += block.gap;
+  }
 
-  y += 44;
-  ctx.strokeStyle = "silver"; ctx.lineWidth = 3; ctx.setLineDash([12, 10]);
-  ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = cssColor("--gray-300", "silver");
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(PAD, dividerY);
+  ctx.lineTo(W - PAD, dividerY);
+  ctx.stroke();
 
-  y += 40;
-  const size = 440;
-  ctx.drawImage(qr, (W - size) / 2, y, size, size);
-  y += size + 56;
-  ctx.textAlign = "center"; ctx.fillStyle = ink; ctx.font = `800 36px ${font}`;
-  ctx.fillText(t.name, W / 2, y);
-  ctx.fillStyle = muted; ctx.font = `500 26px ${font}`;
-  y += 42; ctx.fillText(t.people, W / 2, y);
-  y += 36; ctx.fillText(`Entrada #${t.number}`, W / 2, y);
+  const qrX = Math.floor((W - qrSize) / 2);
+  ctx.fillStyle = "black";
+  for (let row = 0; row < modules.size; row++) {
+    for (let col = 0; col < modules.size; col++) {
+      if (modules.get(row, col)) {
+        ctx.fillRect(qrX + (col + quietZone) * moduleSize, qrY + (row + quietZone) * moduleSize, moduleSize, moduleSize);
+      }
+    }
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = muted;
+  ctx.font = "500 24px " + font;
+  ctx.fillText("Presenta este QR al ingresar · " + t.people, W / 2, qrY + qrSize + 16);
 
   const jpeg = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.95));
   if (!jpeg) throw new Error("No se pudo generar la imagen");

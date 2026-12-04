@@ -94,7 +94,7 @@ function OverviewView() {
         <AdminPanel className="flex flex-wrap items-center justify-between gap-3" aria-label="Pendientes">
           <div>
             <p className="text-body font-semibold text-night-text">
-              {data.pendingVenues === 1 ? "Hay 1 cancha esperando aprobación" : `Hay ${data.pendingVenues} canchas esperando aprobación`}
+              {pluralizeEs(data.pendingVenues, "Hay 1 cancha esperando aprobación", `Hay ${data.pendingVenues} canchas esperando aprobación`)}
             </p>
             <p className="text-body text-night-muted">Aparecen en la app cuando las apruebas.</p>
           </div>
@@ -246,7 +246,7 @@ function MatchesView() {
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
         title="¿Cancelar este partido?"
-        description={target ? `${target.title}. ${target.confirmedCount === 0 ? "No hay jugadores inscritos." : target.confirmedCount === 1 ? "El jugador inscrito lo verá cancelado." : `Los ${target.confirmedCount} jugadores inscritos lo verán cancelado.`}` : undefined}
+        description={target ? `${target.title}. ${target.confirmedCount === 0 ? "No hay jugadores inscritos." : pluralizeEs(target.confirmedCount, "El jugador inscrito lo verá cancelado.", `Los ${target.confirmedCount} jugadores inscritos lo verán cancelado.`)}` : undefined}
         confirmLabel="Cancelar partido"
         cancelLabel="Volver"
         destructive
@@ -343,11 +343,23 @@ function VenuesView() {
 
 // ───────────── Jugadores ─────────────
 
-function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" | "goalkeepers" }) {
+type UserScope = "players" | "hosts" | "goalkeepers";
+
+/** Cada cuenta sale en UNA sola lista: anfitrion (perfil de host activo), si no guardameta (posicion de su perfil), si no jugador. */
+const scopeOf = (p: AdminPlayer): UserScope => (p.isHost ? "hosts" : isGoalkeeper(p.position) ? "goalkeepers" : "players");
+
+const USER_NOUN: Record<UserScope, { one: string; title: string; empty: string }> = {
+  players: { one: "jugador", title: "Jugador", empty: "Aún no hay jugadores" },
+  hosts: { one: "anfitrión", title: "Anfitrión", empty: "Aún no hay anfitriones" },
+  goalkeepers: { one: "guardameta", title: "Guardameta", empty: "Aún no hay guardametas" },
+};
+
+function PlayersView({ scope = "players" }: { scope?: UserScope }) {
   const { data: all = [], isLoading, isError, isRefetching, refetch } = useAdminPlayers();
-  // Anfitriones = jugadores con el perfil de host activado.
-  // Guardametas = jugadores que eligieron la posicion de guardameta en su perfil.
-  const data = scope === "hosts" ? all.filter((p) => p.isHost) : scope === "goalkeepers" ? all.filter((p) => isGoalkeeper(p.position)) : all;
+  const noun = USER_NOUN[scope];
+  const data = all.filter((p) => scopeOf(p) === scope);
+  // Solo los anfitriones organizan pichangas.
+  const showOrganized = scope === "hosts";
   const setHost = useAdminAction(setPlayerHostRequest);
   const toggleHost = (p: AdminPlayer) =>
     setHost.mutate({ id: p.id, isHost: !p.isHost }, {
@@ -359,78 +371,35 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" | "goa
   const create = useAdminAction(createPlayerRequest);
   const update = useAdminAction(updatePlayerRequest);
   const remove = useAdminAction(deletePlayerRequest);
-  // form: undefined = cerrado, null = jugador nuevo, AdminPlayer = editando.
+  // form: undefined = cerrado, null = cuenta nueva, AdminPlayer = ficha.
   const [form, setForm] = useFormRoute<AdminPlayer>(all);
   const [toDelete, setToDelete] = useState<AdminPlayer | null>(null);
 
-  // "Ver como": el servidor cambia la sesion a este jugador en solo lectura (30 min, queda en la auditoria). Solo el super admin.
+  // "Ver como": el servidor cambia la sesion a este usuario en solo lectura (30 min, queda en la auditoria). Solo el super admin.
   const [viewing, setViewing] = useState<string | null>(null);
   const viewAs = (p: AdminPlayer) => {
     setViewing(p.id);
     startImpersonation(p.id).catch((e) => {
       setViewing(null);
-      toast({ variant: "destructive", title: "No pudimos entrar como este jugador", description: errorText(e) });
+      toast({ variant: "destructive", title: `No pudimos entrar como este ${noun.one}`, description: errorText(e) });
     });
   };
 
   const apply = (p: AdminPlayer, status: "active" | "suspended") =>
-    setStatus.mutate({ id: p.id, status }, resultToasts(status === "suspended" ? "Jugador suspendido" : "Jugador reactivado", p.name, "No pudimos actualizar al jugador"));
+    setStatus.mutate({ id: p.id, status }, resultToasts(status === "suspended" ? "Cuenta suspendida" : "Cuenta reactivada", p.name, "No pudimos actualizar la cuenta"));
 
   const save = (input: AdminPlayerInput) => {
     const { done, fail } = formNotices(input.name, () => setForm(undefined));
-    if (form) update.mutate({ id: form.id, data: input }, { onSuccess: done("Jugador actualizado"), onError: fail("No pudimos guardar al jugador") });
-    else create.mutate(input, { onSuccess: done("Jugador creado"), onError: fail("No pudimos crear al jugador") });
+    if (form) update.mutate({ id: form.id, data: input }, { onSuccess: done("Cambios guardados"), onError: fail("No pudimos guardar los cambios") });
+    else create.mutate(input, { onSuccess: done("Cuenta creada"), onError: fail("No pudimos crear la cuenta") });
   };
 
-  if (form !== undefined) {
-    return (
-      <AdminPlayerForm open={form !== undefined} profile={scope === "hosts" ? "host" : "player"} player={form ?? null} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
-    );
-  }
-
-  return (
-    <div className="flex flex-1 flex-col space-y-section-gap">
-      <div className="flex justify-end"><AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-player-new">Nuevo jugador</AdminButton></div>
-      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={6} onRetry={() => refetch()} retrying={isRefetching}
-        emptyTitle={scope === "players" ? "Aún no hay jugadores" : scope === "hosts" ? "Aún no hay anfitriones" : "Aún no hay guardametas"}
-        emptyDescription={scope === "players" ? undefined : "Se agregan desde el perfil de cada jugador."}
-        emptyAction={scope === "players" ? <AdminButton tone="pitch" onClick={() => setForm(null)}>Nuevo jugador</AdminButton> : undefined}>
-        <AdminTable minWidth={960}>
-          <AdminThead>
-            <tr><AdminTh>Jugador</AdminTh><AdminTh align="center">Inscrito en</AdminTh><AdminTh align="center">Organizó</AdminTh><AdminTh>Última vez</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
-          </AdminThead>
-          <AdminTbody>
-            {data.map((p) => {
-              const suspended = p.status === "suspended";
-              return (
-                <AdminTr key={p.id} data-testid={`admin-player-${p.id}`} onOpen={() => setForm(p)}>
-                  <AdminTd tone="primary">
-                    <span className="inline-flex items-center gap-2"><UserAvatar name={p.name} avatar={p.avatar} size="sm" />{p.name}{isGoalkeeper(p.position) && <GoalkeeperIcon />}</span>
-                    <AdminSub>{p.email}</AdminSub>
-                  </AdminTd>
-                  <AdminTd align="center" tone="secondary">{p.joined}</AdminTd>
-                  <AdminTd align="center" tone="secondary">{p.organized}</AdminTd>
-                  <AdminTd tone="secondary">{p.lastSeen ? getTimeAgo(p.lastSeen) : "Nunca"}</AdminTd>
-                  <AdminTd>{suspended ? <AdminBadge tone="danger">Suspendido</AdminBadge> : <AdminBadge tone="success">Activo</AdminBadge>}</AdminTd>
-                  <AdminActionsTd>
-                    <AdminButton compact onClick={() => viewAs(p)} isLoading={viewing === p.id} title="Ver la app como este jugador (solo lectura)">{viewing === p.id ? "Entrando…" : "Ver como"}</AdminButton>
-                    <AdminButton compact onClick={() => setForm(p)}>Editar</AdminButton>
-                    <AdminButton compact disabled={setHost.isPending} onClick={() => toggleHost(p)}>{p.isHost ? "Quitar anfitrión" : "Hacer anfitrión"}</AdminButton>
-                    {suspended
-                      ? <AdminButton compact tone="pitch" onClick={() => apply(p, "active")}>Reactivar</AdminButton>
-                      : <AdminButton compact onClick={() => setTarget(p)}>Suspender</AdminButton>}
-                    <AdminButton compact tone="danger" onClick={() => setToDelete(p)}>Eliminar</AdminButton>
-                  </AdminActionsTd>
-                </AdminTr>
-              );
-            })}
-          </AdminTbody>
-        </AdminTable>
-      </AdminTableState>
+  const confirms = (
+    <>
       <AdminConfirm
         open={!!target}
         onOpenChange={(o) => !o && setTarget(null)}
-        title="¿Suspender a este jugador?"
+        title={`¿Suspender a este ${noun.one}?`}
         description={target ? `${target.name} no podrá inscribirse a partidos hasta que lo reactives.` : undefined}
         confirmLabel="Suspender"
         destructive
@@ -439,15 +408,66 @@ function PlayersView({ scope = "players" }: { scope?: "players" | "hosts" | "goa
       <AdminConfirm
         open={!!toDelete}
         onOpenChange={(o) => !o && setToDelete(null)}
-        title="¿Eliminar a este jugador?"
+        title={`¿Eliminar a este ${noun.one}?`}
         description={toDelete ? `${toDelete.name}. Se borra la cuenta para siempre, con sus inscripciones y los partidos que organizó. Si solo quieres bloquearlo, usa Suspender.` : undefined}
-        confirmLabel="Eliminar jugador"
+        confirmLabel={`Eliminar ${noun.one}`}
         destructive
         onConfirm={() => toDelete && remove.mutate(toDelete.id, {
-          onSuccess: () => toast({ title: "Jugador eliminado", description: toDelete.name }),
-          onError: (e) => toast({ variant: "destructive", title: "No pudimos eliminar al jugador", description: errorText(e) }),
+          onSuccess: () => { toast({ title: "Cuenta eliminada", description: toDelete.name }); setForm(undefined); },
+          onError: (e) => toast({ variant: "destructive", title: "No pudimos eliminar la cuenta", description: errorText(e) }),
         })}
       />
+    </>
+  );
+
+  if (form !== undefined) {
+    // Las acciones de la cuenta viven en la ficha. En la de un anfitrion el perfil se desactiva con su propio selector.
+    const actions = form && (
+      <>
+        <AdminButton onClick={() => viewAs(form)} isLoading={viewing === form.id} title="Ver la app como este usuario (solo lectura)">{viewing === form.id ? "Entrando…" : "Ver como"}</AdminButton>
+        {scope !== "hosts" && <AdminButton disabled={setHost.isPending} onClick={() => toggleHost(form)}>{form.isHost ? "Quitar anfitrión" : "Hacer anfitrión"}</AdminButton>}
+        {form.status === "suspended"
+          ? <AdminButton tone="pitch" onClick={() => apply(form, "active")}>Reactivar</AdminButton>
+          : <AdminButton onClick={() => setTarget(form)}>Suspender</AdminButton>}
+        <AdminButton tone="danger" onClick={() => setToDelete(form)}>Eliminar</AdminButton>
+      </>
+    );
+    return (
+      <>
+        <AdminPlayerForm open kind={scope === "hosts" ? "host" : scope === "goalkeepers" ? "goalkeeper" : "player"} player={form} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} actions={actions} />
+        {confirms}
+      </>
+    );
+  }
+
+  const newButton = <AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-player-new">Nuevo {noun.one}</AdminButton>;
+
+  return (
+    <div className="flex flex-1 flex-col space-y-section-gap">
+      <div className="flex justify-end">{newButton}</div>
+      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={showOrganized ? 5 : 4} onRetry={() => refetch()} retrying={isRefetching}
+        emptyTitle={noun.empty}>
+        <AdminTable minWidth={640}>
+          <AdminThead>
+            <tr><AdminTh>{noun.title}</AdminTh><AdminTh align="center">Inscrito en</AdminTh>{showOrganized && <AdminTh align="center">Organizó</AdminTh>}<AdminTh>Última vez</AdminTh><AdminTh>Estado</AdminTh></tr>
+          </AdminThead>
+          <AdminTbody>
+            {data.map((p) => (
+              <AdminTr key={p.id} data-testid={`admin-player-${p.id}`} onOpen={() => setForm(p)}>
+                <AdminTd tone="primary">
+                  <span className="inline-flex items-center gap-2"><UserAvatar name={p.name} avatar={p.avatar} size="sm" />{p.name}{isGoalkeeper(p.position) && <GoalkeeperIcon />}</span>
+                  <AdminSub>{p.email}</AdminSub>
+                </AdminTd>
+                <AdminTd align="center" tone="secondary">{p.joined}</AdminTd>
+                {showOrganized && <AdminTd align="center" tone="secondary">{p.organized}</AdminTd>}
+                <AdminTd tone="secondary">{p.lastSeen ? getTimeAgo(p.lastSeen) : "Nunca"}</AdminTd>
+                <AdminTd>{p.status === "suspended" ? <AdminBadge tone="danger">Suspendido</AdminBadge> : <AdminBadge tone="success">Activo</AdminBadge>}</AdminTd>
+              </AdminTr>
+            ))}
+          </AdminTbody>
+        </AdminTable>
+      </AdminTableState>
+      {confirms}
     </div>
   );
 }

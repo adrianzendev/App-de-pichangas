@@ -26,7 +26,7 @@ export function getDisplayName(fullName?: string): string {
   return `${parts[0]} ${parts[parts.length - 2]}`;
 }
 
-const ROLE_LABELS: Record<string, string> = { tutor: "Tutor", admin: "Administrador", agent: "Agente" };
+const ROLE_LABELS: Record<string, string> = { admin: "Administrador", agent: "Agente" };
 
 // Fuente unica del menu de cuenta: lo usan el popover de escritorio (ProfileMenuButton) y la pantalla /account (movil).
 // Un solo origen = mismas acciones, mismos testids y mismo orden en los dos.

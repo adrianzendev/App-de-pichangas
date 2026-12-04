@@ -1,3 +1,4 @@
+import { SITE_HOST, SITE_URL } from "@shared/site";
 import { AUTH_ROUTES } from "@/lib/routes";
 import { isNativeApp } from "@/lib/auth-redirect";
 import { loadAppPlugin, loadBrowserPlugin } from "@/lib/native-plugins";
@@ -7,19 +8,19 @@ const ALLOWED_PATHS: string[] = [AUTH_ROUTES.callback, AUTH_ROUTES.resetPassword
 const ALLOWED_PARAMS = ["code", "type", "error", "error_description"];
 
 function webHost(): string {
-  try { return new URL(import.meta.env.VITE_SITE_URL || "https://app.miltareas.com").host; } catch { return "app.miltareas.com"; }
+  try { return new URL(import.meta.env.VITE_SITE_URL || SITE_URL).host; } catch { return SITE_HOST; }
 }
 
 /**
  * Traduce un deep link de autenticacion a la ruta interna (`/auth/callback?code=...`), o `null` si no es uno.
- * Acepta `pelotaamarilla://auth/callback?...` (esquema propio) y `https://<dominio de la app>/auth/callback?...`
+ * Acepta `pichanguito://auth/callback?...` (esquema propio) y `https://<dominio de la app>/auth/callback?...`
  * (App Link / Universal Link). Nunca devuelve el hash: un `#access_token` no se acepta (ver lib/auth-session.ts).
  */
 export function toAuthCallbackPath(rawUrl: string): string | null {
   let url: URL;
   try { url = new URL(rawUrl); } catch { return null; }
 
-  const scheme = (import.meta.env.VITE_NATIVE_AUTH_SCHEME || "pelotaamarilla://").replace(/:.*$/, ":");
+  const scheme = (import.meta.env.VITE_NATIVE_AUTH_SCHEME || "pichanguito://").replace(/:.*$/, ":");
   let path: string;
   if (url.protocol === scheme) path = `/${url.host}${url.pathname}`.replace(/\/+$/, "");
   else if (url.protocol === "https:" && url.host === webHost()) path = url.pathname.replace(/\/+$/, "");

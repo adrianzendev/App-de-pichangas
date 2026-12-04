@@ -246,7 +246,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
           <div className="flex items-center gap-2">
             <NightTabs ariaLabel="Pichangas" tabs={FEED_VIEWS.map((v) => ({ ...v, count: v.id === view && !isLoading && !isError ? visible.length : undefined }))} value={view} onChange={setView} panelId="feed-panel" />
             {/* role=status: un lector de pantalla anuncia el nuevo conteo al cambiar un filtro, sin mover el foco. */}
-            <span role="status" className="sr-only">{isLoading || isError ? "" : `${visible.length} ${visible.length === 1 ? "pichanga encontrada" : "pichangas encontradas"}`}</span>
+            <span role="status" className="sr-only">{isLoading || isError ? "" : `${visible.length} ${pluralizeEs(visible.length, "pichanga encontrada", "pichangas encontradas")}`}</span>
           </div>
           <NightMenu value={sort} options={SORT_OPTIONS} onSelect={setSort} ariaLabel="Ordenar partidos" trigger={<>Ordenar<ArrowUpDown className="size-icon-md" aria-hidden /></>} />
         </div>

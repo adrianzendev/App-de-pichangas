@@ -26,7 +26,7 @@ export default {
   content: ["./client/index.html", "./client/src/**/*.{js,jsx,ts,tsx}"],
   theme: {
     /* ============================================================
-       PELOTA AMARILLA DESIGN SYSTEM 2025
+       PICHANGUITO DESIGN SYSTEM 2025
        Todo valor sale de index.css (:root). Las claves de abajo estan en `theme`
        (no en `extend`) a proposito: cierran las escalas por defecto de Tailwind
        (red-*, slate-*, z-50, shadow-2xl...) para que solo existan los tokens.

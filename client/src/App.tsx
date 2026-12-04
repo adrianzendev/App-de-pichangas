@@ -92,12 +92,13 @@ function ClarityGate() {
     enabled: location !== AUTH_ROUTES.callback,
   });
   const email = currentUser?.email;
+  const userType = currentUser?.userType;
   const [consent, setConsentState] = useState(getConsent());
   useEffect(() => onConsentChange(setConsentState), []);
   useEffect(() => {
     // Clarity graba la sesion: solo con consentimiento.
-    if (location !== AUTH_ROUTES.callback && !isLoading && consent === "granted") syncClarity(email, location);
-  }, [isLoading, email, location, consent]);
+    if (location !== AUTH_ROUTES.callback && !isLoading && consent === "granted") syncClarity(email, location, userType);
+  }, [isLoading, email, userType, location, consent]);
   return null;
 }
 

@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { hasStarted, priceLabel, seatsFromSearch, spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
 import { copyWithToast } from "@/lib/clipboard";
+import { pluralizeEs } from "@/lib/pluralize";
 
 const RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const RECEIPT_MAX_MB = 8;
@@ -257,7 +258,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
             {timer}
             <SectionCard title="Resumen de la reserva" className="border border-night-border bg-transparent">
               <InfoRow icon={Ticket} title={match.title}>
-                {seats} {seats === 1 ? "entrada" : "entradas"} × {priceLabel(Number(match.pricePerPlayer))}
+                {seats} {pluralizeEs(seats, "entrada")} × {priceLabel(Number(match.pricePerPlayer))}
               </InfoRow>
             </SectionCard>
             <p className="flex items-start gap-2 text-label text-night-muted">

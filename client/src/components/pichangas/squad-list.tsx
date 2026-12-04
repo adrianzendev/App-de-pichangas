@@ -6,6 +6,7 @@ import { PlayerRow } from "@/components/pichangas/player-row";
 import { cn } from "@/lib/utils";
 import type { MatchPlayer } from "@/lib/pichangas";
 import { pendingExtra } from "@/lib/squad";
+import { pluralizeEs } from "@/lib/pluralize";
 
 export interface SquadListProps {
   /** Jugadores confirmados, sin el organizador (tiene su propia ficha). */
@@ -54,7 +55,7 @@ export function SquadList({
     <section className={cn("space-y-section-gap", className)} aria-label="Plantilla">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <InfoTitle as="h2">Plantilla</InfoTitle>
-        <p className="text-label text-night-muted">{freeCount} {freeCount === 1 ? "cupo disponible" : "cupos disponibles"}</p>
+        <p className="text-label text-night-muted">{freeCount} {pluralizeEs(freeCount, "cupo disponible", "cupos disponibles")}</p>
       </div>
       {players.length === 0 && freeCount === 0 && (
         <p className="text-label text-night-muted">{cancelled ? "El partido se canceló: no hay plantilla." : "Todavía no hay jugadores inscritos."}</p>

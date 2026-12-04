@@ -38,7 +38,7 @@ function startsIn(iso: string, now: number): string {
     return `Empieza en ${h} h${m ? ` ${m} min` : ""}`;
   }
   const d = Math.floor(mins / (24 * 60));
-  return d === 1 ? "Empieza mañana" : `Empieza en ${d} días`;
+  return pluralizeEs(d, "Empieza mañana", `Empieza en ${d} días`);
 }
 
 /**
