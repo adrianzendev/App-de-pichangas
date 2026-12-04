@@ -119,7 +119,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
       <a href="#contenido-principal" className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-toast focus-visible:rounded-full focus-visible:bg-brand focus-visible:px-4 focus-visible:py-3 focus-visible:text-label focus-visible:font-bold focus-visible:text-brand-on focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch focus-visible:ring-offset-2 focus-visible:ring-offset-night">
         Saltar al contenido
       </a>
-      <div className="shell-grid min-h-dvh lg:mx-auto lg:grid lg:w-full lg:max-w-shell lg:grid-cols-12 lg:gap-6 lg:px-6">
+      <div className="shell-grid flex min-h-dvh flex-col lg:mx-auto lg:grid lg:w-full lg:max-w-shell lg:grid-cols-12 lg:gap-6 lg:px-6">
         {isDesktop && (
           <aside className="flex flex-col gap-1 p-4 lg:sticky lg:top-0 lg:z-sticky lg:col-span-2 lg:h-dvh" aria-label="Barra lateral">
             <div className="px-4 pb-4 pt-2">
@@ -137,9 +137,9 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
           </aside>
         )}
 
-        <main id="contenido-principal" tabIndex={-1} className={cn("min-w-0 focus-visible:outline-none lg:col-span-10 lg:px-4", barVisible && "pb-bottom-nav")}>
+        <main id="contenido-principal" tabIndex={-1} className={cn("flex min-w-0 flex-1 flex-col focus-visible:outline-none lg:col-span-10 lg:px-4", barVisible && "pb-bottom-nav")}>
           {!isDesktop && !hideMobileBar && (
-            <header className="sticky top-0 z-sticky flex h-16 items-center justify-between bg-night/90 px-page-h shadow-night-bar">
+            <header className="sticky top-0 z-sticky flex h-16 shrink-0 items-center justify-between bg-night/90 px-page-h shadow-night-bar">
               <div className="flex items-center gap-2">
                 {mobileSidebar && (
                   <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>

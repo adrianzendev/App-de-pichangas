@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Send } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { NightIconButton, NightInput } from "@/components/pichangas/night-controls";
-import { NightBadge } from "@/components/pichangas/night-ui";
+import { NightEmpty, NightBadge } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { NoMessagesIcon } from "@/components/pichangas/no-matches-icon";
 import { surfaceClass } from "@/components/pichangas/surface";
@@ -78,13 +78,9 @@ export function ChatPanel({
             <NightSkeleton className="ml-auto h-12 w-2/3" />
           </div>
         ) : isError && !messages ? (
-          <div className="m-auto"><LoadError title="No pudimos cargar los mensajes" onRetry={() => void refetch()} retrying={isRefetching} /></div>
+          <LoadError title="No pudimos cargar los mensajes" onRetry={() => void refetch()} retrying={isRefetching} />
         ) : !messages || messages.length === 0 ? (
-          <div className="m-auto flex flex-col items-center gap-1 py-8 text-center">
-            <NoMessagesIcon />
-            <p className="text-body font-semibold text-night-text">{emptyTitle}</p>
-            <p className="text-caption text-night-muted">{emptyHint}</p>
-          </div>
+          <NightEmpty icon={<NoMessagesIcon />} title={emptyTitle} description={emptyHint} />
         ) : (
           messages.map((message: MatchMessage) => {
             const own = message.userId === me.id;

@@ -73,7 +73,7 @@ export function AdminGeoView() {
     return (code: string) => ({ on: on.get(code) ?? 0, total: total.get(code) ?? 0 });
   }, [active]);
 
-  if (isError) return <LoadError fill title="No pudimos cargar la geografía" onRetry={() => refetch()} retrying={isRefetching} />;
+  if (isError) return <LoadError title="No pudimos cargar la geografía" onRetry={() => refetch()} retrying={isRefetching} />;
   if (isLoading || !data) {
     return (
       <div className="flex flex-wrap gap-5" aria-busy="true">

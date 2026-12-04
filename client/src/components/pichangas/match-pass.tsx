@@ -10,7 +10,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NightTile } from "@/components/pichangas/night-controls";
 import { NightBadge, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
-import { LoadError, NightSkeleton, ScreenState } from "@/components/pichangas/night-states";
+import { LoadError, NightSkeleton, NightScreen } from "@/components/pichangas/night-states";
 import { ticketStatus } from "@/components/pichangas/ticket-row";
 import { RuleList } from "@/components/pichangas/rule-list";
 import { GuestNamesEditor } from "@/components/pichangas/guest-names-editor";
@@ -113,49 +113,49 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   }
   if (isError || !match) {
     return (
-      <ScreenState>
-        <LoadError fill title="No pudimos cargar tu entrada" onRetry={() => void refetch()} retrying={isRefetching} />
-      </ScreenState>
+      <NightScreen>
+        <LoadError title="No pudimos cargar tu entrada" onRetry={() => void refetch()} retrying={isRefetching} />
+      </NightScreen>
     );
   }
   if (!isMember) {
     return (
-      <ScreenState>
-        <NightEmpty fill
+      <NightScreen>
+        <NightEmpty
           icon={<Ticket className="size-icon-empty" />}
           title="No estás inscrito en este partido"
           description="Inscríbete primero para ver tu entrada y el chat del equipo."
           action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.match(match))}>Ver el partido</PitchButton>}
         />
-      </ScreenState>
+      </NightScreen>
     );
   }
 
   // Comprobante enviado: el pase se abre cuando el administrador lo aprueba.
   if (minePlayer?.status === "confirmed" && !minePlayer.paid && minePlayer.receiptStatus === "pending" && match.organizerId !== me.id) {
     return (
-      <ScreenState>
-        <NightEmpty fill
+      <NightScreen>
+        <NightEmpty
           icon={<Clock className="size-icon-empty" />}
           title="Estamos verificando tu pago"
           description="Tu entrada está reservada. Apenas se confirme el comprobante, aquí aparece tu entrada."
           action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.match(match))}>Volver al partido</PitchButton>}
         />
-      </ScreenState>
+      </NightScreen>
     );
   }
 
   // Primero se paga, luego esta el ticket: confirmado pero sin pago no ve el pase (el organizador no paga su propio partido).
   if (minePlayer?.status === "confirmed" && !minePlayer.paid && match.organizerId !== me.id) {
     return (
-      <ScreenState>
-        <NightEmpty fill
+      <NightScreen>
+        <NightEmpty
           icon={<Ticket className="size-icon-empty" />}
           title="Paga tu entrada para verla"
           description="La entrada con QR y el chat del equipo se abren cuando tu pago está confirmado."
           action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.pay(match))}>Pagar y obtener mi entrada</PitchButton>}
         />
-      </ScreenState>
+      </NightScreen>
     );
   }
 

@@ -8,26 +8,24 @@ import { cn } from "@/lib/utils";
 // Los esqueletos van en night-high (night-container es blanco sobre blanco y no se veria) y con el radio del contenido que reemplazan.
 
 /**
- * Marco de un estado que ocupa toda la pantalla (error de carga, "se acabo el tiempo", "paga tu entrada"…): centra su contenido en
- * la ventana, en movil y en escritorio. Una sola fuente: las pantallas de partido lo consumen con `NightEmpty fill` o `LoadError fill`.
+ * Marco unico de pantalla de /play: ocupa todo el alto libre del area de contenido (a la derecha del menu; en movil, entre la
+ * cabecera y la barra inferior). Titulo y pestañas quedan arriba y `NightEmpty` / `LoadError` se centran en lo que sobra.
  */
-export function ScreenState({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-empty-center flex-1 flex-col px-page-h py-4 lg:min-h-state-fill lg:px-0">{children}</div>;
+export function NightScreen({ className, children }: { className?: string; children: ReactNode }) {
+  return <div className={cn("flex flex-1 flex-col gap-section-gap px-page-h py-4 lg:px-0 lg:py-6", className)}>{children}</div>;
 }
 
 /** Error de carga de una pantalla o lista: icono, texto comun y "Reintentar" (con spinner mientras reintenta). Nunca un esqueleto infinito. */
-export function LoadError({ title = "No pudimos cargar esto", description = "Revisa tu conexión e inténtalo de nuevo.", onRetry, retrying, icon, fill }: {
+export function LoadError({ title = "No pudimos cargar esto", description = "Revisa tu conexión e inténtalo de nuevo.", onRetry, retrying, icon }: {
   title?: string;
   description?: string;
   onRetry: () => void;
   retrying?: boolean;
   icon?: ReactNode;
-  fill?: boolean;
 }) {
   return (
     <NightEmpty
       tone="error"
-      fill={fill}
       icon={icon ?? <WifiOff className="size-icon-empty" />}
       title={title}
       description={description}

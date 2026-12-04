@@ -24,7 +24,7 @@ interface MatchChatProps {
 export function MatchChat({ matchId, me, fill }: MatchChatProps) {
   const { data: match, isError, refetch, isRefetching } = useMatch(matchId);
   // Sin datos: error con "Reintentar" (nunca un esqueleto infinito) o esqueleto mientras carga.
-  if (!match && isError) return <LoadError title="No pudimos cargar el chat" onRetry={() => void refetch()} retrying={isRefetching} fill={fill} />;
+  if (!match && isError) return <LoadError title="No pudimos cargar el chat" onRetry={() => void refetch()} retrying={isRefetching} />;
   if (!match) return <NightSkeleton className={cn("w-full", fill ? "h-full min-h-64" : "h-64")} />;
 
   // Tiene cupo: confirmado y pagado (o es el organizador). Igual que el servidor: suplentes y reservas sin pagar no entran.

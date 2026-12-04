@@ -24,7 +24,7 @@ export function AdminFiltersView() {
     onError: () => toast({ variant: "destructive", title: "No pudimos guardar el cambio" }),
   });
 
-  if (isError) return <LoadError fill onRetry={() => refetch()} retrying={isRefetching} />;
+  if (isError) return <LoadError onRetry={() => refetch()} retrying={isRefetching} />;
   if (isLoading) {
     return (
       <div className="grid gap-4 lg:grid-cols-2" aria-busy="true">

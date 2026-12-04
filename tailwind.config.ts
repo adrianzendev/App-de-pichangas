@@ -517,8 +517,6 @@ export default {
       'task-meta': 'var(--task-meta-min-h)',
       'task-candidates': 'var(--task-candidates-min-h)',
       view: 'var(--view-min-height)',
-      'empty-center': 'var(--empty-center-min-height)',
-      'state-fill': 'var(--state-fill-min-height)',
     }),
     maxHeight: ({ theme }) => ({
       ...theme('spacing'),

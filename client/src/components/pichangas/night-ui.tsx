@@ -128,10 +128,13 @@ export function CitySelect({ value, cities, onChange, className }: { value: stri
   );
 }
 
-/** Estado vacio o de error sobre fondo oscuro. */
-export function NightEmpty({ icon, title, description, action, fill, tone }: { icon: ReactNode; title: string; description?: string; action?: ReactNode; /** Ocupa todo el alto libre de su contenedor (el mensaje queda centrado). */ fill?: boolean; /** "error": se anuncia a los lectores de pantalla (role="alert"). */ tone?: "error" }) {
+/**
+ * Estado vacio o de error: UNA sola fuente. Se centra solo, en horizontal y vertical, en el alto libre de su contenedor
+ * (que debe ser `flex flex-col`; en una pantalla, `NightScreen`). Sin alturas ni margenes fijos.
+ */
+export function NightEmpty({ icon, title, description, action, tone }: { icon: ReactNode; title: string; description?: string; action?: ReactNode; /** "error": se anuncia a los lectores de pantalla (role="alert"). */ tone?: "error" }) {
   return (
-    <div role={tone === "error" ? "alert" : undefined} className={cn("flex flex-col items-center gap-2 px-6 py-10 text-center", fill && "flex-1 justify-center")}>
+    <div role={tone === "error" ? "alert" : undefined} className="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
       <span className="text-night-muted" aria-hidden>{icon}</span>
       <p className="text-body font-semibold text-night-text">{title}</p>
       {description && <p className="text-label text-night-muted">{description}</p>}

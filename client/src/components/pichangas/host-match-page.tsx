@@ -3,9 +3,8 @@ import { UserCog } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { MatchFormPage } from "@/components/pichangas/match-form";
 import { NightBackLink } from "@/components/pichangas/night-controls";
-import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
+import { LoadError, NightScreen, NightSkeleton } from "@/components/pichangas/night-states";
 import { NightEmpty, NightHeading, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
-import { cn } from "@/lib/utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
 import { PLAY_ROUTES } from "@/lib/routes";
@@ -29,7 +28,6 @@ export function HostMatchPage() {
     onError: (e) => toast({ variant: "destructive", title: "No pudimos crear el partido", description: e instanceof Error ? e.message : undefined }),
   });
 
-  const wrap = "space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6";
   const header = (
     <div className="space-y-2">
       <NightBackLink label="Volver a mis partidos" onClick={back} />
@@ -39,7 +37,7 @@ export function HostMatchPage() {
 
   if (!isLoading && !profileError && !profile?.isHost) {
     return (
-      <div className={cn(PAGE_NARROW, wrap)}>
+      <NightScreen className={PAGE_NARROW}>
         {header}
         <NightEmpty
           icon={<UserCog className="size-icon-empty" />}
@@ -47,12 +45,12 @@ export function HostMatchPage() {
           description="El administrador activa el perfil de anfitrión. Con él puedes crear partidos."
           action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.profile)}>Ir a mi perfil</PitchButton>}
         />
-      </div>
+      </NightScreen>
     );
   }
 
   return (
-    <div className={cn(PAGE_NARROW, wrap)}>
+    <NightScreen className={PAGE_NARROW}>
       {header}
       {isLoading || loadingVenues ? (
         <div className="space-y-field-gap" aria-busy="true">
@@ -71,6 +69,6 @@ export function HostMatchPage() {
           onSubmit={(data) => create.mutate(data)}
         />
       )}
-    </div>
+    </NightScreen>
   );
 }

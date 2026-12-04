@@ -274,6 +274,9 @@ No armar a mano lo que ya tiene componente:
 
 No armar a mano lo que ya tiene componente:
 
+- **Pantallas y estados vacios**: toda pantalla de `/play` va en `NightScreen` y todo vacio o error en `NightEmpty` / `LoadError`
+  (`night-states.tsx`, `night-ui.tsx`). Se centran solos en el alto libre: el contenedor intermedio debe ser `flex flex-1 flex-col`. No usar
+  alturas fijas (`min-h-[..]`, `vh`, `calc`) ni margenes para centrar.
 - **Modales**: `Dialog`/`AlertDialog`, nunca `.modal-overlay` (sin focus trap ni Escape; `check:field-rules` lo prohibe).
 - **Un solo montaje por breakpoint**: no renderizar dos vistas y ocultar una con `hidden`/`lg:hidden` (queries y testids duplicados). Usar `useMediaQuery` (`MQ.lg`) y montar una.
 - **Volver**: `BackButton` (`components/ui/back-button.tsx`, 40px, `aria-label="Volver"`). No `<button><ArrowLeft/></button>`.

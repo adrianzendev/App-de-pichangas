@@ -66,7 +66,7 @@ function OverviewView() {
   const [, setLocation] = useLocation();
   const { data, isLoading, isError, isRefetching, refetch } = useAdminOverview();
 
-  if (isError) return <LoadError fill title="No pudimos cargar el resumen" onRetry={() => refetch()} retrying={isRefetching} icon={<ListChecks className="size-icon-empty" />} />;
+  if (isError) return <LoadError title="No pudimos cargar el resumen" onRetry={() => refetch()} retrying={isRefetching} icon={<ListChecks className="size-icon-empty" />} />;
   if (isLoading || !data) {
     return (
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" aria-busy="true">
@@ -509,7 +509,7 @@ export default function AdminPlayPage() {
 
   return (
     <PlayerShell active={active} items={NAV} brand="Administración" accountActions={ACCOUNT_ACTIONS} mobileSidebar>
-      <ListScreen className="flex min-h-dvh flex-col">
+      <ListScreen className="flex flex-1 flex-col">
         <AdminHeader title={title} subtitle={subtitle} />
         <div className="flex flex-1 flex-col"><View /></div>
       </ListScreen>

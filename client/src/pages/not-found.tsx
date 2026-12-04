@@ -7,7 +7,7 @@ import { PLAY_ROUTES } from "@/lib/routes";
 export default function NotFound() {
   const [, setLocation] = useLocation();
   return (
-    <main id="contenido-principal" className="flex min-h-dvh items-center justify-center bg-night font-satoshi text-night-text">
+    <main id="contenido-principal" className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
       <NightEmpty
         icon={<Compass className="size-icon-empty" />}
         title="Esa página no existe"

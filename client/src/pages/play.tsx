@@ -12,7 +12,7 @@ import { MatchCheckoutView } from "@/components/pichangas/match-checkout";
 import { ChatsView } from "@/components/pichangas/chats-view";
 import { MatchPassView } from "@/components/pichangas/match-pass";
 import { CitySelect, NightBadge, NightEmpty, NightHeading, NightMenu, PitchButton, QuickPill } from "@/components/pichangas/night-ui";
-import { DetailSkeleton, LoadError, NightSkeleton, TicketRowSkeleton } from "@/components/pichangas/night-states";
+import { DetailSkeleton, LoadError, NightScreen, NightSkeleton, TicketRowSkeleton } from "@/components/pichangas/night-states";
 import { pluralizeEs } from "@/lib/pluralize";
 import { NightBackLink, NightIconButton, NightInput, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
 import { PlayerShell } from "@/components/pichangas/player-shell";
@@ -174,7 +174,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
   ];
 
   const feed = (
-    <div className="flex flex-col gap-section-gap px-page-h py-4 lg:px-0 lg:py-6">
+    <NightScreen>
       {isDesktop ? (
         <div className="flex items-center justify-between gap-4">
           <NightHeading>Pichangas</NightHeading>
@@ -251,14 +251,13 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
           <NightMenu value={sort} options={SORT_OPTIONS} onSelect={setSort} ariaLabel="Ordenar partidos" trigger={<>Ordenar<ArrowUpDown className="size-icon-md" aria-hidden /></>} />
         </div>
 
-        <div id="feed-panel" role="tabpanel" aria-label={FEED_VIEWS.find((v) => v.id === view)?.label} className="flex min-h-empty-center flex-1 flex-col">
+        <div id="feed-panel" role="tabpanel" aria-label={FEED_VIEWS.find((v) => v.id === view)?.label} className="flex flex-1 flex-col">
           {isLoading ? (
             <CardsSkeleton />
           ) : isError ? (
-            <LoadError fill title="No pudimos cargar las pichangas" onRetry={() => void refetch()} retrying={retrying} />
+            <LoadError title="No pudimos cargar las pichangas" onRetry={() => void refetch()} retrying={retrying} />
           ) : visible.length === 0 ? (
             <NightEmpty
-              fill
               icon={<NoMatchesIcon />}
               title={hasFilters ? "No hay pichangas con esos filtros" : view === "history" ? "Todavía no hay historial" : "Todavía no hay pichangas convocadas"}
               description={hasFilters ? "Prueba con otro distrito o quita algún filtro." : "Vuelve en un rato: se arman todos los días."}
@@ -275,14 +274,14 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
           )}
         </div>
       </section>
-    </div>
+    </NightScreen>
   );
 
   // Escritorio: abrir una pichanga reemplaza TODA la pantalla del feed (sin buscador ni filtros) y usa todo el ancho.
   if (isDesktop && selectedId) {
     return (
       <PlayerShell active="feed">
-        <div className="w-full space-y-3 py-6">
+        <div className="flex w-full flex-1 flex-col space-y-3 py-6">
           <NightBackLink label="Volver a las pichangas" onClick={() => leaveWith(() => setLocation(PLAY_ROUTES.feed))} />
           <MatchDetailView key={selectedId} matchId={selectedId} currentUserId={userId} />
         </div>
@@ -321,7 +320,7 @@ function MineView() {
   const panelId = "mine-panel";
 
   return (
-    <div className="flex flex-col space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
+    <NightScreen>
       <NightHeading>Mis entradas</NightHeading>
       <NightTabs ariaLabel="Mis entradas" panelId={panelId} tabs={MINE_TABS.map((m) => ({ ...m, count: isLoading || isError ? undefined : counts[m.id] }))} value={tab} onChange={setTab} />
       {/* role=status: un lector de pantalla anuncia el conteo al cambiar de pestana, sin mover el foco. */}
@@ -329,18 +328,17 @@ function MineView() {
         {isLoading || isError ? "" : `${list.length} ${pluralizeEs(list.length, "entrada")} ${tab === "upcoming" ? pluralizeEs(list.length, "próxima") : pluralizeEs(list.length, "pasada")}`}
       </span>
 
-      <div id={panelId} role="tabpanel" aria-label={tab === "upcoming" ? "Entradas próximas" : "Entradas pasadas"} className="flex min-h-empty-center flex-1 flex-col">
+      <div id={panelId} role="tabpanel" aria-label={tab === "upcoming" ? "Entradas próximas" : "Entradas pasadas"} className="flex flex-1 flex-col">
         {isLoading ? (
           <div className="grid grid-cols-1 gap-3" aria-busy="true" aria-live="polite">
             <span className="sr-only">Cargando tus entradas…</span>
             {[0, 1, 2].map((i) => <TicketRowSkeleton key={i} />)}
           </div>
         ) : isError ? (
-          <LoadError fill title="No pudimos cargar tus entradas" onRetry={() => void refetch()} retrying={isRefetching} />
+          <LoadError title="No pudimos cargar tus entradas" onRetry={() => void refetch()} retrying={isRefetching} />
         ) : list.length === 0 ? (
           <NightEmpty
             icon={tab === "upcoming" ? <NoMatchesIcon /> : <Ticket className="size-icon-empty" />}
-            fill
             title={tab === "upcoming" ? "No tienes entradas próximas" : "Aún no tienes entradas pasadas"}
             description={tab === "upcoming" ? "Busca una pichanga y compra tu entrada." : undefined}
             action={tab === "upcoming" ? <PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton> : undefined}
@@ -355,7 +353,7 @@ function MineView() {
           </ul>
         )}
       </div>
-    </div>
+    </NightScreen>
   );
 }
 
@@ -366,7 +364,7 @@ function ProfileView({ user }: { user: CurrentUser }) {
   const isHost = !!playerProfile?.isHost;
   return (
     // Pegado a la izquierda, junto al menu (como Mis partidos y el detalle): ancho de lectura sin centrar.
-    <div className="w-full max-w-content space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
+    <NightScreen className="w-full max-w-content">
       {/* Hasta saber si es anfitrion el titulo es "Perfil": sin parpadeo de "Perfil de anfitrion". */}
       <NightHeading>{isHost ? "Perfil de anfitrión" : "Perfil"}</NightHeading>
       <section className="flex items-center gap-4" aria-label="Tu cuenta">
@@ -390,7 +388,7 @@ function ProfileView({ user }: { user: CurrentUser }) {
       <PitchButton variant="danger" className="w-full" onClick={() => void logout()}>
         Cerrar sesión
       </PitchButton>
-    </div>
+    </NightScreen>
   );
 }
 
@@ -400,7 +398,7 @@ function MatchPage({ matchId, userId }: { matchId: string; userId: string }) {
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
       <MobileSubHeader title="Detalle del partido" />
-      <div className="flex-1"><MatchDetailView matchId={matchId} currentUserId={userId} titleLevel={2} /></div>
+      <div className="flex flex-1 flex-col"><MatchDetailView matchId={matchId} currentUserId={userId} titleLevel={2} /></div>
     </div>
   );
 }
@@ -425,7 +423,7 @@ function PassPage({ matchId, user }: { matchId: string; user: CurrentUser }) {
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
       <MobileSubHeader title="Mi entrada" onBack={() => setLocation(hostProfile?.isHost ? PLAY_ROUTES.host : PLAY_ROUTES.mine)} />
-      <div className="flex-1"><MatchPassView matchId={matchId} me={user} /></div>
+      <div className="flex flex-1 flex-col"><MatchPassView matchId={matchId} me={user} /></div>
     </div>
   );
 }
@@ -468,7 +466,7 @@ export default function PlayPage() {
   if (payId) {
     return (
       <PlayerShell active="feed">
-        <div className="w-full space-y-3 py-6">
+        <div className="flex w-full flex-1 flex-col space-y-3 py-6">
           <NightBackLink label="Volver al partido" onClick={() => setLocation(PLAY_ROUTES.match(payId))} />
           <MatchCheckoutView matchId={payId} me={user} />
         </div>
@@ -481,7 +479,7 @@ export default function PlayPage() {
   if (passId) {
     return (
       <PlayerShell active={hostProfile?.isHost ? "host" : "mine"}>
-        <div className="space-y-3 py-6 xl:space-y-5 xl:py-12">
+        <div className="flex flex-1 flex-col space-y-3 py-6 xl:space-y-5 xl:py-12">
           <h1 className="sr-only">Mi entrada</h1>
           {/* Un anfitrion no tiene "Mis entradas": su panel es "Mis partidos" (ver el redirect de PLAY_ROUTES.mine). */}
           <NightBackLink

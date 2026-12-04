@@ -7,7 +7,7 @@ import { AdminField, AdminFormDialog, AdminTextarea } from "@/components/pichang
 import { MatchCard } from "@/components/pichangas/match-card";
 import { NightTabs } from "@/components/pichangas/night-controls";
 import { NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
-import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
+import { LoadError, NightScreen, NightSkeleton } from "@/components/pichangas/night-states";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { pluralizeEs } from "@/lib/pluralize";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -77,12 +77,12 @@ export function HostView() {
     return { upcoming, live, played, cancelled };
   }, [data]);
 
-  if (loadingProfile) return <div className="px-page-h py-4 lg:px-0 lg:py-6" aria-busy="true"><NightSkeleton className="h-40 w-full" /></div>;
-  if (profileError) return <div className="px-page-h py-4 lg:px-0 lg:py-6"><LoadError title="No pudimos cargar tu perfil" onRetry={() => refetchProfile()} /></div>;
+  if (loadingProfile) return <NightScreen><div aria-busy="true"><NightSkeleton className="h-40 w-full" /></div></NightScreen>;
+  if (profileError) return <NightScreen><LoadError title="No pudimos cargar tu perfil" onRetry={() => refetchProfile()} /></NightScreen>;
 
   if (!profile?.isHost) {
     return (
-      <div className="space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
+      <NightScreen>
         <NightHeading>Mis partidos</NightHeading>
         <NightEmpty
           icon={<UserCog className="size-icon-empty" />}
@@ -90,7 +90,7 @@ export function HostView() {
           description="El administrador activa el perfil de anfitrión. Con él puedes crear y organizar partidos."
           action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Explorar pichangas</PitchButton>}
         />
-      </div>
+      </NightScreen>
     );
   }
 
@@ -117,7 +117,7 @@ export function HostView() {
   const stats = data?.stats;
   const shown = lists[tab];
   return (
-    <div className="space-y-section-gap px-page-h py-4 lg:px-0 lg:py-6">
+    <NightScreen>
       <div className="flex items-center justify-between gap-3">
         <NightHeading>Mis partidos</NightHeading>
         <PitchButton onClick={() => setLocation(PLAY_ROUTES.hostNew)} data-testid="host-new-match">
@@ -178,6 +178,6 @@ export function HostView() {
         destructive
         onConfirm={() => toCancel && cancel.mutate(toCancel.id)}
       />
-    </div>
+    </NightScreen>
   );
 }

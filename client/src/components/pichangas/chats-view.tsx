@@ -4,7 +4,7 @@ import { Globe, MessageSquare } from "lucide-react";
 import { GeneralChat, MatchChat } from "@/components/pichangas/match-chat";
 import { NightListRow } from "@/components/pichangas/night-controls";
 import { NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
-import { ChatRowSkeleton, LoadError } from "@/components/pichangas/night-states";
+import { ChatRowSkeleton, LoadError, NightScreen } from "@/components/pichangas/night-states";
 import { MobileSubHeader } from "@/components/pichangas/mobile-sub-header";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
@@ -58,7 +58,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   const mobileChatOpen = !isDesktop && (hasChatOpen || !!selectedId);
 
   const list = (
-    <ul className="space-y-1" aria-label="Chats">
+    <ul className="flex flex-1 flex-col space-y-1" aria-label="Chats">
       <li>
         <NightListRow active={showGeneral} icon={<Globe className="size-icon-lg" />} title="Chat general" subtitle={previewText(previews?.general, me.id, "Todos los jugadores")} metaBottom={previewTime(previews?.general)} onClick={() => setLocation(PLAY_ROUTES.chatGeneral)} />
       </li>
@@ -71,7 +71,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
         );
       })}
       {chats.length === 0 && !isLoading && (
-        <li>
+        <li className="flex flex-1 flex-col">
           <NightEmpty
             icon={<MessageSquare className="size-icon-empty" />}
             title="Aún no tienes chats de pichangas"
@@ -102,12 +102,12 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   } else if (isDesktop) {
     body = (
       <div className="flex min-h-0 flex-1 gap-6">
-        <div className="scrollbar-on-scroll w-80 shrink-0 overflow-y-auto">{list}</div>
-        <div className="min-w-0 flex-1">{chat}</div>
+        <div className="scrollbar-on-scroll flex w-80 shrink-0 flex-col overflow-y-auto">{list}</div>
+        <div className="flex min-w-0 flex-1 flex-col">{chat}</div>
       </div>
     );
   } else if (hasChatOpen) {
-    body = <div className="min-h-0 flex-1">{chat}</div>;
+    body = <div className="flex min-h-0 flex-1 flex-col">{chat}</div>;
   } else {
     body = list;
   }
@@ -124,9 +124,9 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   }
 
   return (
-    <div className="flex flex-col gap-4 px-page-h py-4 lg:h-dvh lg:px-0 lg:py-6">
+    <NightScreen className="gap-4 lg:h-dvh lg:flex-none">
       <NightHeading>Chats</NightHeading>
       {body}
-    </div>
+    </NightScreen>
   );
 }

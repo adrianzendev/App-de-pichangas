@@ -200,8 +200,8 @@ export function AdminTableState({ isLoading, isError, empty, columns, onRetry, r
   /** Vacio: titulo, ayuda y el boton que lo resuelve ("Nueva cuenta"). */
   emptyTitle?: string; emptyDescription?: string; emptyAction?: ReactNode; children: ReactNode;
 }) {
-  if (isError) return <LoadError fill onRetry={onRetry} retrying={retrying} icon={<ListChecks className="size-icon-empty" />} />;
-  if (!isLoading && empty) return <NightEmpty fill icon={<ListChecks className="size-icon-empty" />} title={emptyTitle} description={emptyDescription} action={emptyAction} />;
+  if (isError) return <LoadError onRetry={onRetry} retrying={retrying} icon={<ListChecks className="size-icon-empty" />} />;
+  if (!isLoading && empty) return <NightEmpty icon={<ListChecks className="size-icon-empty" />} title={emptyTitle} description={emptyDescription} action={emptyAction} />;
   return (
     <AdminTableCard>
       {isLoading ? <AdminTable minWidth={720} aria-busy="true"><tbody><AdminSkeletonRows columns={columns} /></tbody></AdminTable> : children}
