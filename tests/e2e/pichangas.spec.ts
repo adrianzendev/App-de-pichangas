@@ -7,7 +7,7 @@ import sharp from "sharp";
 
 const BASE = process.env.PERF_BASE_URL ?? "http://localhost:5000";
 const PLAYER = "jorge@pichangas.test";
-const ADMIN = "admin@miltareas.com";
+const ADMIN = "admin@pichanguito.com";
 
 interface Match { id: string; title: string; pricePerPlayer: string; maxPlayers: number; confirmedCount: number; venue: { name: string } }
 
