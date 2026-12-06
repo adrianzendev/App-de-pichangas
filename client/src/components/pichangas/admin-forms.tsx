@@ -4,7 +4,7 @@ import { Camera } from "lucide-react";
 import { NightInput } from "@/components/pichangas/night-controls";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { toast } from "@/hooks/use-toast";
-import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange, DEFAULT_CITY } from "@/lib/pichangas";
+import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange, DEFAULT_CITY, venueAddressLink, venueAddressText } from "@/lib/pichangas";
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX_MB, EMAIL_MAX, GEO_NAME_MAX, PHONE_DIGITS, USER_NAME_MAX, VENUE_LIMITS } from "@shared/limits";
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
 import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
@@ -12,6 +12,7 @@ import { ALIAS_MAX, BIO_MAX } from "@shared/limits";
 import { Combobox } from "@/components/ui/combobox";
 import { PERU_DISTRICTS, PERU_PROVINCES } from "@shared/peru-geo";
 
+const VENUE_STATUS = [{ value: "1", label: "Activa" }, { value: "0", label: "En revisión" }];
 const SURFACES = Object.entries(SURFACE_LABEL).map(([value, label]) => ({ value, label }));
 
 // ───────────── Cancha ─────────────
@@ -29,8 +30,8 @@ function districtsOf(city: string): string[] {
 const geoOptions = (names: string[], current: string) =>
   (current.trim() && !names.some((n) => geoNorm(n) === geoNorm(current)) ? [current, ...names] : names).map((n) => ({ value: n, label: n }));
 
-interface VenueState { name: string; district: string; city: string; address: string; surface: string; pricePerHour: string; phone: string }
-const EMPTY_VENUE: VenueState = { name: "", district: "", city: DEFAULT_CITY, address: "", surface: "grass_sintetico", pricePerHour: "", phone: "" };
+interface VenueState { name: string; district: string; city: string; address: string; mapsLink: string; surface: string; pricePerHour: string; phone: string; isActive: string }
+const EMPTY_VENUE: VenueState = { name: "", district: "", city: DEFAULT_CITY, address: "", mapsLink: "", surface: "grass_sintetico", pricePerHour: "", phone: "", isActive: "1" };
 
 interface VenueFormProps {
   open: boolean;
@@ -39,17 +40,20 @@ interface VenueFormProps {
   saving: boolean;
   onClose: () => void;
   onSubmit: (d: AdminVenueInput) => void;
+  /** Solo al editar: activar o desactivar la cancha, y eliminarla (las mismas acciones de la lista). */
+  onToggleActive?: () => void;
+  onDelete?: () => void;
 }
 
-export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: VenueFormProps) {
+export function AdminVenueForm({ open, venue, saving, onClose, onSubmit, onToggleActive, onDelete }: VenueFormProps) {
   const [f, setF] = useState<VenueState>(EMPTY_VENUE);
   const [tried, setTried] = useState(false);
   useEffect(() => {
     if (!open) return;
     setTried(false);
     setF(venue ? {
-      name: venue.name, district: venue.district, city: venue.city, address: venue.address ?? "", surface: venue.surface,
-      pricePerHour: venue.pricePerHour ? String(Number(venue.pricePerHour)) : "", phone: venue.phone ?? "",
+      name: venue.name, district: venue.district, city: venue.city, address: venueAddressText(venue), mapsLink: venueAddressLink(venue) ?? "", surface: venue.surface,
+      pricePerHour: venue.pricePerHour ? String(Number(venue.pricePerHour)) : "", phone: venue.phone ?? "", isActive: venue.isActive ? "1" : "0",
     } : EMPTY_VENUE);
   }, [open, venue?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -62,13 +66,16 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
     district: f.district.trim().length < VENUE_LIMITS.district.min,
     city: f.city.trim().length < VENUE_LIMITS.city.min,
     price: price !== null && !(price >= 0 && price <= 5000),
+    link: f.mapsLink.trim() !== "" && !/^https?:\/\/\S+$/i.test(f.mapsLink.trim()),
+    addressLen: [f.address.trim(), f.mapsLink.trim()].filter(Boolean).join(" ").length > VENUE_LIMITS.address.max,
   };
   const submit = () => {
     setTried(true);
     if (Object.values(bad).some(Boolean)) return;
     onSubmit({
-      name: f.name.trim(), district: f.district.trim(), city: f.city.trim(), address: f.address.trim() || null,
+      name: f.name.trim(), district: f.district.trim(), city: f.city.trim(), address: [f.address.trim(), f.mapsLink.trim()].filter(Boolean).join(" ") || null,
       surface: f.surface, pricePerHour: price, phone: f.phone.trim() || null,
+      isActive: f.isActive === "1",
     });
   };
 
@@ -117,6 +124,12 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
       <AdminField label="Dirección" optional htmlFor="av-address">
         <AdminInput id="av-address" value={f.address} maxLength={VENUE_LIMITS.address.max} onChange={(e) => set("address", e.target.value)} />
       </AdminField>
+      <AdminField label="Enlace de Google Maps" optional htmlFor="av-maps" error={tried && (bad.link ? "Pega un enlace que empiece con https://" : bad.addressLen && "Dirección y enlace son demasiado largos.")}>
+        <AdminInput id="av-maps" type="url" inputMode="url" placeholder="https://maps.app.goo.gl/…" value={f.mapsLink} onChange={(e) => set("mapsLink", e.target.value)} />
+      </AdminField>
+      <AdminField label="Estado" htmlFor="av-status">
+        <AdminSelect id="av-status" options={VENUE_STATUS} value={f.isActive} onChange={(e) => set("isActive", e.target.value)} />
+      </AdminField>
       <div className="grid grid-cols-2 gap-field-gap">
         <AdminField label="Superficie" htmlFor="av-surface">
           <AdminSelect id="av-surface" options={SURFACES} value={f.surface} onChange={(e) => set("surface", e.target.value)} />
@@ -128,6 +141,12 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
       <AdminField label="Teléfono" optional htmlFor="av-phone">
         <AdminInput id="av-phone" type="tel" inputMode="tel" value={f.phone} maxLength={VENUE_LIMITS.phone.max} onChange={(e) => set("phone", e.target.value)} />
       </AdminField>
+          {venue && (onToggleActive || onDelete) && (
+        <div className="flex flex-wrap gap-2" aria-label="Acciones de la cancha">
+          {onToggleActive && <AdminButton onClick={onToggleActive}>{venue.isActive ? "Desactivar" : "Aprobar"}</AdminButton>}
+          {onDelete && <AdminButton tone="danger" onClick={onDelete}>Eliminar</AdminButton>}
+        </div>
+      )}
     </AdminFormDialog>
   );
 }

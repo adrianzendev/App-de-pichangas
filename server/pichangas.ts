@@ -223,6 +223,15 @@ async function ensureMatchPhotosColumn() {
   }
 }
 
+/** Enlace de Google Maps por partido (aditivo e idempotente). */
+async function ensureMatchMapsUrlColumn() {
+  try {
+    await db.execute(sql`ALTER TABLE matches ADD COLUMN IF NOT EXISTS maps_url text`);
+  } catch (error) {
+    console.error("[Pichangas] no se pudo agregar matches.maps_url:", error);
+  }
+}
+
 /** id corto (8 caracteres) -> id completo. Los ids no cambian: se recuerdan para no consultar la base en cada /api/matches/<id8>/... */
 const shortIds = new Map<string, string>();
 const rememberMatchIds = (rows: { id: string }[]) => { for (const r of rows) shortIds.set(r.id.slice(0, 8), r.id); };
@@ -350,6 +359,7 @@ export function registerPichangas(app: Express) {
     void ensureConfirmedAtColumn();
     void ensurePlayerProfilesTable();
     void ensureMatchPhotosColumn();
+    void ensureMatchMapsUrlColumn();
     void ensureOpenMessagesTable();
   }
   // Las reservas vencidas tambien se liberan solas, sin esperar a que alguien abra la pantalla.
@@ -599,6 +609,7 @@ export function registerPichangas(app: Express) {
         const [match] = await tx.insert(matches).values({
           ...parsed.data,
           description: parsed.data.description ?? null,
+          mapsUrl: parsed.data.mapsUrl || null,
           pricePerPlayer: String(parsed.data.pricePerPlayer),
           organizerId: userId,
         }).returning();

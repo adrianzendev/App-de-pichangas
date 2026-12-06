@@ -29,6 +29,7 @@ export function UserProfileSelector({ avatar, name, showName, avatarSize = "xs",
       aria-expanded={isOpen}
       aria-haspopup="menu"
       data-testid={testId}
+      data-ui="UserProfileSelector"
       className={cn(SIDEBAR_ROW, "bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", className)}
     >
       {avatarSize === "xs" ? (

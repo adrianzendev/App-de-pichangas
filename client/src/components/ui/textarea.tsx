@@ -40,6 +40,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
         ref={internalRef}
         onChange={handleChange}
         value={value}
+        data-ui="Textarea"
         {...props}
       />
     )

@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, timestamp, date, numeric, integer, boolean, jsonb, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { MATCH_LIMITS, ALIAS_MAX, BIO_MAX, GEO_NAME_MAX, MATCH_COVERS_MAX, MATCH_DESCRIPTION_MAX, PLAYER_AGE_MAX, PLAYER_AGE_MIN, RULE_LIMITS, VENUE_LIMITS } from "./limits";
+import { MATCH_LIMITS, ALIAS_MAX, BIO_MAX, GEO_NAME_MAX, MATCH_COVERS_MAX, MATCH_DESCRIPTION_MAX, MATCH_MAPS_URL_MAX, PLAYER_AGE_MAX, PLAYER_AGE_MIN, RULE_LIMITS, VENUE_LIMITS } from "./limits";
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -324,6 +324,8 @@ export const matches = pgTable("matches", {
   status: text("status").$type<MatchStatus>().notNull().default("open"),
   // Portadas del partido (URLs, la primera es la principal). Vacio = se usan las fotos de la cancha.
   photos: text("photos").array(),
+  // Enlace de Google Maps propio del partido ("Como llegar"); NULL = se usa el de la cancha.
+  mapsUrl: text("maps_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -382,6 +384,8 @@ export const insertVenueSchema = createInsertSchema(venues, {
   phone: z.string().trim().max(VENUE_LIMITS.phone.max).nullable().optional(),
   surface: z.enum(VENUE_SURFACES),
 }).omit({ id: true, createdAt: true, createdBy: true, isActive: true }).extend({
+  // Solo el panel de administracion lo envia (activa o en revision); sin valor, se conserva / se crea activa.
+  isActive: z.boolean().optional(),
   pricePerHour: z.coerce.number().min(VENUE_LIMITS.pricePerHour.min).max(VENUE_LIMITS.pricePerHour.max).optional().nullable().transform((v) => (v == null ? null : String(v))),
   latitude: z.coerce.number().min(-90).max(90).optional().nullable().transform((v) => (v == null ? null : String(v))),
   longitude: z.coerce.number().min(-180).max(180).optional().nullable().transform((v) => (v == null ? null : String(v))),
@@ -410,6 +414,7 @@ export const insertMatchSchema = z.object({
   venueId: z.string().min(1),
   title: z.string().trim().min(MATCH_LIMITS.title.min).max(MATCH_LIMITS.title.max),
   description: z.string().trim().max(MATCH_DESCRIPTION_MAX).optional().nullable(),
+  mapsUrl: z.string().trim().max(MATCH_MAPS_URL_MAX).regex(/^https?:\/\/\S+$/i, "Enlace no válido").optional().nullable(),
   startsAt: z.coerce.date().refine((d) => d.getTime() > Date.now(), "La fecha debe ser futura"),
   durationMinutes: z.coerce.number().int().min(MATCH_LIMITS.durationMinutes.min).max(MATCH_LIMITS.durationMinutes.max).default(60),
   format: z.enum(MATCH_FORMATS),

@@ -440,6 +440,7 @@ export default {
     },
     fontFamily: {
       sans: ['var(--font-family)'],
+      text: ['var(--font-text)'],
       display: ['var(--font-family)'],
       mono: ['var(--font-mono)'],
       satoshi: ['var(--font-satoshi)'],

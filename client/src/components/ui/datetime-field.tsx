@@ -40,6 +40,7 @@ export function DateTimeField({ value, onChange, placeholder = "Seleccionar fech
       <button
         id={id}
         type="button"
+        data-ui="DateTimeField"
         onClick={() => handleOpenChange(true)}
         className={cn(
           "flex h-field w-full items-center justify-between gap-3 rounded-control border bg-white px-4 text-left text-base transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-100",

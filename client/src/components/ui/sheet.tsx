@@ -66,7 +66,7 @@ const SheetContent = React.forwardRef<
     >
       {children}
       {/* Zona tactil de 40px (el icono se ve de 20px): un boton de 16px no se acierta con el dedo. */}
-      <SheetPrimitive.Close className="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
+      <SheetPrimitive.Close data-ui="SheetClose" className="absolute right-3 top-3 flex size-10 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none">
         <X className="size-icon-md" aria-hidden />
         <span className="sr-only">Cerrar</span>
       </SheetPrimitive.Close>

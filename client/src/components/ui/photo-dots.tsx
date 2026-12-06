@@ -19,6 +19,7 @@ export function PhotoDots({ count, active, onSelect, groupLabel, itemLabel, clas
         <button
           key={i}
           type="button"
+          data-ui="PhotoDots"
           aria-current={i === active ? "true" : undefined}
           aria-label={itemLabel ? itemLabel(i) : `Foto ${i + 1} de ${count}`}
           onClick={(e) => { e.stopPropagation(); onSelect(i); }}

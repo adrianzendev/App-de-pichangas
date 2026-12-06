@@ -111,7 +111,7 @@ export function UserAvatar({ name, avatar, size: sizeProp = "md", className = ""
   const avatarSrc = hasRealAvatar ? resolveAvatarUrl(avatar!, sizeProp) : '';
 
   return (
-    <div className="relative" style={{ width: size, height: size }}>
+    <div className="relative" style={{ width: size, height: size }} data-ui="UserAvatar">
       <div 
         className={`relative overflow-hidden ${className}`}
         style={{

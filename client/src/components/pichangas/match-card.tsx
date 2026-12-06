@@ -94,6 +94,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
 
       <button
         type="button"
+        data-ui="MatchCard"
         aria-label={`Ver ${match.title}, ${match.venue.name}`}
         className={cn("pointer-events-none absolute inset-0 z-base rounded-lg", RING, "focus-visible:ring-inset focus-visible:ring-offset-0")}
       />

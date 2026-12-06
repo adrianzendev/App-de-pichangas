@@ -1,35 +1,28 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowRight, ChevronDown, Download, MapPin } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Download, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MatchCard, MatchCardSkeleton } from "@/components/pichangas/match-card";
 import { CollapsibleCard } from "@/components/pichangas/detail-cards";
-import { CitySelect, NightHeading, NightMenu } from "@/components/pichangas/night-ui";
+import { CitySelect, NightMenu } from "@/components/pichangas/night-ui";
 import { LANDING_FAQ, LANDING_HERO_PHOTOS, LANDING_IMAGES, LANDING_NAV, LANDING_SOCIAL, LANDING_STEPS } from "@/lib/landing-content";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import { usePwaInstall } from "@/hooks/use-pwa-trigger";
 import { toast } from "@/hooks/use-toast";
 import { PhotoDots } from "@/components/ui/photo-dots";
-import { citiesOf, nearestCity, useMatches, useVenues } from "@/lib/pichangas";
+import { citiesOf, nearestCity, useMatches, useVenues, type MatchSummary } from "@/lib/pichangas";
+import { pluralizeEs } from "@/lib/pluralize";
 
 // Pagina principal publica (/): presenta la app, muestra las proximas pichangas reales y lleva a /play. Sin sesion obligatoria.
 
 const SHELL = "mx-auto w-full max-w-container px-page-h";
 
-// Franja de ancho completo (fondo blanco o gris muy suave) con el contenido centrado: pagina normal, sin tarjetas flotantes.
-function Band({ children, tone = "white" }: { children: ReactNode; tone?: "white" | "soft" }) {
+// Franja de ancho completo (blanca, gris muy suave u oscura) con el contenido centrado: pagina normal, sin tarjetas flotantes.
+function Band({ children, tone = "white" }: { children: ReactNode; tone?: "white" | "soft" | "dark" }) {
+  const bg = tone === "soft" ? "bg-gray-50" : tone === "dark" ? "bg-night-text text-white" : "bg-white";
   return (
-    <div className={tone === "soft" ? "bg-gray-50" : "bg-white"}>
-      <div className={`${SHELL} py-10 md:py-14`}>{children}</div>
-    </div>
-  );
-}
-
-function SectionTitle({ id, children, aside }: { id?: string; children: ReactNode; aside?: ReactNode }) {
-  return (
-    <div id={id} className="flex scroll-mt-28 flex-wrap items-center justify-between gap-3">
-      <NightHeading level={2}>{children}</NightHeading>
-      {aside}
+    <div className={bg}>
+      <div className={`${SHELL} py-14 md:py-20`}>{children}</div>
     </div>
   );
 }
@@ -75,7 +68,7 @@ function Header({ c }: { c: LandingCity }) {
           <div className="ml-auto flex items-center gap-2">
             <InstallButton />
             <Button asChild variant="outline" size="sm" className="border-white/70 bg-transparent text-white hover:bg-white/15"><Link href={ROUTES.login}>Ingresar</Link></Button>
-            <Button asChild size="sm" className="hidden bg-white text-night-text hover:bg-gray-50 sm:inline-flex"><Link href={ROUTES.register}>Crear cuenta</Link></Button>
+            <Button asChild size="sm" className="hidden bg-brand text-brand-on hover:bg-brand-strong sm:inline-flex"><Link href={ROUTES.register}>Crear cuenta</Link></Button>
           </div>
         </div>
       </div>
@@ -109,39 +102,6 @@ function CityPill({ c }: { c: LandingCity }) {
   return <NightMenu value={city} options={cities.map((x) => ({ id: x, label: x }))} onSelect={setCity} align="start" ariaLabel={`Ciudad: ${city}`} testId="hero-city" className={PILL} trigger={inner} />;
 }
 
-function Hero({ c }: { c: LandingCity }) {
-  const [activePhoto, setActivePhoto] = useState(0);
-  const photo = LANDING_HERO_PHOTOS[activePhoto];
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setActivePhoto((current) => (current + 1) % LANDING_HERO_PHOTOS.length);
-    }, 5000);
-
-    return () => window.clearTimeout(timer);
-  }, [activePhoto]);
-
-  return (
-    <section className="relative isolate grid w-full place-items-center overflow-hidden bg-scrim" aria-labelledby="landing-title">
-      <img
-        src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}
-        fetchPriority={activePhoto === 0 ? "high" : "auto"}
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-      <div className="absolute inset-0 bg-scrim/60" aria-hidden />
-      <div className={`${SHELL} relative flex flex-col items-center justify-center gap-6 pb-20 pt-32 text-center text-white md:pb-28 md:pt-36`} style={{ minHeight: "70dvh" }}>
-        <h1 id="landing-title" className="max-w-2xl text-h1">Tu próxima pichanga empieza aquí</h1>
-        <p className="max-w-md text-body">Encuentra un partido cerca de ti y reserva tu cupo.</p>
-        <CityPill c={c} />
-      </div>
-      <PhotoDots
-        count={LANDING_HERO_PHOTOS.length} active={activePhoto} onSelect={setActivePhoto} groupLabel="Fotos de la portada"
-        itemLabel={(i) => `Foto ${i + 1}: ${LANDING_HERO_PHOTOS[i].alt}`}
-      />
-    </section>
-  );
-}
-
 // Ciudad de la landing: la del jugador segun su ubicacion (el navegador pide permiso). Sin permiso o sin respuesta: Cusco si existe
 // (la primera plaza de la app); si no, la primera con canchas. Si el jugador elige otra a mano, no se pisa.
 function useLandingCity() {
@@ -169,24 +129,113 @@ function useLandingCity() {
 }
 type LandingCity = ReturnType<typeof useLandingCity>;
 
-function UpcomingMatches({ c }: { c: LandingCity }) {
+const Eyebrow = ({ children }: { children: ReactNode }) => <p className="text-label font-medium opacity-80">{"// "}{children}</p>;
+
+// Boton de la landing: pastilla de marca + circulo con flecha, uno al lado del otro.
+function CtaLink({ href, to, children, tone = "brand" }: { href?: string; to?: string; children: ReactNode; tone?: "brand" | "dark" }) {
+  const cls = tone === "brand" ? "bg-brand text-brand-on hover:bg-brand-strong" : "bg-night-text text-white hover:bg-gray-800";
+  const label = (
+    <>{children}</>
+  );
+  const pill = to
+    ? <Button asChild size="lg" className={cls}><Link href={to}>{label}</Link></Button>
+    : <Button asChild size="lg" className={cls}><a href={href}>{label}</a></Button>;
+  const circle = to
+    ? <Button asChild size="icon-lg" className={`size-12 ${cls}`} aria-hidden tabIndex={-1}><Link href={to}><ArrowUpRight aria-hidden /></Link></Button>
+    : <Button asChild size="icon-lg" className={`size-12 ${cls}`} aria-hidden tabIndex={-1}><a href={href}><ArrowUpRight aria-hidden /></a></Button>;
+  return <span className="inline-flex items-center gap-1">{pill}{circle}</span>;
+}
+
+function Hero({ c, count }: { c: LandingCity; count: number }) {
+  const [activePhoto, setActivePhoto] = useState(0);
+  const photo = LANDING_HERO_PHOTOS[activePhoto];
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setActivePhoto((current) => (current + 1) % LANDING_HERO_PHOTOS.length);
+    }, 5000);
+
+    return () => window.clearTimeout(timer);
+  }, [activePhoto]);
+
+  return (
+    <section className="relative isolate w-full overflow-hidden bg-scrim" aria-labelledby="landing-title">
+      <img
+        src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}
+        fetchPriority={activePhoto === 0 ? "high" : "auto"}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+      <div className="absolute inset-0 bg-scrim/60" aria-hidden />
+      <div className={`${SHELL} relative flex flex-col justify-end gap-8 pb-16 pt-32 text-white md:pb-20 md:pt-40`} style={{ minHeight: "70dvh" }}>
+        <div className="space-y-5">
+          <Eyebrow>Fútbol entre amigos</Eyebrow>
+          <h1 id="landing-title" className="max-w-2xl text-h1">Tu próxima pichanga empieza aquí</h1>
+        </div>
+        <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-sm space-y-6">
+            <p className="text-body">Encuentra un partido cerca de ti y reserva tu cupo.</p>
+            <CtaLink href="#pichangas">Ver pichangas</CtaLink>
+          </div>
+          <div className="w-full max-w-sm space-y-3 rounded-lg bg-white p-4 text-night-text md:w-80">
+            <p className="text-label text-night-muted">{count > 0 ? `${count} ${pluralizeEs(count, "pichanga")} ${pluralizeEs(count, "próxima")}` : "Pichangas"}{c.city ? ` en ${c.city}` : ""}</p>
+            <CityPill c={c} />
+          </div>
+        </div>
+      </div>
+      <PhotoDots
+        count={LANDING_HERO_PHOTOS.length} active={activePhoto} onSelect={setActivePhoto} groupLabel="Fotos de la portada"
+        itemLabel={(i) => `Foto ${i + 1}: ${LANDING_HERO_PHOTOS[i].alt}`}
+      />
+    </section>
+  );
+}
+
+// Presentacion: frase grande con palabra de acento y tres celdas (foto, dato real y llamada a crear cuenta).
+function About({ c, count }: { c: LandingCity; count: number }) {
+  return (
+    <section className="space-y-8" aria-label="Qué es Pichanguito">
+      <div className="space-y-4">
+        <Eyebrow>Qué es Pichanguito</Eyebrow>
+        <h2 className="max-w-2xl text-h2 font-semibold">Pichanguito reúne a quienes quieren jugar: elige un partido, reserva tu cupo y llega a la cancha.</h2>
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        <img src={LANDING_IMAGES.friends} alt="Cancha vista desde arriba" width={1200} height={600} loading="lazy" decoding="async" className="aspect-video h-full min-h-56 w-full rounded-lg object-cover" />
+        <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-gray-50 p-6 text-center">
+          <p className="text-h1 font-bold">{count}</p>
+          <p className="text-label text-night-muted">{pluralizeEs(count, "pichanga")} {pluralizeEs(count, "próxima")}{c.city ? ` en ${c.city}` : ""}</p>
+        </div>
+        <div className="flex flex-col justify-between gap-6 rounded-lg bg-gray-50 p-6">
+          <p className="text-body">Crea tu cuenta gratis y reserva tu cupo en segundos.</p>
+          <CtaLink to={ROUTES.register}>Crear cuenta</CtaLink>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function UpcomingMatches({ c, matches, loading }: { c: LandingCity; matches: MatchSummary[]; loading: boolean }) {
   const [, setLocation] = useLocation();
   const { city, setCity, cities, venuesLoading } = c;
-  const { data: matches = [], isLoading } = useMatches({ city }, !!city);
   const next = matches.slice(0, 3);
 
   return (
-    <section className="space-y-6" aria-label="Próximas pichangas">
-      <SectionTitle id="pichangas" aside={city ? <CitySelect value={city} cities={cities} onChange={setCity} /> : undefined}>{city ? `Próximas pichangas en ${city}` : "Próximas pichangas"}</SectionTitle>
-      {venuesLoading || isLoading || (!city && cities.length > 0) ? (
-        <div className="grid grid-cols-1 gap-3" role="status" aria-label="Cargando pichangas">
-          {[0, 1, 2].map((i) => <MatchCardSkeleton key={i} row />)}
+    <section className="space-y-8" aria-label="Próximas pichangas">
+      <div id="pichangas" className="flex scroll-mt-28 flex-wrap items-end justify-between gap-4">
+        <div className="space-y-4">
+          <Eyebrow>Próximas pichangas</Eyebrow>
+          <h2 className="max-w-lg text-h2 font-semibold">{city ? <>Partidos abiertos en {city}</> : "Partidos abiertos"}</h2>
+        </div>
+        {city ? <CitySelect value={city} cities={cities} onChange={setCity} /> : undefined}
+      </div>
+      {venuesLoading || loading || (!city && cities.length > 0) ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3" role="status" aria-label="Cargando pichangas">
+          {[0, 1, 2].map((i) => <MatchCardSkeleton key={i} />)}
         </div>
       ) : next.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-3" aria-label="Pichangas">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="Pichangas">
           {next.map((m) => (
             <li key={m.id}>
-              <MatchCard row match={m} onOpen={() => setLocation(PLAY_ROUTES.match(m))} />
+              <MatchCard match={m} onOpen={() => setLocation(PLAY_ROUTES.match(m))} />
             </li>
           ))}
         </ul>
@@ -195,27 +244,25 @@ function UpcomingMatches({ c }: { c: LandingCity }) {
           {city ? `Todavía no hay pichangas publicadas en ${city}.` : "Todavía no hay pichangas publicadas."}
         </p>
       )}
-      <Link
-        href={city ? `${PLAY_ROUTES.feed}?ciudad=${encodeURIComponent(city)}` : PLAY_ROUTES.feed}
-        className="inline-flex min-h-11 items-center gap-2 text-label font-semibold text-night-text"
-      >
-        <span className="underline underline-offset-4">Ver todos los partidos</span>
-        <ArrowRight aria-hidden className="size-4" />
-      </Link>
+      <CtaLink to={city ? `${PLAY_ROUTES.feed}?ciudad=${encodeURIComponent(city)}` : PLAY_ROUTES.feed} tone="dark">Ver todos los partidos</CtaLink>
     </section>
   );
 }
 
+// Franja oscura con titulo centrado y tarjetas blancas (como la seccion "Why choose us" de la referencia).
 function HowItWorks() {
   return (
-    <section className="space-y-6" aria-label="Cómo funciona">
-      <SectionTitle id="como-funciona">Cómo funciona</SectionTitle>
-      <ol className="grid gap-6 md:grid-cols-3 md:gap-8">
+    <section className="space-y-10" aria-label="Cómo funciona">
+      <div id="como-funciona" className="mx-auto max-w-lg scroll-mt-28 space-y-4 text-center">
+        <Eyebrow>Cómo funciona</Eyebrow>
+        <h2 className="text-h2 font-semibold">Reserva tu cupo en tres pasos</h2>
+      </div>
+      <ol className="grid gap-4 md:grid-cols-3">
         {LANDING_STEPS.map((step) => (
-          <li key={step.title} className="flex items-center gap-4">
+          <li key={step.title} className="flex items-center gap-4 rounded-lg bg-white p-5 text-night-text">
             <img src={step.image} alt="" width={64} height={64} loading="lazy" className="size-14 shrink-0 rounded-full" aria-hidden />
             <div className="min-w-0 flex-1">
-              <p className="text-body font-bold text-night-text">{step.title}</p>
+              <p className="text-body font-semibold">{step.title}</p>
               <p className="text-label text-night-muted">{step.text}</p>
             </div>
           </li>
@@ -225,22 +272,14 @@ function HowItWorks() {
   );
 }
 
-function Friends() {
-  return (
-    <section className="grid items-center gap-6 md:grid-cols-2 md:gap-10" aria-label="Con amigos">
-      <img src={LANDING_IMAGES.friends} alt="Cancha vista desde arriba" width={1200} height={600} loading="lazy" decoding="async" className="aspect-video h-full w-full rounded-lg object-cover" />
-      <div className="space-y-3">
-        <NightHeading level={2}>¿Vienes con amigos?</NightHeading>
-        <p className="text-body text-night-muted">Reserva cupos extra en un mismo partido y jueguen juntos una nueva pichanga.</p>
-      </div>
-    </section>
-  );
-}
-
 function Faq() {
   return (
-    <section className="space-y-6" aria-label="Preguntas frecuentes">
-      <SectionTitle id="faq">Preguntas frecuentes</SectionTitle>
+    <section className="grid gap-10 md:grid-cols-2" aria-label="Preguntas frecuentes">
+      <div id="faq" className="scroll-mt-28 space-y-4">
+        <Eyebrow>Preguntas frecuentes</Eyebrow>
+        <h2 className="text-h2 font-semibold">Lo que más nos preguntan</h2>
+        <p className="max-w-sm text-body text-night-muted">¿Otra duda? Escríbela a tu anfitrión desde el chat de la pichanga.</p>
+      </div>
       <div className="space-y-2">
         {LANDING_FAQ.map((item) => (
           <CollapsibleCard key={item.q} title={item.q} className="border border-night-border bg-white"><p className="text-label text-night-muted">{item.a}</p></CollapsibleCard>
@@ -298,16 +337,17 @@ function Footer() {
 
 export default function Landing() {
   const city = useLandingCity();
+  const { data: matches = [], isLoading } = useMatches({ city: city.city }, !!city.city);
   useEffect(() => { document.title = "Pichanguito - Encuentra tu pichanga"; }, []);
   return (
     <div className="landing-page relative min-h-dvh bg-white font-sans text-night-text">
       <Header c={city} />
       <main>
-        <Hero c={city} />
-        <Band><UpcomingMatches c={city} /></Band>
-        <Band tone="soft"><HowItWorks /></Band>
-        <Band><Friends /></Band>
-        <Band tone="soft"><Faq /></Band>
+        <Hero c={city} count={matches.length} />
+        <Band><About c={city} count={matches.length} /></Band>
+        <Band tone="soft"><UpcomingMatches c={city} matches={matches} loading={isLoading} /></Band>
+        <Band tone="dark"><HowItWorks /></Band>
+        <Band><Faq /></Band>
       </main>
       <Footer />
     </div>

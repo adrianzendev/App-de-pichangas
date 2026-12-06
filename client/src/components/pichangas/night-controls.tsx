@@ -21,6 +21,7 @@ export function NightCompactOutlineButton({ asChild, className, ...props }: Butt
         RING,
         className,
       )}
+      data-ui="NightCompactOutlineButton"
       {...props}
     />
   );
@@ -48,6 +49,7 @@ export const NightInput = forwardRef<HTMLInputElement, NightInputProps>(function
       ref={ref}
       aria-invalid={invalid || props["aria-invalid"] || undefined}
       className={cn(FIELD_BASE, "h-field px-4", FIELD_RING, FIELD_INVALID, shape === "pill" ? "rounded-full" : "rounded-control", className)}
+      data-ui="NightInput"
       {...props}
     />
   );
@@ -64,6 +66,7 @@ export const NightTextarea = forwardRef<HTMLTextAreaElement, NightTextareaProps>
       ref={ref}
       aria-invalid={invalid || props["aria-invalid"] || undefined}
       className={cn(FIELD_BASE, "rounded-control px-4 py-3", FIELD_RING, FIELD_INVALID, className)}
+      data-ui="NightTextarea"
       {...props}
     />
   );
@@ -101,7 +104,7 @@ export function NightField({ label, optional, required, hint, error, children }:
 
 /** Casilla de verificacion con el color de acento. La zona tactil mide 40px aunque la casilla se vea de 16px. */
 export const NightCheckbox = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, "type">>(function NightCheckbox({ className, ...props }, ref) {
-  return <input ref={ref} type="checkbox" className={cn("relative size-4 accent-pitch before:absolute before:-inset-3", RING, className)} {...props} />;
+  return <input ref={ref} type="checkbox" data-ui="NightCheckbox" className={cn("relative size-4 accent-pitch before:absolute before:-inset-3", RING, className)} {...props} />;
 });
 
 // ───────────── Botones ─────────────
@@ -133,6 +136,7 @@ export const NightIconButton = forwardRef<HTMLButtonElement, NightIconButtonProp
       ref={ref}
       type={type}
       className={cn("relative inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50", RING, ICON_TONE[tone], ICON_SIZE[size], className)}
+      data-ui="NightIconButton"
       {...props}
     />
   );
@@ -145,6 +149,7 @@ export const NightLinkButton = forwardRef<HTMLButtonElement, ButtonHTMLAttribute
       ref={ref}
       type={type}
       className={cn("relative inline-flex shrink-0 items-center gap-2 text-label font-bold text-night-muted transition-colors duration-fast before:absolute before:-inset-y-3 before:inset-x-0 hover:text-pitch disabled:pointer-events-none disabled:opacity-50", RING, className)}
+      data-ui="NightLinkButton"
       {...props}
     />
   );
@@ -194,6 +199,7 @@ export function NightTabs<T extends string>({ tabs, value, onChange, ariaLabel, 
             aria-controls={panelId}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(t.id)}
+            data-ui="NightTab"
             className={cn(
               "inline-flex h-10 items-center gap-2 rounded-full px-4 text-label font-bold transition-colors duration-fast",
               RING,
@@ -237,7 +243,7 @@ export function NightNavButton({ variant, active, icon: Icon, label, children, c
   // Menu lateral: el icono activo lleva trazo grueso, igual que el texto en negrita.
   const icon = Icon && <Icon className="size-icon-nav shrink-0" strokeWidth={active && !bottom ? 2.75 : undefined} aria-hidden />;
   return (
-    <button type="button" aria-current={active ? "page" : undefined} className={cn(base, className)} {...props}>
+    <button type="button" aria-current={active ? "page" : undefined} data-ui="NightNavButton" className={cn(base, className)} {...props}>
       {/* Barra inferior: la pestana activa lleva una pastilla detras del icono; el color solo no basta para distinguirla. */}
       {bottom && icon ? <span className={cn("flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-fast", active ? "bg-night-high" : "group-hover:bg-night-low group-active:bg-night-high")}>{icon}</span> : icon}
       {label && (bottom ? <span>{label}</span> : <span className="min-w-0 truncate" title={typeof label === "string" ? label : undefined}>{label}</span>)}
@@ -259,6 +265,7 @@ export function NightListRow({ active, expanded, icon, title, subtitle, meta, me
       aria-current={active ? "true" : undefined}
       aria-expanded={expanded}
       onClick={onClick}
+      data-ui="NightListRow"
       className={cn("flex w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-fast", RING, active ? "bg-gray-100" : "hover:bg-gray-50")}
     >
       {icon && <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-night-high text-pitch" aria-hidden>{icon}</span>}
@@ -291,6 +298,6 @@ export function NightTile({ icon, label, onClick, href }: { icon: ReactNode; lab
     </>
   );
   return href
-    ? <a href={href} target="_blank" rel="noreferrer" className={className}>{content}<span className="sr-only"> (se abre en una pestaña nueva)</span></a>
-    : <button type="button" onClick={onClick} className={className}>{content}</button>;
+    ? <a href={href} target="_blank" rel="noreferrer" data-ui="NightTile" className={className}>{content}<span className="sr-only"> (se abre en una pestaña nueva)</span></a>
+    : <button type="button" onClick={onClick} data-ui="NightTile" className={className}>{content}</button>;
 }

@@ -20,6 +20,9 @@ columna mas ancha pasar `fullWidth` para no doble-centrar.
 
 El boton "Columnas" (`components/dev/grid-overlay.tsx`) dibuja las 12 columnas en rojo al 10% sobre `.shell-grid`.
 Es una ayuda de dev; no hay un layout de 3 columnas vigente (`ThreeColumnLayout` se elimino con el modulo de tutorias).
+El boton "Componentes" del mismo panel resalta en verde lo que sale de una primitiva (`[data-ui]` en `ui/*` y
+`night-controls`) y en rojo los `button`/`input`/`select`/`textarea` escritos a mano; muestra el conteo de ambos.
+Las primitivas nuevas deben llevar `data-ui="Nombre"`.
 
 ## Rutas: en ingles, con fuente unica
 
@@ -46,7 +49,7 @@ son solo base de layout (canvas gris + tarjetas blancas sin sombra) y no compite
   solo como relleno de la accion principal con `brand-on`; nunca como texto sobre blanco. Exito/en linea/"Inscrito" = verde
   semantico (`success-*`, solo para estados); error = crimson (`error`, `error-fg`). No hay morado, coral ni azul. En comentarios y docs citar el
   token, no un color ("el morado", "el verde").
-- **Tipografia**: Satoshi en toda la app (`--font-family`). `font-satoshi` es un alias de la misma fuente, presente en las superficies `night` (`PlayerShell`, `play.tsx`,
+- **Tipografia**: Geist para titulos e interfaz (`--font-family`: botones, navegacion, etiquetas) e Inter para los parrafos (`--font-text`, se aplica a todo `<p>`; clase `font-text`). Se sirven desde `public/fonts` (variables, latin). `font-satoshi` es un alias de `--font-family` (el nombre es legado), presente en las superficies `night` (`PlayerShell`, `play.tsx`,
   `AuthShell` en modo night, `ErrorBoundary`); no va en pantallas generales.
 - **Tema**: un solo tema, claro. No hay modo oscuro: no escribir `dark:` ni reintroducir `.dark`/`darkMode`. Los tokens
   `night-*` son legado de nombre: significan "superficie del jugador" y son claros.

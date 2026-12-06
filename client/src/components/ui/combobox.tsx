@@ -362,6 +362,7 @@ export function Combobox({
           onKeyDown={handleKeyDown}
           onClick={(e) => { e.currentTarget.select(); handleInputFocus() }}
           placeholder={value ? selectedLabel : searchPlaceholder}
+          data-ui="Combobox"
           className={cn(
             "w-full h-field px-4 py-2 pr-10 border border-field rounded-control text-base",
             "focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-100",

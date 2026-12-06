@@ -94,7 +94,7 @@ interface PlayerShellProps {
   children: ReactNode;
 }
 
-// Armazon del jugador, tema "Pichanga Black" (superficies claras, nombres night-* heredados): Satoshi, acento brand (amarillo) solo para la accion principal.
+// Armazon del jugador, tema "Pichanga Black" (superficies claras, nombres night-* heredados): Geist e Inter, acento brand (amarillo) solo para la accion principal.
 // Misma cuadricula que el shell de home.tsx (CLAUDE.md "Shell de escritorio"): 12 columnas, gap-6, tope `max-w-shell`.
 export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, accountActions, headerAction, hideMobileBar, mobileSidebar, children }: PlayerShellProps) {
   const [, setLocation] = useLocation();

@@ -337,6 +337,7 @@ export function registerAdminPichangas(app: Express) {
       const [created] = await db.insert(matches).values({
         ...parsed.data,
         description: parsed.data.description ?? null,
+        mapsUrl: parsed.data.mapsUrl || null,
         pricePerPlayer: String(parsed.data.pricePerPlayer),
         organizerId: getAuthUser(req)!.id,
       }).returning();
@@ -361,7 +362,7 @@ export function registerAdminPichangas(app: Express) {
       if (parsed.data.maxPlayers < n) return res.status(400).json({ message: `Ya hay ${n} jugadores confirmados: el total de entradas no puede ser menor` });
       const [updated] = await db
         .update(matches)
-        .set({ ...parsed.data, description: parsed.data.description ?? null, pricePerPlayer: String(parsed.data.pricePerPlayer) })
+        .set({ ...parsed.data, description: parsed.data.description ?? null, mapsUrl: parsed.data.mapsUrl || null, pricePerPlayer: String(parsed.data.pricePerPlayer) })
         .where(eq(matches.id, req.params.id))
         .returning();
       if (!updated) return res.status(404).json({ message: "Partido no encontrado" });
@@ -425,7 +426,7 @@ export function registerAdminPichangas(app: Express) {
     const parsed = insertVenueSchema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
     try {
-      const [created] = await db.insert(venues).values({ ...parsed.data, isActive: true, createdBy: getAuthUser(req)!.id }).returning();
+      const [created] = await db.insert(venues).values({ ...parsed.data, isActive: parsed.data.isActive ?? true, createdBy: getAuthUser(req)!.id }).returning();
       res.status(201).json(created);
     } catch (error) {
       console.error("[POST /api/admin/pichangas/venues] error:", error);

@@ -6,10 +6,14 @@ import { AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas
 import { MatchCoverField } from "@/components/pichangas/match-cover-field";
 import { NightField, NightTextarea } from "@/components/pichangas/night-controls";
 import { PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { cn } from "@/lib/utils";
-import { FORMAT_LABEL, GENDER_LABEL, LEVEL_LABEL } from "@/lib/pichangas";
+import { pluralizeEs } from "@/lib/pluralize";
+import { FORMAT_LABEL, GENDER_LABEL, LEVEL_LABEL, useMatch } from "@/lib/pichangas";
 import type { AdminMatch, AdminMatchInput, AdminVenue } from "@/lib/admin-pichangas";
-import { MATCH_DESCRIPTION_MAX, MATCH_LIMITS } from "@shared/limits";
+import { MATCH_DESCRIPTION_MAX, MATCH_LIMITS, MATCH_MAPS_URL_MAX } from "@shared/limits";
+import { venueAddressLink } from "@/lib/pichangas";
 import { isoToLimaInput, limaInputToIso } from "@/lib/date-format";
 
 const { durationMinutes: DURATION, maxPlayers: PLAYERS, pricePerPlayer: PRICE } = MATCH_LIMITS;
@@ -22,18 +26,18 @@ const ALL_GENDERS = toOptions(GENDER_LABEL);
 const GENDERS = ALL_GENDERS.filter((g) => g.value !== "mixto");
 
 interface FormState {
-  venueId: string; title: string; description: string; startsAt: string;
+  venueId: string; title: string; description: string; mapsUrl: string; startsAt: string;
   durationMinutes: string; format: string; level: string; gender: string; maxPlayers: string; pricePerPlayer: string;
   photos: string[];
 }
 
 const EMPTY: FormState = {
-  venueId: "", title: "", description: "", startsAt: "", durationMinutes: "60",
+  venueId: "", title: "", description: "", mapsUrl: "", startsAt: "", durationMinutes: "60",
   format: "futbol_7", level: "recreativo", gender: "varones", maxPlayers: "14", pricePerPlayer: "0", photos: [],
 };
 
 const fromMatch = (m: AdminMatch): FormState => ({
-  venueId: m.venue.id, title: m.title, description: m.description ?? "", startsAt: isoToLimaInput(m.startsAt),
+  venueId: m.venue.id, title: m.title, description: m.description ?? "", mapsUrl: m.mapsUrl || venueAddressLink(m.venue) || "", startsAt: isoToLimaInput(m.startsAt),
   durationMinutes: String(m.durationMinutes), format: m.format, level: m.level, gender: m.gender,
   maxPlayers: String(m.maxPlayers), pricePerPlayer: String(Number(m.pricePerPlayer)), photos: m.photos ?? [],
 });
@@ -41,10 +45,13 @@ const fromMatch = (m: AdminMatch): FormState => ({
 /** Borde oscuro = el campo ya tiene un dato valido; borde claro = falta. */
 const filled = (ok: unknown) => (ok ? FIELD_COMPLETE : undefined);
 
-type VenueOption = Pick<AdminVenue, "id" | "name" | "district" | "city" | "isActive">;
+type VenueOption = Pick<AdminVenue, "id" | "name" | "district" | "city" | "isActive" | "address">;
+
+/** Enlace de Google Maps de la cancha (el pegado en su direccion); "" si no tiene. */
+const venueLink = (venues: VenueOption[], id: string) => { const v = venues.find((x) => x.id === id); return v ? venueAddressLink(v) ?? "" : ""; };
 
 /** Estado y validacion del formulario de partido. `active` = la pantalla esta abierta (al abrirla se reinicia con el partido dado). */
-function useMatchForm(match: AdminMatch | null, active: boolean) {
+function useMatchForm(match: AdminMatch | null, active: boolean, venues: VenueOption[]) {
   const [f, setF] = useState<FormState>(EMPTY);
   const [tried, setTried] = useState(false);
   useEffect(() => { if (active) { setF(match ? fromMatch(match) : EMPTY); setTried(false); } }, [active, match?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -60,6 +67,7 @@ function useMatchForm(match: AdminMatch | null, active: boolean) {
     durationMinutes: !(duration >= DURATION.min && duration <= DURATION.max),
     maxPlayers: !(Number.isInteger(max) && max >= PLAYERS.min && max <= PLAYERS.max),
     pricePerPlayer: !(price >= PRICE.min && price <= PRICE.max),
+    mapsUrl: f.mapsUrl.trim() !== "" && !/^https?:\/\/\S+$/i.test(f.mapsUrl.trim()),
   };
   const err = (k: keyof typeof errors) => tried && errors[k];
 
@@ -69,6 +77,8 @@ function useMatchForm(match: AdminMatch | null, active: boolean) {
     if (Object.values(errors).some(Boolean)) return null;
     return {
       venueId: f.venueId, title: f.title.trim(), description: f.description.trim() || null,
+      // Igual al de la cancha = sin enlace propio: sigue a la cancha si luego cambia su enlace.
+      mapsUrl: f.mapsUrl.trim() && f.mapsUrl.trim() !== venueLink(venues, f.venueId) ? f.mapsUrl.trim() : null,
       startsAt: limaInputToIso(f.startsAt), durationMinutes: duration, format: f.format, level: f.level,
       gender: f.gender, maxPlayers: max, pricePerPlayer: price, photos: f.photos,
     };
@@ -77,6 +87,37 @@ function useMatchForm(match: AdminMatch | null, active: boolean) {
 }
 
 /** Campos del partido: una sola fuente para el dialogo del admin y la pagina del host. */
+// Inscritos del partido (solo al editar uno existente): quien pagó, quien espera comprobante y los suplentes.
+function MatchRoster({ matchId }: { matchId: string }) {
+  const { data, isLoading, isError } = useMatch(matchId);
+  const players = data?.players ?? [];
+  const confirmed = players.filter((p) => p.status === "confirmed");
+  const waitlist = players.filter((p) => p.status === "waitlist");
+  const badge = (p: (typeof players)[number]) => p.status === "waitlist" ? <Badge variant="neutral">Suplente</Badge>
+    : p.paid ? <Badge variant="success">Inscrito</Badge>
+    : p.receiptStatus === "pending" ? <Badge variant="outline">En verificación</Badge>
+    : <Badge variant="outline">Reservado</Badge>;
+  return (
+    <section className="space-y-3 rounded-lg border border-border bg-card p-card-pad" aria-label="Inscritos" data-testid="match-roster">
+      <h3 className="text-body font-semibold">Inscritos{data ? ` (${confirmed.length})` : ""}</h3>
+      {isLoading ? <p className="text-label text-night-muted">Cargando…</p>
+        : isError ? <p className="text-label text-night-muted">No se pudieron cargar los inscritos.</p>
+        : players.length === 0 ? <p className="text-label text-night-muted">Todavía no hay jugadores inscritos.</p>
+        : (
+          <ul className="space-y-2">
+            {[...confirmed, ...waitlist].map((p) => (
+              <li key={p.userId} className="flex items-center gap-3">
+                <UserAvatar name={p.name} avatar={p.avatar || undefined} size="sm" />
+                <span className="min-w-0 flex-1 truncate text-body">{p.name}{p.guests > 0 && <span className="text-night-muted"> +{p.guests} {pluralizeEs(p.guests, "acompañante")}</span>}</span>
+                {badge(p)}
+              </li>
+            ))}
+          </ul>
+        )}
+    </section>
+  );
+}
+
 function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatchForm>; venues: VenueOption[]; match: AdminMatch | null }) {
   const { f, set, err, errors } = form;
   const venueOptions = venues
@@ -88,7 +129,7 @@ function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatch
         {(c) => <AdminInput {...c} className={filled(!errors.title)} value={f.title} maxLength={MATCH_LIMITS.title.max} placeholder="Ej.: Pichanga del martes en Miraflores" onChange={(e) => set("title", e.target.value)} />}
       </NightField>
       <NightField label="Cancha" required error={err("venueId") && "Elige una cancha."}>
-        {(c) => <Combobox {...c} className={filled(!errors.venueId)} options={venueOptions} value={f.venueId} onValueChange={(v) => set("venueId", v)} searchPlaceholder="Elige una cancha" emptyMessage="No hay una cancha con ese nombre." />}
+        {(c) => <Combobox {...c} className={filled(!errors.venueId)} options={venueOptions} value={f.venueId} onValueChange={(v) => { set("venueId", v); /* El enlace sigue a la cancha mientras no se haya cambiado a mano. */ if (!f.mapsUrl.trim() || f.mapsUrl.trim() === venueLink(venues, f.venueId)) set("mapsUrl", venueLink(venues, v)); }} searchPlaceholder="Elige una cancha" emptyMessage="No hay una cancha con ese nombre." />}
       </NightField>
       <NightField label="Fecha y hora (Lima)" required error={err("startsAt") && "Indica la fecha y la hora."}>
         {(c) => <DateTimeField id={c.id} className={filled(!errors.startsAt)} title="Fecha y hora del partido" hideQuick value={f.startsAt} onChange={(v) => set("startsAt", v)} />}
@@ -107,12 +148,16 @@ function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatch
           {(c) => <AdminInput {...c} className={filled(!errors.pricePerPlayer && f.pricePerPlayer !== "")} type="number" inputMode="decimal" min={PRICE.min} max={PRICE.max} step="0.5" value={f.pricePerPlayer} onChange={(e) => set("pricePerPlayer", e.target.value)} />}
         </NightField>
       </div>
+      <NightField label="Enlace de Google Maps" optional hint="Cómo llegar. Se completa con el enlace de la cancha; puedes cambiarlo solo para este partido." error={err("mapsUrl") && "Pega un enlace que empiece con https://"}>
+        {(c) => <AdminInput {...c} className={filled(f.mapsUrl.trim() && !errors.mapsUrl)} type="url" inputMode="url" maxLength={MATCH_MAPS_URL_MAX} placeholder="https://maps.app.goo.gl/…" value={f.mapsUrl} onChange={(e) => set("mapsUrl", e.target.value)} />}
+      </NightField>
       <NightField label="Portadas" optional hint="La primera es la principal. Si no subes ninguna se usan las fotos de la cancha.">
         {(c) => <MatchCoverField id={c.id} value={f.photos} onChange={(photos) => set("photos", photos)} />}
       </NightField>
       <NightField label="Descripción" optional>
         {(c) => <NightTextarea {...c} className={filled(f.description.trim())} rows={8} maxLength={MATCH_DESCRIPTION_MAX} value={f.description} onChange={(e) => set("description", e.target.value)} />}
       </NightField>
+      {match && <MatchRoster matchId={match.id} />}
     </>
   );
 }
@@ -130,7 +175,7 @@ interface MatchFormProps {
 
 /** Formulario de partido en dialogo: lo usa el panel admin (crear y editar). */
 export function MatchForm({ open, match, venues, saving, onClose, onSubmit }: MatchFormProps) {
-  const form = useMatchForm(match, open);
+  const form = useMatchForm(match, open, venues);
   const submit = () => { const data = form.build(); if (data) onSubmit(data); };
   return (
     <AdminFormDialog
@@ -157,7 +202,7 @@ export function MatchFormPage({ match = null, venues, saving, submitLabel, onCan
   onCancel: () => void;
   onSubmit: (data: AdminMatchInput) => void;
 }) {
-  const form = useMatchForm(match, true);
+  const form = useMatchForm(match, true, venues);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const data = form.build();

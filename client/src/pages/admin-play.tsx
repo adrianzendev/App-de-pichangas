@@ -308,7 +308,11 @@ function VenuesView() {
 
   if (form !== undefined) {
     return (
-      <AdminVenueForm open={form !== undefined} venue={form ?? null} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save} />
+      <AdminVenueForm
+        open={form !== undefined} venue={form ?? null} saving={create.isPending || update.isPending} onClose={() => setForm(undefined)} onSubmit={save}
+        onToggleActive={form ? () => { setActive(form, !form.isActive); setForm(undefined); } : undefined}
+        onDelete={form ? () => { setToDelete(form); setForm(undefined); } : undefined}
+      />
     );
   }
 

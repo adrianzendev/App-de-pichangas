@@ -24,6 +24,7 @@ const SelectTrigger = React.forwardRef<
       "group flex h-field w-full items-center justify-between rounded-control border border-field bg-white px-4 py-3 text-base text-gray-900 transition-colors hover:bg-gray-50 data-[placeholder]:text-muted focus-visible:outline-none focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-100 aria-[invalid=true]:border-error disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white [&>span]:line-clamp-1",
       className
     )}
+    data-ui="Select"
     {...props}
   >
     {children}
@@ -40,6 +41,7 @@ const SelectScrollUpButton = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.ScrollUpButton
     ref={ref}
+    data-ui="SelectScrollUpButton"
     className={cn(
       "flex cursor-default items-center justify-center py-1",
       className
@@ -57,6 +59,7 @@ const SelectScrollDownButton = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <SelectPrimitive.ScrollDownButton
     ref={ref}
+    data-ui="SelectScrollDownButton"
     className={cn(
       "flex cursor-default items-center justify-center py-1",
       className

@@ -37,6 +37,8 @@ export const VENUE_LIMITS = {
   phone: { max: 20 },
   pricePerHour: { min: 0, max: 5000 },
 } as const;
+/** Enlace de Google Maps propio de un partido. */
+export const MATCH_MAPS_URL_MAX = 600;
 export const RULE_LIMITS = {
   title: { min: 3, max: 80 },
   description: { min: 3, max: 300 },

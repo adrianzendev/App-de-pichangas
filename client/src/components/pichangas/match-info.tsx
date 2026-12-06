@@ -37,7 +37,7 @@ export function InfoRow({ icon: Icon, title, children, action, className }: { ic
  * Una sola fuente: la usan el detalle del partido y la entrada con QR (que la lleva dentro del ticket, sin anfitrion).
  */
 export function MatchInfo({ match, organizer, className, layout = "detail" }: {
-  match: Pick<MatchSummary, "startsAt" | "durationMinutes" | "format" | "venue">;
+  match: Pick<MatchSummary, "startsAt" | "durationMinutes" | "format" | "venue" | "mapsUrl">;
   organizer?: { name: string; avatar?: string | null; bio?: string | null; isMe?: boolean };
   className?: string;
   layout?: "detail" | "pass";
@@ -56,7 +56,7 @@ export function MatchInfo({ match, organizer, className, layout = "detail" }: {
         <InfoRow
           icon={MapPin}
           title="Dirección"
-          action={<DirectionsButton venue={match.venue} className={isPass ? undefined : "lg:justify-self-start"} />}
+          action={<DirectionsButton venue={match.venue} link={match.mapsUrl} className={isPass ? undefined : "lg:justify-self-start"} />}
           className={cn(
             "col-span-2",
             isPass ? "flex-wrap xl:col-span-6" : "lg:relative lg:grid lg:grid-cols-2 lg:gap-x-4 lg:[&>[data-info-icon]]:absolute lg:[&>[data-info-icon]]:left-0 lg:[&>[data-info-icon]]:top-0 lg:[&>div]:pl-7",

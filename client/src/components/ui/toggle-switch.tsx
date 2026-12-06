@@ -41,6 +41,7 @@ export function ToggleSwitch({
       role="switch"
       aria-checked={checked}
       aria-label={ariaLabel}
+      data-ui="ToggleSwitch"
       onClick={onChange}
       disabled={disabled}
       className={`relative inline-flex shrink-0 items-center rounded-full transition-colors duration-200 before:absolute before:inset-x-0 before:-inset-y-2.5 ${currentSize.track} ${

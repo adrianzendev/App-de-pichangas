@@ -22,7 +22,7 @@ export function AttachField({ children, onClick, htmlFor, className }: AttachFie
     </>
   );
   if (htmlFor) {
-    return <label htmlFor={htmlFor} className={cn(BASE, className)}>{content}</label>;
+    return <label htmlFor={htmlFor} data-ui="AttachField" className={cn(BASE, className)}>{content}</label>;
   }
-  return <button type="button" onClick={onClick} className={cn(BASE, className)}>{content}</button>;
+  return <button type="button" onClick={onClick} data-ui="AttachField" className={cn(BASE, className)}>{content}</button>;
 }

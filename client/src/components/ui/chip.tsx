@@ -27,6 +27,7 @@ export function Chip({ active, compact, className, children, ...props }: ChipPro
         active ? "bg-white text-gray-900 font-semibold border-primary-600 ring-1 ring-inset ring-primary-600" : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50",
         className
       )}
+      data-ui="Chip"
       {...props}
     >
       {children}

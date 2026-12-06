@@ -91,6 +91,8 @@ export interface MatchSummary {
   organizerAvatar?: string | null;
   /** Portadas del partido (URLs; la primera es la principal). Vacio = se usan las fotos de la cancha. */
   photos?: string[] | null;
+  /** Enlace de Google Maps propio del partido; null = se usa el de la cancha. */
+  mapsUrl?: string | null;
   venue: Venue;
   confirmedCount: number;
   /** Inscritos (pagados) en orden de inscripcion: nombre y foto, para mostrar el grupo en las tarjetas. */

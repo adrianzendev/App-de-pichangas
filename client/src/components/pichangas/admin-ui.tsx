@@ -26,7 +26,7 @@ export function AdminHeader({ title, subtitle }: { title: string; subtitle: stri
 }
 
 export function AdminPanel({ className, ...props }: HTMLAttributes<HTMLElement>) {
-  return <section className={cn(surfaceClass(), "p-card-pad", className)} {...props} />;
+  return <section data-ui="AdminPanel" className={cn(surfaceClass(), "p-card-pad", className)} {...props} />;
 }
 
 export function AdminMetric({ title, value, icon: Icon, subtitle, testId }: { title: string; value: string | number; icon: LucideIcon; subtitle: string; testId: string }) {
@@ -50,10 +50,11 @@ const BTN_VARIANT = { pitch: "primary", soft: "secondary", danger: "danger" } as
 /** Version compacta (32px, tablas): mismos colores que las variantes de PitchButton. */
 const BTN_TONE: Record<BtnTone, string> = {
   pitch: "bg-brand text-brand-on hover:bg-brand-strong disabled:hover:bg-brand",
-  soft: "bg-night-high text-night-text hover:bg-night-highest disabled:hover:bg-night-high",
+  /** Acciones de fila (Editar, Desactivar...): contorno sin fondo, como "Eliminar". */
+  soft: "border border-night-border bg-transparent text-night-text hover:bg-gray-50 disabled:hover:bg-transparent",
   /** Sin fondo: filas expandibles de una lista. */
   ghost: "text-night-text hover:bg-pitch/5 disabled:hover:bg-transparent",
-  danger: "border border-error bg-transparent text-error-fg hover:bg-error-bg disabled:hover:bg-transparent",
+  danger: "border border-night-border bg-transparent text-error-fg hover:bg-error-bg disabled:hover:bg-transparent",
 };
 
 type AdminButtonProps = { tone?: BtnTone; compact?: boolean; isLoading?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>;
@@ -66,6 +67,7 @@ export function AdminButton({ tone = "soft", compact, isLoading, className, chil
   return (
     <button
       type="button"
+      data-ui="AdminButton"
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
       className={cn(

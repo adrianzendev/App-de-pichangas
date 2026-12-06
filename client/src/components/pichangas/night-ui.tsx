@@ -54,6 +54,7 @@ function Pill({ size, active, pin = false, className, children, ...props }: Pill
   return (
     <button
       type="button"
+      data-ui="Pill"
       aria-pressed={active}
       className={cn(
         "inline-flex shrink-0 items-center whitespace-nowrap rounded-full border transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
@@ -150,7 +151,7 @@ const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   /** Accion secundaria (Cancelar, Volver, Quitar). */
   secondary: "bg-night-high text-night-text hover:bg-night-highest disabled:hover:bg-night-high",
   /** Accion destructiva (Cerrar sesion, Eliminar): contorno rojo. */
-  danger: "border border-error bg-transparent text-error-fg hover:bg-error-bg disabled:hover:bg-transparent",
+  danger: "border border-night-border bg-transparent text-error-fg hover:bg-error-bg disabled:hover:bg-transparent",
 };
 
 interface PitchButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -167,6 +168,7 @@ export const PitchButton = forwardRef<HTMLButtonElement, PitchButtonProps>(funct
     <button
       ref={ref}
       type="button"
+      data-ui="PitchButton"
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
       className={cn(

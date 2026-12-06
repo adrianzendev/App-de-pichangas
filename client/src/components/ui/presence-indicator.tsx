@@ -37,7 +37,7 @@ export function PresenceIndicator({ userId, className = "", showLabel = false, s
   const sizeClass = size === 'sm' ? 'size-presence-sm' : 'size-presence-md';
 
   return (
-    <div className={`flex items-center gap-2 ${className}`}>
+    <div className={`flex items-center gap-2 ${className}`} data-ui="PresenceIndicator">
       {!hideDot && (
         <span
           className={`${sizeClass} rounded-full border-2 border-white ${

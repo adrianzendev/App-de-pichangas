@@ -13,7 +13,7 @@
      solo para capas flotantes (modales, menús y la hoja que sube sobre el banner, TutorsBanner);
      nunca en tarjetas de contenido.
    - NO glow/ring/shadow effects de color
-   - Fuente: Satoshi para cuerpo, interfaz y títulos.
+   - Fuente: Geist para títulos e interfaz; Inter para los párrafos (<p>).
 
    ============================================================
    REGLAS DE CÓDIGO — OBLIGATORIAS EN TODO COMPONENTE NUEVO O MODIFICADO
@@ -53,18 +53,26 @@
    1. TOKENS DE DISEÑO - VARIABLES CSS
    ============================================================ */
 
-/* Satoshi (variable, 300-900). Licencia ITF Free Font License (Fontshare). */
+/* Geist (titulos e interfaz) e Inter (parrafos): variables, subconjunto latino. Licencia SIL OFL 1.1 (Google Fonts). */
 @font-face {
-  font-family: 'Satoshi';
-  src: url('/fonts/Satoshi-Variable.woff2') format('woff2');
-  font-weight: 300 900;
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Variable.woff2') format('woff2');
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 
 :root {
   /* === 1.1 TIPOGRAFÍA === */
-  --font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;   /* titulos, botones, navegacion y todo lo demas */
+  --font-text: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;     /* parrafos (<p>) */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   color-scheme: light;
 
@@ -673,6 +681,11 @@ html {
   --ticket-mask-right: radial-gradient(circle var(--ticket-notch) at 100% 50%, transparent calc(100% - 1px), #000) right / 51% 100% no-repeat;
   -webkit-mask: var(--ticket-mask-left), var(--ticket-mask-right);
   mask: var(--ticket-mask-left), var(--ticket-mask-right);
+}
+
+/* Parrafos en Inter; el resto de la interfaz (titulos, botones, etiquetas) hereda Geist. */
+@layer base {
+  p { font-family: var(--font-text); }
 }
 
 html body[data-scroll-locked] {

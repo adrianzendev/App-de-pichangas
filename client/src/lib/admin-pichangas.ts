@@ -111,6 +111,8 @@ export interface AdminMatchInput {
   venueId: string;
   title: string;
   description: string | null;
+  /** Enlace de Google Maps del partido; null = el de la cancha. */
+  mapsUrl?: string | null;
   startsAt: string;
   durationMinutes: number;
   format: string;
@@ -157,6 +159,8 @@ export interface AdminVenueInput {
   surface: string;
   pricePerHour: number | null;
   phone: string | null;
+  /** Activa (la ven los jugadores) o en revision. */
+  isActive?: boolean;
 }
 export const createVenueRequest = (data: AdminVenueInput) => apiRequest("POST", "/api/admin/pichangas/venues", data);
 export const updateVenueRequest = ({ id, data }: { id: string; data: AdminVenueInput }) => apiRequest("PATCH", `/api/admin/pichangas/venues/${id}`, data);

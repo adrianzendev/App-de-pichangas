@@ -13,6 +13,7 @@ const Card = React.forwardRef<
       "rounded-lg border border-field bg-white text-gray-900",
       className
     )}
+    data-ui="Card"
     {...props}
   />
 ))
