@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
@@ -21,7 +22,7 @@ export function ProfilePhoto({ name, avatar }: { name: string; avatar?: string |
       return apiRequest("POST", "/api/user/upload-photo", formData);
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
+      void queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEY });
       toast({ title: "Foto actualizada", variant: "success" });
     },
     onError: (e) => toast({ variant: "destructive", title: "No pudimos subir tu foto", description: e instanceof Error ? e.message : undefined }),

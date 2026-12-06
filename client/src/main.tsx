@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
@@ -13,8 +14,8 @@ import { navigate } from "wouter/use-browser-location";
 
 // Si Supabase no acepta el redirect_to del correo (URL fuera de la lista permitida), cae en el Site URL
 // con ?code=... en cualquier ruta. Lo mandamos a /auth/callback, que completa la sesion.
-if (location.pathname !== "/auth/callback" && new URLSearchParams(location.search).has("code")) {
-  history.replaceState(null, "", "/auth/callback" + location.search + location.hash);
+if (location.pathname !== AUTH_ROUTES.callback && new URLSearchParams(location.search).has("code")) {
+  history.replaceState(null, "", AUTH_ROUTES.callback + location.search + location.hash);
 }
 
 // El enlace de recuperacion puede llegar sin ?type=recovery (PKCE). Supabase si emite PASSWORD_RECOVERY
@@ -22,12 +23,12 @@ if (location.pathname !== "/auth/callback" && new URLSearchParams(location.searc
 supabase.auth.onAuthStateChange((event) => {
   if (event === "PASSWORD_RECOVERY") {
     markRecovery();
-    if (location.pathname !== "/reset-password") location.replace("/reset-password");
+    if (location.pathname !== AUTH_ROUTES.resetPassword) location.replace(AUTH_ROUTES.resetPassword);
     return;
   }
   // TOKEN_REFRESHED / INITIAL_SESSION: nada pesado (el WebSocket pide token nuevo al reconectar).
   if ((event === "SIGNED_IN" && location.pathname !== AUTH_ROUTES.callback) || event === "SIGNED_OUT" || event === "USER_UPDATED") {
-    void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
+    void queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEY });
   }
   if (event === "SIGNED_OUT") {
     // Idempotente: si logout() ya limpio, repetirlo es inocuo. Sin recargar la pagina.

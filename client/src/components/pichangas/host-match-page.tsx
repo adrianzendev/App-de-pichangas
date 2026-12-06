@@ -1,3 +1,4 @@
+import { invalidateMatches } from "@/lib/query-keys";
 import { useLocation } from "wouter";
 import { UserCog } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
@@ -21,7 +22,7 @@ export function HostMatchPage() {
   const create = useMutation({
     mutationFn: async (data: AdminMatchInput) => (await apiRequest("POST", "/api/matches", data)).json(),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
+      void invalidateMatches(queryClient);
       toast({ title: "Partido creado", variant: "success" });
       back();
     },

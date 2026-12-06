@@ -1,3 +1,4 @@
+import { invalidateMatches } from "@/lib/query-keys";
 import { prepareImage } from "@/lib/image-upload";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -315,7 +316,7 @@ export function useUpdateMatchDescription() {
 export function useJoinLeave(matchId: string) {
   const qc = useQueryClient();
   const refresh = () => {
-    qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
+    invalidateMatches(qc);
   };
   const join = useMutation({
     mutationFn: async (input?: { paid?: boolean; guests?: number; guestNames?: string[]; extra?: number; requireSpots?: boolean }) =>
@@ -534,6 +535,6 @@ export function useSendReceipt(matchId: string) {
       form.append("receipt", await prepareImage(file));
       return (await apiRequest("POST", `/api/matches/${matchId}/receipt`, form)).json() as Promise<{ receiptStatus: "pending" }>;
     },
-    onSuccess: () => { qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") }); },
+    onSuccess: () => { invalidateMatches(qc); },
   });
 }

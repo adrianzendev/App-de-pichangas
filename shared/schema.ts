@@ -1,3 +1,5 @@
+import type { MatchStatus, PlayerStatus, ReceiptStatus } from "./status";
+import { DEFAULT_COUNTRY, DEFAULT_CURRENCY } from "./site";
 import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, timestamp, date, numeric, integer, boolean, jsonb, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -17,8 +19,8 @@ export const users = pgTable("users", {
   tasksPublished: integer("tasks_published").default(0),
   tasksCompleted: integer("tasks_completed").default(0),
   whatsapp: text("whatsapp"),
-  country: text("country").default("PE"), // Country code for currency detection
-  currency: text("currency").default("PEN"), // ISO currency code derived from country
+  country: text("country").default(DEFAULT_COUNTRY), // Country code for currency detection
+  currency: text("currency").default(DEFAULT_CURRENCY), // ISO currency code derived from country
   lastSeen: timestamp("last_seen").defaultNow(), // Track user last activity
   status: text("status").default("active"), // active, paused, suspended
   role: text("role"), // null = normal user, 'agent' = tutor agent
@@ -181,7 +183,7 @@ export const bankAccounts = pgTable("bank_accounts", {
   accountHolder: text("account_holder").notNull(), // Titular de la cuenta
   accountNumber: text("account_number").notNull(), // Número de cuenta
   accountType: text("account_type").notNull(), // "ahorro", "corriente", "cci"
-  currency: text("currency").notNull().default("PEN"), // PEN, MXN, USD
+  currency: text("currency").notNull().default(DEFAULT_CURRENCY), // PEN, MXN, USD
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -318,8 +320,8 @@ export const matches = pgTable("matches", {
   gender: text("gender").notNull().default("mixto"),
   maxPlayers: integer("max_players").notNull(),
   pricePerPlayer: numeric("price_per_player", { precision: 10, scale: 2 }).notNull().default("0.00"),
-  currency: text("currency").notNull().default("PEN"),
-  status: text("status").notNull().default("open"),
+  currency: text("currency").notNull().default(DEFAULT_CURRENCY),
+  status: text("status").$type<MatchStatus>().notNull().default("open"),
   // Portadas del partido (URLs, la primera es la principal). Vacio = se usan las fotos de la cancha.
   photos: text("photos").array(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -330,7 +332,7 @@ export const matchPlayers = pgTable("match_players", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   matchId: varchar("match_id").notNull().references(() => matches.id, { onDelete: "cascade" }),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  status: text("status").notNull().default("confirmed"), // confirmed | waitlist
+  status: text("status").$type<PlayerStatus>().notNull().default("confirmed"),
   paid: boolean("paid").default(false),
   guestNames: text("guest_names").array().notNull().default(sql`'{}'::text[]`), // nombre de cada acompañante (mismo orden); vacio = sin nombre
   guests: integer("guests").notNull().default(0), // acompañantes que esta persona inscribe (cada uno ocupa un cupo y paga cuota)
@@ -339,7 +341,7 @@ export const matchPlayers = pgTable("match_players", {
   confirmedAt: timestamp("confirmed_at"),
   // Pago manual: comprobante subido por el jugador. receiptStatus: pending (espera al administrador) | rejected. Aprobado = paid true.
   receiptUrl: text("receipt_url"),
-  receiptStatus: text("receipt_status"),
+  receiptStatus: text("receipt_status").$type<ReceiptStatus>(),
   receiptAt: timestamp("receipt_at"),
   // Compra adicional: cupos extra (incluidos en `guests`) que aun no se pagan. 0 = todo pagado.
   pendingSeats: integer("pending_seats").notNull().default(0),

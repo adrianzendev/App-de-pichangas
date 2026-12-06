@@ -1,3 +1,4 @@
+import { DEFAULT_COUNTRY, DEFAULT_CURRENCY } from "@shared/site";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BankAccount } from "@shared/schema";
@@ -67,7 +68,7 @@ function AccountForm({ open, account, saving, onClose, onSubmit }: {
 export function AdminAccountsView() {
   const qc = useQueryClient();
   const { data = [], isLoading, isError, isRefetching, refetch } = useQuery<BankAccount[]>({ queryKey: ["/api/bank-accounts"] });
-  const accounts = data.filter((a) => a.countryCode === "PE");
+  const accounts = data.filter((a) => a.countryCode === DEFAULT_COUNTRY);
   const [form, setForm] = useFormRoute<BankAccount>(accounts);
   const [toDelete, setToDelete] = useState<BankAccount | null>(null);
 
@@ -79,7 +80,7 @@ export function AdminAccountsView() {
     mutationFn: async (v: { id?: string; data: AccountState }) => (
       v.id
         ? apiRequest("PATCH", `/api/bank-accounts/${v.id}`, v.data)
-        : apiRequest("POST", "/api/bank-accounts", { ...v.data, countryCode: "PE", currency: "PEN" })
+        : apiRequest("POST", "/api/bank-accounts", { ...v.data, countryCode: DEFAULT_COUNTRY, currency: DEFAULT_CURRENCY })
     ).then((r) => r.json()),
     onSuccess: refresh,
   });

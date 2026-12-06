@@ -1,3 +1,4 @@
+import { invalidateMatches } from "@/lib/query-keys";
 import { MATCH_DESCRIPTION_MAX } from "@shared/limits";
 import { useMemo, useState } from "react";
 import { useLocation } from "wouter";
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils";
 import { hasEnded, hasStarted, priceLabel, useHostDashboard, usePlayerProfile, useUpdateMatchDescription, type HostMatch } from "@/lib/pichangas";
 
 const refreshMatches = () => {
-  void queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
+  void invalidateMatches(queryClient);
   void queryClient.invalidateQueries({ queryKey: ["/api/host/dashboard"] });
 };
 

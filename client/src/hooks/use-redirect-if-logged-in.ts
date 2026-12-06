@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -10,7 +11,7 @@ import { consumePostLogin } from "@/lib/post-login";
  */
 export function useRedirectIfLoggedIn() {
   const [, setLocation] = useLocation();
-  const { data: user, isLoading } = useQuery<{ userType?: string } | null>({ queryKey: ["/api/user/current"] });
+  const { data: user, isLoading } = useQuery<{ userType?: string } | null>({ queryKey: CURRENT_USER_KEY });
   const checked = useRef(false);
   useEffect(() => {
     if (isLoading || checked.current) return;

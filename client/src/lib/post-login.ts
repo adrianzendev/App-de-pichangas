@@ -6,7 +6,7 @@ const KEY = "post_login_next";
 const MAX_AGE_MS = 30 * 60 * 1000;
 
 /** Solo rutas internas de /play (nunca `//otro-sitio` ni URLs completas). */
-const isSafe = (p: string) => p.startsWith("/play") && !p.startsWith("//") && !p.includes("://");
+const isSafe = (p: string) => p.startsWith(PLAY_ROUTES.feed) && !p.startsWith("//") && !p.includes("://");
 
 /** Guarda la ruta a la que volver despues de iniciar sesion. */
 export function rememberPostLogin(path: string) {

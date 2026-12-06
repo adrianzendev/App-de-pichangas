@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { PASSWORD_MIN } from "@shared/limits";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -90,8 +91,8 @@ export default function Register() {
 
       // Con sesion: el servidor crea la cuenta en la base la primera vez.
       queryClient.clear();
-      const response = await authFetch("/api/user/current");
-      if (response.ok) queryClient.setQueryData(["/api/user/current"], await response.json());
+      const response = await authFetch(CURRENT_USER_PATH);
+      if (response.ok) queryClient.setQueryData(CURRENT_USER_KEY, await response.json());
       toast({ title: "Registro exitoso", description: "Bienvenido a Pichanguito" });
       queuePwaBannerForNextLoad();
       // Client-side nav, not a hard reload: see CLAUDE.md (/login bounce).

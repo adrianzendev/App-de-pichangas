@@ -1,3 +1,5 @@
+import { DEFAULT_COUNTRY } from "@shared/site";
+import { CURRENT_USER_KEY, CURRENT_USER_PATH, invalidateMatches } from "@/lib/query-keys";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMutation } from "@tanstack/react-query";
@@ -20,7 +22,7 @@ const SELECT_CLASS = "border-night-border bg-night-lowest text-night-text hover:
 function splitPhone(full: string, countries: { code: string; phoneCode?: string | null }[]) {
   const digits = full.replace(/[^\d+]/g, "");
   const match = countries.filter((c) => c.phoneCode && digits.startsWith(c.phoneCode)).sort((a, b) => b.phoneCode!.length - a.phoneCode!.length)[0];
-  return match ? { country: match.code, number: digits.slice(match.phoneCode!.length) } : { country: "PE", number: digits.replace(/^\+/, "") };
+  return match ? { country: match.code, number: digits.slice(match.phoneCode!.length) } : { country: DEFAULT_COUNTRY, number: digits.replace(/^\+/, "") };
 }
 
 /**
@@ -101,15 +103,15 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
       const userUpdates: Record<string, string> = {};
       if (name.trim() !== user.name) userUpdates.name = name.trim();
       if (phone !== (user.whatsapp ?? "")) userUpdates.whatsapp = phone;
-      if (Object.keys(userUpdates).length > 0) await apiRequest("PUT", "/api/user/current", userUpdates);
+      if (Object.keys(userUpdates).length > 0) await apiRequest("PUT", CURRENT_USER_PATH, userUpdates);
       if (isHostProfile) await apiRequest("PUT", "/api/host/profile", { bio: bio.trim() || null });
       else await apiRequest("PUT", "/api/player/profile", { birthDate: dateValue, position, alias: alias.trim() || null, gender, region: region.trim() || null, province: province.trim() || null, district: district.trim() || null, bio: playerBio.trim() || null });
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
+      void queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEY });
       void queryClient.invalidateQueries({ queryKey: ["/api/player/profile"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/host/profile"] });
-      void queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
+      void invalidateMatches(queryClient);
       setCurrentPassword("");
       toast({ title: "Perfil actualizado", variant: "success" });
     },

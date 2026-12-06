@@ -1,6 +1,7 @@
+import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { Switch, Route, Router as WouterRouter, useLocation, useParams } from "wouter";
 import { aroundNav } from "@/lib/page-transition";
-import { AUTH_ROUTES, LEGACY_ROUTES, PLAY_PATTERNS, PLAY_ROUTES, ROUTES } from "@/lib/routes";
+import { AUTH_ROUTES, LEGACY_ROUTES, PLAY_PATTERNS, PLAY_ROUTES, ROUTES, ADMIN_PATTERNS, ADMIN_ROUTES } from "@/lib/routes";
 import { queryClient, persister } from "./lib/queryClient";
 import { useQuery, defaultShouldDehydrateQuery } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
@@ -51,19 +52,19 @@ function Router() {
   return (
     <Switch>
       <Route path={ROUTES.root} component={Landing} />
-      <Route path="/play" component={Play} />
-      <Route path="/play/mine" component={Play} />
-      <Route path="/play/chats" component={Play} />
-      <Route path="/play/chats/:id" component={Play} />
-      <Route path="/play/profile" component={Play} />
+      <Route path={PLAY_ROUTES.feed} component={Play} />
+      <Route path={PLAY_ROUTES.mine} component={Play} />
+      <Route path={PLAY_ROUTES.chats} component={Play} />
+      <Route path={PLAY_PATTERNS.chat} component={Play} />
+      <Route path={PLAY_ROUTES.profile} component={Play} />
       <Route path={PLAY_ROUTES.host} component={Play} />
       <Route path={PLAY_ROUTES.hostNew} component={Play} />
         <Route path={PLAY_PATTERNS.pass} component={Play} />
         <Route path={PLAY_PATTERNS.pay} component={Play} />
         <Route path={PLAY_PATTERNS.match} component={Play} />
-      <Route path="/panel" component={AdminPlay} />
-      <Route path="/panel/:section" component={AdminPlay} />
-      <Route path="/panel/:section/:id" component={AdminPlay} />
+      <Route path={ADMIN_ROUTES.overview} component={AdminPlay} />
+      <Route path={ADMIN_PATTERNS.section} component={AdminPlay} />
+      <Route path={ADMIN_PATTERNS.item} component={AdminPlay} />
       <Route path={ROUTES.login} component={Login} />
       <Route path={ROUTES.register} component={Register} />
       <Route path={AUTH_ROUTES.callback} component={AuthCallback} />
@@ -88,7 +89,7 @@ function Router() {
 function ClarityGate() {
   const [location] = useLocation();
   const { data: currentUser, isLoading } = useQuery<UserWithType | null>({
-    queryKey: ["/api/user/current"],
+    queryKey: CURRENT_USER_KEY,
     enabled: location !== AUTH_ROUTES.callback,
   });
   const email = currentUser?.email;
@@ -105,7 +106,7 @@ function ClarityGate() {
 function PixelRouteTracker() {
   const [location] = useLocation();
   const { data: currentUser } = useQuery<UserWithType>({
-    queryKey: ["/api/user/current"],
+    queryKey: CURRENT_USER_KEY,
     enabled: location !== AUTH_ROUTES.callback,
   });
   const isFirstRender = useRef(true);
@@ -144,7 +145,7 @@ function App() {
           shouldDehydrateQuery: (query) => {
             if (!defaultShouldDehydrateQuery(query)) return false;
             const key = query.queryKey[0];
-            return key === '/api/user/current';
+            return key === CURRENT_USER_PATH;
           },
         },
       }}

@@ -1,6 +1,7 @@
+import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { clearAccountState } from "@/lib/logout";
 import { queryClient } from "@/lib/queryClient";
-import { ADMIN_ROUTES } from "@/lib/routes";
+import { ADMIN_ROUTES, ROUTES } from "@/lib/routes";
 import { authFetch } from "@/lib/auth-fetch";
 
 // La cookie de sesion es la misma en todas las pestanas: si una cambia de cuenta, las demas seguirian mostrando la
@@ -21,11 +22,11 @@ async function switchSession(url: string, to: string): Promise<void> {
   window.location.href = to;
 }
 
-export const startImpersonation = (userId: string) => switchSession(`/api/admin/impersonate/${userId}`, "/");
+export const startImpersonation = (userId: string) => switchSession(`/api/admin/impersonate/${userId}`, ROUTES.root);
 export const stopImpersonation = () => switchSession("/api/admin/impersonate/stop", ADMIN_ROUTES.players);
 
 export const isImpersonating = (): boolean =>
-  !!queryClient.getQueryData<{ impersonating?: boolean }>(["/api/user/current"])?.impersonating;
+  !!queryClient.getQueryData<{ impersonating?: boolean }>(CURRENT_USER_KEY)?.impersonating;
 
 // Al impersonar no hay WebSocket (marcaria al usuario real como conectado): el chat se refresca consultando.
 export const chatPollInterval = (normal: number | false): number | false => (isImpersonating() ? 30_000 : normal);

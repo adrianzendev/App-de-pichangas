@@ -1,3 +1,5 @@
+import { DEFAULT_CITY } from "@/lib/pichangas";
+import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { Redirect, useLocation, useRoute } from "wouter";
@@ -108,7 +110,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
   // Refleja los filtros en la URL sin crear entradas de historial (replaceState) y conserva la ruta actual.
   useEffect(() => {
     const q = new URLSearchParams();
-    if (filters.city && filters.city !== "Lima") q.set("ciudad", filters.city);
+    if (filters.city && filters.city !== DEFAULT_CITY) q.set("ciudad", filters.city);
     for (const [key, param] of Object.entries(URL_KEYS)) { const v = (filters as Record<string, string | undefined>)[key]; if (v) q.set(param, v); }
     if (day) q.set("dia", DAY_PARAM[day]);
     if (query.trim()) q.set("q", query.trim());
@@ -131,7 +133,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
     const district = venues.some((venue) => venue.city === resolved && venue.district === filters.district) ? filters.district : undefined;
     update({ ...filters, city: resolved, district });
   }, [cities, filters, venues]); // eslint-disable-line react-hooks/exhaustive-deps
-  const city = filters.city ?? "Lima";
+  const city = filters.city ?? DEFAULT_CITY;
   const districts = useMemo(
     () => Array.from(new Set(venues.filter((v) => v.city === city).map((v) => v.district))).sort((a, b) => a.localeCompare(b, "es")),
     [venues, city],
@@ -437,7 +439,7 @@ export default function PlayPage() {
   const [, passParams] = useRoute<{ id: string }>(PLAY_PATTERNS.pass);
   const [, payParams] = useRoute<{ id: string }>(PLAY_PATTERNS.pay);
   const [, chatParams] = useRoute<{ id: string }>(PLAY_PATTERNS.chat);
-  const { data: user, isLoading } = useQuery<CurrentUser | null>({ queryKey: ["/api/user/current"] });
+  const { data: user, isLoading } = useQuery<CurrentUser | null>({ queryKey: CURRENT_USER_KEY });
   const { data: hostProfile } = usePlayerProfile();
 
   // Recuerda la ultima pantalla de lista para que "Volver" del detalle regrese ahi.

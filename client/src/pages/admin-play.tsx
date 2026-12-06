@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -492,7 +493,7 @@ type SectionId = keyof typeof SECTIONS;
 
 export default function AdminPlayPage() {
   const [location, setLocation] = useLocation();
-  const { data: user, isLoading } = useQuery<{ id: string; userType?: string } | null>({ queryKey: ["/api/user/current"] });
+  const { data: user, isLoading } = useQuery<{ id: string; userType?: string } | null>({ queryKey: CURRENT_USER_KEY });
   const isAdmin = user?.userType === "admin";
 
   useEffect(() => {

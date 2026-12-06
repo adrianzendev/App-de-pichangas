@@ -1,3 +1,4 @@
+import { DEFAULT_CURRENCY } from "@shared/site";
 import { Express } from "express";
 import { MAIN_ADMIN_EMAIL } from "@shared/admin";
 import express from "express";
@@ -23,10 +24,10 @@ import { registerPichangas, releaseExpiredHolds, invalidateChatFilterRules } fro
 import { registerAdminPichangas } from "./admin-pichangas";
 import { registerPichangaRules } from "./pichanga-rules";
 import { adminOnlyWrites } from "./auth-guards";
-import { IS_DEV } from "./runtime";
+import { IS_DEV, SESSION_COOKIE } from "./runtime";
 import { UPLOAD_MAX_BYTES, EMAIL_MAX, USER_NAME_MAX } from "@shared/limits";
 import { IMPERSONATION_MAX_MS } from "./superadmin-rules";
-import { getAuthUser, accountBlockedMessage } from "./auth-user";
+import { getAuthUser, accountBlockedMessage, userTypeOf } from "./auth-user";
 
 const objectStorageService = new ObjectStorageService();
 
@@ -203,14 +204,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const blocked = accountBlockedMessage(user);
       if (blocked) return res.status(403).json({ message: blocked });
 
-      let userType = "student";
-      if (user.email === MAIN_ADMIN_EMAIL) {
-        userType = "admin";
-      } else if ((user as any).role === "agent") {
-        userType = "agent";
-      }
-
-      const userWithType = { ...user, userType };
+      const userWithType = { ...user, userType: userTypeOf(user) };
       await storage.updateUserLastSeen(user.id);
       req.session.user = userWithType;
       // Esperar a que la sesion quede escrita antes de responder — sin esto
@@ -223,7 +217,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Session save error:', saveError);
         return res.status(500).json({ message: "Error al guardar la sesión, intenta de nuevo" });
       }
-      logActivity(user.id, 'login', `Inicio de sesión rápido como ${userType}`, req);
+      logActivity(user.id, 'login', `Inicio de sesión rápido como ${userWithType.userType}`, req);
       res.json({ user: userWithType, message: "Inicio de sesión exitoso" });
     } catch (error) {
       console.error("[POST /api/auth/dev-login] error:", error);
@@ -323,20 +317,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: blockedMsg });
       }
       
-      // Determine userType with fast single query
-      let userType = "student"; // default
-      console.log("User email:", user.email);
-      
-      if (user.email === MAIN_ADMIN_EMAIL) {
-        userType = "admin";
-        console.log("Detected as ADMIN");
-      } else if ((user as any).role === "agent") {
-        userType = "agent";
-        console.log("Detected as AGENT");
-      }
-      
-      const userWithType = { ...user, userType };
-      console.log("Final userType:", userType);
+      const userWithType = { ...user, userType: userTypeOf(user) };
       
       // Update last_seen when user logs in (no bloquea la respuesta)
       storage.updateUserLastSeen(user.id).catch((e) => console.error('[Login] updateUserLastSeen:', e));
@@ -353,7 +334,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(500).json({ message: "Error al guardar la sesión, intenta de nuevo" });
       }
 
-      logActivity(user.id, 'login', `Inicio de sesión como ${userType}`, req);
+      logActivity(user.id, 'login', `Inicio de sesión como ${userWithType.userType}`, req);
 
       // Backfill supabaseUid for existing users who don't have it stored yet
       if (!(user as any).supabaseUid) {
@@ -587,14 +568,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: socialBlockedMsg });
       }
 
-      let userType = "student";
-      if (user.email === MAIN_ADMIN_EMAIL) {
-        userType = "admin";
-      } else if ((user as any).role === "agent") {
-        userType = "agent";
-      }
-
-      const userWithType = { ...user, userType };
+      const userWithType = { ...user, userType: userTypeOf(user) };
       await storage.updateUserLastSeen(user.id);
       req.session.user = userWithType;
       await new Promise<void>((resolve) => {
@@ -603,7 +577,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           resolve();
         });
       });
-      logActivity(user.id, 'login', `Inicio de sesión social (Google) como ${userType}`, req);
+      logActivity(user.id, 'login', `Inicio de sesión social (Google) como ${userWithType.userType}`, req);
 
       res.json({ user: userWithType, message: "Inicio de sesión exitoso", isNewUser });
     } catch (error) {
@@ -713,21 +687,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
         }
         if (freshUser) {
-          // Add userType based on email and tutor table
-          let userType = "student"; // default
-          console.log("Current user endpoint - User email:", freshUser.email);
-          
-          if (freshUser.email === MAIN_ADMIN_EMAIL) {
-            userType = "admin";
-            console.log("Current user detected as ADMIN");
-          } else if ((freshUser as any).role === "agent") {
-            userType = "agent";
-            console.log("Current user detected as AGENT with permissions:", (freshUser as any).agentPermissions);
-          }
-          
-          console.log("Final userType for current user:", userType);
-          
-          const userWithType = { ...freshUser, userType };
+          const userWithType = { ...freshUser, userType: userTypeOf(freshUser) };
 
           // Las consultas de arriba tardan: si entre tanto se inicio o termino una impersonacion (o se cerro sesion), guardar
           // la copia leida al entrar desharia ese cambio. Se relee la sesion y, si ya es de otro usuario, no se escribe:
@@ -794,7 +754,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     // Mismos atributos que la cookie de sesion (server/index.ts) para que el navegador la reconozca.
     req.session.destroy((err) => {
       if (err) console.error('Session destroy error:', err);
-      res.clearCookie('pichanguito.session', {
+      res.clearCookie(SESSION_COOKIE, {
         httpOnly: true,
         secure: req.secure,
         sameSite: req.secure ? 'none' : 'lax',
@@ -996,7 +956,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         accountHolder,
         accountNumber,
         accountType,
-        currency: currency || "PEN",
+        currency: currency || DEFAULT_CURRENCY,
         isActive: true
       });
       res.status(201).json(account);
@@ -1039,16 +999,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Acceso restringido al administrador" });
       }
       const users = await storage.getUsers();
-      // Add userType to each user
-      const usersWithType = users.map((user: any) => {
-        let userType = "student"; // default
-        
-        if (user.email === MAIN_ADMIN_EMAIL) {
-          userType = "admin";
-        }
-        
-        return { ...user, userType };
-      });
+      const usersWithType = users.map((user) => ({ ...user, userType: userTypeOf(user) }));
       
       res.json(usersWithType);
     } catch (error) {
@@ -1438,7 +1389,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       req.session.destroy(() => {
-        res.clearCookie('pichanguito.session');
+        res.clearCookie(SESSION_COOKIE);
         res.json({ success: true });
       });
     } catch (error) {

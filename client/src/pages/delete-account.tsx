@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { OutlinedControl } from "@/components/ui/outlined-field";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -13,7 +14,7 @@ import type { UserWithType } from "@shared/schema";
 // que el modal de Mi perfil (useDeleteAccount); sin sesion explica el proceso y lleva a iniciar sesion.
 export default function DeleteAccountPage() {
   const [, setLocation] = useLocation();
-  const { data: user, isLoading } = useQuery<UserWithType | null>({ queryKey: ["/api/user/current"] });
+  const { data: user, isLoading } = useQuery<UserWithType | null>({ queryKey: CURRENT_USER_KEY });
   const del = useDeleteAccount();
 
   const goBack = () => (window.history.length > 1 ? window.history.back() : setLocation(ROUTES.root));

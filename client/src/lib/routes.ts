@@ -75,6 +75,11 @@ export const ADMIN_ROUTES = {
   filters: "/panel/filters",
 } as const;
 
+export const ADMIN_PATTERNS = {
+  section: "/panel/:section",
+  item: "/panel/:section/:id",
+} as const;
+
 /** Rutas de autenticacion: NO renombrar (estan en la lista de Redirect URLs de Supabase). */
 export const AUTH_ROUTES = {
   callback: "/auth/callback",
@@ -93,6 +98,6 @@ export const LEGACY_ROUTES: Readonly<Record<string, string>> = {
   "/play/m/:id/pay": PLAY_PATTERNS.pay,
   // Panel del administrador: antes vivia en /admin/play[/seccion].
   "/admin/play": ADMIN_ROUTES.overview,
-  "/admin/play/:section": "/panel/:section",
+  "/admin/play/:section": ADMIN_PATTERNS.section,
 };
 

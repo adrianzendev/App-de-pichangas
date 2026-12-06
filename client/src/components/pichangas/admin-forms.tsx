@@ -4,7 +4,7 @@ import { Camera } from "lucide-react";
 import { NightInput } from "@/components/pichangas/night-controls";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { toast } from "@/hooks/use-toast";
-import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange } from "@/lib/pichangas";
+import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange, DEFAULT_CITY } from "@/lib/pichangas";
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX_MB, EMAIL_MAX, GEO_NAME_MAX, PHONE_DIGITS, USER_NAME_MAX, VENUE_LIMITS } from "@shared/limits";
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
 import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
@@ -15,7 +15,7 @@ const SURFACES = Object.entries(SURFACE_LABEL).map(([value, label]) => ({ value,
 // ───────────── Cancha ─────────────
 
 interface VenueState { name: string; district: string; city: string; address: string; surface: string; pricePerHour: string; phone: string }
-const EMPTY_VENUE: VenueState = { name: "", district: "", city: "Lima", address: "", surface: "grass_sintetico", pricePerHour: "", phone: "" };
+const EMPTY_VENUE: VenueState = { name: "", district: "", city: DEFAULT_CITY, address: "", surface: "grass_sintetico", pricePerHour: "", phone: "" };
 
 interface VenueFormProps {
   open: boolean;

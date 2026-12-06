@@ -1,3 +1,4 @@
+import { DEFAULT_COUNTRY } from "@shared/site";
 import { IMAGE_MIME_TYPES, UPLOAD_MAX_BYTES, UPLOAD_MAX_MB, BIO_MAX, GUESTS_MAX, GUEST_NAME_MAX, MATCH_DESCRIPTION_MAX, SEATS_PER_PERSON_MAX } from "@shared/limits";
 import type { Express, Request, Response } from "express";
 import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
@@ -777,7 +778,7 @@ export function registerPichangas(app: Express) {
       const rows = await db
         .select({ id: bankAccounts.id, bankName: bankAccounts.bankName, accountHolder: bankAccounts.accountHolder, accountNumber: bankAccounts.accountNumber, accountType: bankAccounts.accountType })
         .from(bankAccounts)
-        .where(and(eq(bankAccounts.isActive, true), eq(bankAccounts.countryCode, "PE")));
+        .where(and(eq(bankAccounts.isActive, true), eq(bankAccounts.countryCode, DEFAULT_COUNTRY)));
       res.json(rows);
     } catch (error) {
       console.error("[GET /api/pichangas/payment-accounts] error:", error);

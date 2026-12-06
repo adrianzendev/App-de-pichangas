@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { useEffect, useState } from 'react';
 import { ADMIN_ROUTES, AUTH_ROUTES, PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import { completeAuthFromUrl } from '@/lib/auth-session';
@@ -18,7 +19,7 @@ type ServerLogin = { ok: boolean; userType?: string; message?: string; user?: un
 // La sesion de Supabase ya esta establecida: el servidor crea o enlaza la cuenta en la base al pedir el usuario actual.
 async function loadCurrentUser(): Promise<ServerLogin> {
   try {
-    const response = await authFetch('/api/user/current');
+    const response = await authFetch(CURRENT_USER_PATH);
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
       return { ok: false, message: (data as any).message || 'Error al iniciar sesión.' };
@@ -47,7 +48,7 @@ export default function AuthCallback() {
   // IndexedDB y rebota a /login (ver CLAUDE.md, mismo bug que login.tsx).
   const enterApp = (result: ServerLogin) => {
     queryClient.clear();
-    if (result.user) queryClient.setQueryData(["/api/user/current"], result.user);
+    if (result.user) queryClient.setQueryData(CURRENT_USER_KEY, result.user);
     setLocation(destinationFor(result.userType));
   };
 

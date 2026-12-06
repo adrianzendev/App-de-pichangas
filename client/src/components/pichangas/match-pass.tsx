@@ -1,3 +1,4 @@
+import { invalidateMatches } from "@/lib/query-keys";
 import { useEffect, useState } from "react";
 import { MatchWhen } from "@/components/pichangas/match-bits";
 import { MatchInfo } from "@/components/pichangas/match-info";
@@ -96,7 +97,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
         ...current,
         players: current.players.map((player) => player.userId === me.id ? { ...player, guestNames } : player),
       }));
-      void queryClient.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
+      void invalidateMatches(queryClient);
       toast({ title: "Nombres guardados", variant: "success" });
     },
     onError: (e) => toast({ variant: "destructive", title: "No pudimos guardar los nombres", description: e instanceof Error ? e.message : undefined }),

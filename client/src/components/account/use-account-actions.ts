@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { HelpCircle, LogOut, User, type LucideIcon } from "lucide-react";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { useQuery } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ const ROLE_LABELS: Record<string, string> = { admin: "Administrador", agent: "Ag
 // Un solo origen = mismas acciones, mismos testids y mismo orden en los dos.
 export function useAccountActions() {
   const [, setLocation] = useLocation();
-  const { data: user } = useQuery<UserType>({ queryKey: ["/api/user/current"] });
+  const { data: user } = useQuery<UserType>({ queryKey: CURRENT_USER_KEY });
   const userType = (user as { userType?: string } | undefined)?.userType;
 
   const actions: AccountAction[] = [

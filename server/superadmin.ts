@@ -1,3 +1,4 @@
+import { userTypeOf } from "./auth-user";
 import type { Express, Request, RequestHandler } from "express";
 import { desc, eq, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -43,12 +44,6 @@ const saveSession = (req: Request) =>
 
 const reloadSession = (req: Request) =>
   new Promise<Error | null>((resolve) => req.session.reload((err) => resolve(err ?? null)));
-
-async function userTypeOf(u: any): Promise<string> {
-  if (isSuperAdmin(u.email)) return "admin";
-  if (u.role === "agent") return "agent";
-  return "student";
-}
 
 // Vuelve a la cuenta del super admin y registra el cierre. false si esa cuenta ya no es super admin. Lanza si no se guarda.
 async function endImpersonation(req: Request, reason: "stop" | "logout" | "expired"): Promise<boolean> {
@@ -108,7 +103,7 @@ export function registerSuperadmin(app: Express) {
       if (!logged) return res.status(500).json({ message: "No se pudo registrar la auditoría; no se inició" });
       req.session.impersonatorId = me.id;
       req.session.impersonationStartedAt = Date.now();
-      req.session.user = { ...target, userType: await userTypeOf(target) };
+      req.session.user = { ...target, userType: userTypeOf(target) };
       const saveError = await saveSession(req);
       if (saveError) {
         console.error("Session save error:", saveError);

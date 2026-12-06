@@ -1,3 +1,4 @@
+import type { MatchStatus, PlayerStatus } from "@shared/status";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "./db";
 import { users, venues, matches, matchPlayers } from "@shared/schema";
@@ -215,13 +216,13 @@ export async function seedMockPichangas(): Promise<void> {
         gender: s.gender,
         maxPlayers: s.maxPlayers,
         pricePerPlayer: s.price,
-        status: (s as { status?: string }).status ?? "open",
+        status: (s as { status?: MatchStatus }).status ?? "open",
       })
       .returning();
     const rows = [s.organizer, ...s.joined].map((name, i) => ({
       matchId: match.id,
       userId: uid(name),
-      status: i < s.maxPlayers ? "confirmed" : "waitlist",
+      status: (i < s.maxPlayers ? "confirmed" : "waitlist") as PlayerStatus,
       paid: i < s.maxPlayers,
     }));
     await db.insert(matchPlayers).values(rows).onConflictDoNothing();

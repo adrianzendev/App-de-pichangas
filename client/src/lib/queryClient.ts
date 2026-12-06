@@ -1,3 +1,5 @@
+import { CACHED_USER_KEY } from "@/lib/storage-keys";
+import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { get, set, del } from "idb-keyval";
@@ -71,15 +73,15 @@ export const getQueryFn: <T>(options: {
         // A 401 right after login can be a transient session-store race,
         // not a real logout — confirm once more before giving up, since
         // callers treat null as "confirmed logged out" and redirect on it.
-        if (queryKeyStr === "/api/user/current") {
+        if (queryKeyStr === CURRENT_USER_PATH) {
           await new Promise((r) => setTimeout(r, 400));
           const retryRes = await authFetch(queryKeyStr);
           if (retryRes.ok) {
             const data = await retryRes.json();
-            localStorage.setItem('cached_user_session', JSON.stringify(data));
+            localStorage.setItem(CACHED_USER_KEY, JSON.stringify(data));
             return data;
           }
-          localStorage.removeItem('cached_user_session');
+          localStorage.removeItem(CACHED_USER_KEY);
         }
         return null;
       }
@@ -87,23 +89,23 @@ export const getQueryFn: <T>(options: {
       // 403 en el panel: el usuario guardado en cache (IndexedDB / localStorage) no coincide con la sesion real.
       // Se vuelve a pedir; si ya no es admin, el panel lo manda a /play en vez de quedarse en "Revisa tu conexion".
       if (res.status === 403 && queryKeyStr.startsWith("/api/admin")) {
-        void queryClient.invalidateQueries({ queryKey: ["/api/user/current"] });
+        void queryClient.invalidateQueries({ queryKey: CURRENT_USER_KEY });
       }
 
       await throwIfResNotOk(res);
       const data = await res.json();
 
       // Cache user data for offline resilience
-      if (queryKeyStr === "/api/user/current" && data) {
-        localStorage.setItem('cached_user_session', JSON.stringify(data));
+      if (queryKeyStr === CURRENT_USER_PATH && data) {
+        localStorage.setItem(CACHED_USER_KEY, JSON.stringify(data));
       }
       
       return data;
     } catch (error) {
       // Network error (no WiFi, offline, etc.)
       // For user/current, return cached session instead of failing
-      if (queryKeyStr === "/api/user/current") {
-        const cachedUser = localStorage.getItem('cached_user_session');
+      if (queryKeyStr === CURRENT_USER_PATH) {
+        const cachedUser = localStorage.getItem(CACHED_USER_KEY);
         if (cachedUser) {
           console.debug('[SESSION] Using cached session due to network error');
           return JSON.parse(cachedUser);

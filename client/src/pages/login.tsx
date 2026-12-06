@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { PASSWORD_MIN } from "@shared/limits";
 import { MOCK_HOST_EMAILS } from "@shared/mock-hosts";
 import { useState } from 'react';
@@ -92,7 +93,7 @@ export default function LoginPage() {
       }
       if (authError) throw new Error(authErrorMessage(authError));
       // El servidor crea/enlaza la cuenta la primera vez y devuelve el tipo de usuario.
-      const response = await authFetch('/api/user/current');
+      const response = await authFetch(CURRENT_USER_PATH);
       if (!response.ok) {
         await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
         throw new Error('No pudimos cargar tu cuenta. Intenta de nuevo.');
@@ -106,7 +107,7 @@ export default function LoginPage() {
       // clear() below to the race), which home.tsx/admin-dashboard.tsx
       // read as a real logout and bounce straight back to /login.
       queryClient.clear();
-      queryClient.setQueryData(["/api/user/current"], user);
+      queryClient.setQueryData(CURRENT_USER_KEY, user);
       if (user?.userType === 'admin') {
         setLocation(ADMIN_ROUTES.overview);
       } else {
@@ -138,7 +139,7 @@ export default function LoginPage() {
       }
       const data = await response.json();
       queryClient.clear();
-      queryClient.setQueryData(["/api/user/current"], data.user);
+      queryClient.setQueryData(CURRENT_USER_KEY, data.user);
       setLocation(consumePostLogin());
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Error de autenticación');

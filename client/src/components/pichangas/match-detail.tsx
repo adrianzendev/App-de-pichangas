@@ -1,3 +1,4 @@
+import { CURRENT_USER_KEY, invalidateMatches } from "@/lib/query-keys";
 import { SEATS_PER_PERSON_MAX } from "@shared/limits";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiRequest } from "@/lib/queryClient";
@@ -68,7 +69,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const { data: match, isLoading, isError, refetch } = useMatch(matchId);
   const { join, leave } = useJoinLeave(matchId);
   const qc = useQueryClient();
-  const { data: meUser } = useQuery<{ name: string; avatar?: string | null } | null>({ queryKey: ["/api/user/current"] });
+  const { data: meUser } = useQuery<{ name: string; avatar?: string | null } | null>({ queryKey: CURRENT_USER_KEY });
   const matchKey = [`/api/matches/${matchId}`];
   const [confirmLeave, setConfirmLeave] = useState(false);
   // Abrir el partido lo marca como visto: se apaga su etiqueta "Nuevo" en el feed.
@@ -163,7 +164,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
       .catch((e) => toast({ variant: "destructive", title: delta > 0 ? "No pudimos agregar la entrada" : "No pudimos quitar la entrada", description: e instanceof Error ? e.message : undefined }))
       .finally(() => {
         heldInflight.current -= 1;
-        if (heldInflight.current === 0) void qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") });
+        if (heldInflight.current === 0) void invalidateMatches(qc);
       });
   };
   const removeSeat = () => (picks.length > 0 ? setPicked(picks.slice(0, -1)) : changeHeld(-1));

@@ -1,3 +1,4 @@
+import { CURRENT_USER_PATH } from "@/lib/query-keys";
 import { supabase, supabaseConfigured } from "@/lib/supabase";
 
 const pendingCurrentUser = new Map<string, Promise<Response>>();
@@ -22,7 +23,7 @@ export async function authFetch(input: RequestInfo | URL, init: RequestInit = {}
   const headers = new Headers(init.headers);
   if (token && !headers.has("Authorization")) headers.set("Authorization", `Bearer ${token}`);
   const request = () => fetch(input, { credentials: "include", ...init, headers });
-  if (input !== "/api/user/current" || !token || Object.keys(init).length !== 0) return request();
+  if (input !== CURRENT_USER_PATH || !token || Object.keys(init).length !== 0) return request();
 
   // Cada consumidor necesita su propio cuerpo de respuesta.
   let pending = pendingCurrentUser.get(token);

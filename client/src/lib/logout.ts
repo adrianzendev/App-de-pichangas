@@ -1,3 +1,5 @@
+import { ROUTES } from "@/lib/routes";
+import { CACHED_USER_KEY, LAST_USER_CONTEXT_KEY } from "@/lib/storage-keys";
 import { queryClient, persister } from "@/lib/queryClient";
 import { removeNativePushToken } from "@/lib/push-native";
 import { supabase } from "@/lib/supabase";
@@ -6,7 +8,7 @@ import { isImpersonating, stopImpersonation } from "@/lib/impersonation";
 import { toast } from "@/hooks/use-toast";
 
 // Claves de localStorage que dependen de la cuenta (el resto, p. ej. soundEnabled, es del dispositivo).
-const USER_KEYS = ["cached_user_session", "lastUserContext"];
+const USER_KEYS = [CACHED_USER_KEY, LAST_USER_CONTEXT_KEY];
 const USER_KEY_PREFIXES = ["admin_"];
 
 // Unica salida de sesion de la app: cierra sesion en el servidor y borra todo rastro de la
@@ -81,6 +83,6 @@ export async function logout(): Promise<void> {
     // 4. Estado local y 5. recarga dura: se ejecutan siempre, aunque los pasos de red fallen o se cuelguen.
     await clearAccountState();
     // Reinicia el WebSocket, el cache de precios y cualquier estado en memoria.
-    window.location.href = "/login";
+    window.location.href = ROUTES.login;
   }
 }
