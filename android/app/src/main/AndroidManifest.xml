@@ -20,11 +20,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Esquema propio: miltareas://auth/callback y miltareas://reset-password (retorno de Supabase / Google) -->
+            <!-- Esquema propio (retorno de Supabase / Google). El cliente usa pichanguito:// (lib/auth-redirect.ts);
+                 miltareas:// se conserva para enlaces ya emitidos. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pichanguito" android:host="auth" />
+                <data android:scheme="pichanguito" android:host="reset-password" />
                 <data android:scheme="miltareas" android:host="auth" />
                 <data android:scheme="miltareas" android:host="reset-password" />
             </intent-filter>
