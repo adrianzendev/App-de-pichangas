@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Combobox } from "@/components/ui/combobox";
+import { FIELD_COMPLETE } from "@/components/ui/input";
 import { DateTimeField } from "@/components/ui/datetime-field";
 import { AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas/admin-ui";
 import { MatchCoverField } from "@/components/pichangas/match-cover-field";
@@ -15,7 +17,9 @@ const { durationMinutes: DURATION, maxPlayers: PLAYERS, pricePerPlayer: PRICE } 
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 const FORMATS = toOptions(FORMAT_LABEL);
 const LEVELS = toOptions(LEVEL_LABEL);
-const GENDERS = toOptions(GENDER_LABEL);
+const ALL_GENDERS = toOptions(GENDER_LABEL);
+// "Mixto" ya no se ofrece al crear; solo aparece al editar un partido que ya es mixto, para no dejar el campo vacio.
+const GENDERS = ALL_GENDERS.filter((g) => g.value !== "mixto");
 
 interface FormState {
   venueId: string; title: string; description: string; startsAt: string;
@@ -25,7 +29,7 @@ interface FormState {
 
 const EMPTY: FormState = {
   venueId: "", title: "", description: "", startsAt: "", durationMinutes: "60",
-  format: "futbol_7", level: "recreativo", gender: "mixto", maxPlayers: "14", pricePerPlayer: "0", photos: [],
+  format: "futbol_7", level: "recreativo", gender: "varones", maxPlayers: "14", pricePerPlayer: "0", photos: [],
 };
 
 const fromMatch = (m: AdminMatch): FormState => ({
@@ -33,6 +37,9 @@ const fromMatch = (m: AdminMatch): FormState => ({
   durationMinutes: String(m.durationMinutes), format: m.format, level: m.level, gender: m.gender,
   maxPlayers: String(m.maxPlayers), pricePerPlayer: String(Number(m.pricePerPlayer)), photos: m.photos ?? [],
 });
+
+/** Borde oscuro = el campo ya tiene un dato valido; borde claro = falta. */
+const filled = (ok: unknown) => (ok ? FIELD_COMPLETE : undefined);
 
 type VenueOption = Pick<AdminVenue, "id" | "name" | "district" | "city" | "isActive">;
 
@@ -66,45 +73,45 @@ function useMatchForm(match: AdminMatch | null, active: boolean) {
       gender: f.gender, maxPlayers: max, pricePerPlayer: price, photos: f.photos,
     };
   };
-  return { f, set, err, build };
+  return { f, set, err, errors, build };
 }
 
 /** Campos del partido: una sola fuente para el dialogo del admin y la pagina del host. */
 function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatchForm>; venues: VenueOption[]; match: AdminMatch | null }) {
-  const { f, set, err } = form;
+  const { f, set, err, errors } = form;
   const venueOptions = venues
     .filter((v) => v.isActive || v.id === match?.venue.id)
     .map((v) => ({ value: v.id, label: `${v.name} (${v.district}, ${v.city})` }));
   return (
     <>
       <NightField label="Título" required error={err("title") && "Mínimo 3 caracteres."}>
-        {(c) => <AdminInput {...c} value={f.title} maxLength={MATCH_LIMITS.title.max} placeholder="Ej.: Pichanga del martes en Miraflores" onChange={(e) => set("title", e.target.value)} />}
+        {(c) => <AdminInput {...c} className={filled(!errors.title)} value={f.title} maxLength={MATCH_LIMITS.title.max} placeholder="Ej.: Pichanga del martes en Miraflores" onChange={(e) => set("title", e.target.value)} />}
       </NightField>
       <NightField label="Cancha" required error={err("venueId") && "Elige una cancha."}>
-        {(c) => <AdminSelect id={c.id} options={venueOptions} value={f.venueId} onChange={(e) => set("venueId", e.target.value)} placeholder="Elige una cancha" />}
+        {(c) => <Combobox {...c} className={filled(!errors.venueId)} options={venueOptions} value={f.venueId} onValueChange={(v) => set("venueId", v)} searchPlaceholder="Elige una cancha" emptyMessage="No hay una cancha con ese nombre." />}
       </NightField>
       <NightField label="Fecha y hora (Lima)" required error={err("startsAt") && "Indica la fecha y la hora."}>
-        {(c) => <DateTimeField id={c.id} title="Fecha y hora del partido" hideQuick value={f.startsAt} onChange={(v) => set("startsAt", v)} />}
+        {(c) => <DateTimeField id={c.id} className={filled(!errors.startsAt)} title="Fecha y hora del partido" hideQuick value={f.startsAt} onChange={(v) => set("startsAt", v)} />}
       </NightField>
       <div className="grid grid-cols-2 gap-field-gap">
-        <NightField label="Formato" required>{(c) => <AdminSelect id={c.id} options={FORMATS} value={f.format} onChange={(e) => set("format", e.target.value)} />}</NightField>
-        <NightField label="Nivel" required>{(c) => <AdminSelect id={c.id} options={LEVELS} value={f.level} onChange={(e) => set("level", e.target.value)} />}</NightField>
-        <NightField label="Género" required>{(c) => <AdminSelect id={c.id} options={GENDERS} value={f.gender} onChange={(e) => set("gender", e.target.value)} />}</NightField>
+        <NightField label="Formato" required>{(c) => <AdminSelect id={c.id} className={filled(f.format)} options={FORMATS} value={f.format} onChange={(e) => set("format", e.target.value)} />}</NightField>
+        <NightField label="Nivel" required>{(c) => <AdminSelect id={c.id} className={filled(f.level)} options={LEVELS} value={f.level} onChange={(e) => set("level", e.target.value)} />}</NightField>
+        <NightField label="Género" required>{(c) => <AdminSelect id={c.id} className={filled(f.gender)} options={match?.gender === "mixto" ? ALL_GENDERS : GENDERS} value={f.gender} onChange={(e) => set("gender", e.target.value)} />}</NightField>
         <NightField label="Duración (min)" required error={err("durationMinutes") && `Entre ${DURATION.min} y ${DURATION.max} minutos.`}>
-          {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={DURATION.min} max={DURATION.max} value={f.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} />}
+          {(c) => <AdminInput {...c} className={filled(!errors.durationMinutes)} type="number" inputMode="numeric" min={DURATION.min} max={DURATION.max} value={f.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} />}
         </NightField>
         <NightField label="Entradas" required error={err("maxPlayers") && `Entre ${PLAYERS.min} y ${PLAYERS.max} entradas.`}>
-          {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={PLAYERS.min} max={PLAYERS.max} value={f.maxPlayers} onChange={(e) => set("maxPlayers", e.target.value)} />}
+          {(c) => <AdminInput {...c} className={filled(!errors.maxPlayers)} type="number" inputMode="numeric" min={PLAYERS.min} max={PLAYERS.max} value={f.maxPlayers} onChange={(e) => set("maxPlayers", e.target.value)} />}
         </NightField>
         <NightField label="Cuota (S/)" required error={err("pricePerPlayer") && `Entre S/ ${PRICE.min} y S/ ${PRICE.max}.`}>
-          {(c) => <AdminInput {...c} type="number" inputMode="decimal" min={PRICE.min} max={PRICE.max} step="0.5" value={f.pricePerPlayer} onChange={(e) => set("pricePerPlayer", e.target.value)} />}
+          {(c) => <AdminInput {...c} className={filled(!errors.pricePerPlayer && f.pricePerPlayer !== "")} type="number" inputMode="decimal" min={PRICE.min} max={PRICE.max} step="0.5" value={f.pricePerPlayer} onChange={(e) => set("pricePerPlayer", e.target.value)} />}
         </NightField>
       </div>
       <NightField label="Portadas" optional hint="La primera es la principal. Si no subes ninguna se usan las fotos de la cancha.">
         {(c) => <MatchCoverField id={c.id} value={f.photos} onChange={(photos) => set("photos", photos)} />}
       </NightField>
       <NightField label="Descripción" optional>
-        {(c) => <NightTextarea {...c} rows={3} maxLength={MATCH_DESCRIPTION_MAX} value={f.description} onChange={(e) => set("description", e.target.value)} />}
+        {(c) => <NightTextarea {...c} className={filled(f.description.trim())} rows={8} maxLength={MATCH_DESCRIPTION_MAX} value={f.description} onChange={(e) => set("description", e.target.value)} />}
       </NightField>
     </>
   );

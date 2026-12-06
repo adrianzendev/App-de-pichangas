@@ -8,6 +8,7 @@ import { logout } from "@/lib/logout";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { MQ } from "@/lib/breakpoints";
 import { NightIconButton, NightNavButton } from "@/components/pichangas/night-controls";
+import { pluralizeEs } from "@/lib/pluralize";
 import { BrandLogo } from "@/components/brand-logo";
 import { ProfileMenuButton } from "@/components/layout/profile-menu-button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -23,8 +24,20 @@ export interface ShellItem {
   label: string;
   icon: LucideIcon;
   path: string;
+  /** Pendientes por atender: contador junto al nombre (no se muestra en 0). */
+  count?: number;
   /** Submenu (p. ej. Usuarios > Jugadores, Anfitriones, Administradores). El elemento padre solo abre y cierra el grupo. */
   children?: ShellItem[];
+}
+
+/** Contador del menu (p. ej. comprobantes por revisar). */
+function NavCount({ value }: { value: number }) {
+  return (
+    <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand px-1 text-caption font-bold text-brand-on" data-testid="nav-count">
+      {value > 99 ? "99+" : value}
+      <span className="sr-only"> {pluralizeEs(value, "pendiente")}</span>
+    </span>
+  );
 }
 
 /** Elemento del menu lateral con submenu desplegable: se abre solo si una de sus opciones es la pantalla activa. */
@@ -37,10 +50,10 @@ function NavGroup({ item, active, go, variant }: { item: ShellItem; active: stri
     <div>
       <NightNavButton
         variant={variant} icon={item.icon} label={item.label} aria-expanded={open} aria-controls={`submenu-${item.id}`}
-        className={cn("w-full", childActive && "font-bold")}
+        className={cn("w-full gap-2 pr-2", childActive && "font-bold")}
         onClick={() => setOpen((v) => !v)}
       >
-        <ChevronDown className={cn("ml-auto size-icon-md transition-transform duration-fast", open && "rotate-180")} aria-hidden />
+        <ChevronDown className={cn("ml-auto size-icon-md shrink-0 transition-transform duration-fast", open && "rotate-180")} aria-hidden />
       </NightNavButton>
       {open && (
         <div id={`submenu-${item.id}`} className="mt-1 flex flex-col gap-1">
@@ -109,7 +122,9 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
       {items.map((item) => item.children ? (
         <NavGroup key={item.id} item={item} active={active} go={go} variant={variant} />
       ) : (
-        <NightNavButton key={item.id} variant={variant} active={item.id === active} icon={item.icon} label={item.label} onClick={() => go(item.path)} />
+        <NightNavButton key={item.id} variant={variant} active={item.id === active} icon={item.icon} label={item.label} onClick={() => go(item.path)}>
+          {!!item.count && <NavCount value={item.count} />}
+        </NightNavButton>
       ))}
     </nav>
   );

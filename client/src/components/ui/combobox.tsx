@@ -5,18 +5,21 @@ import { Check, Search, Clock, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Spinner } from "@/components/ui/spinner";
 import { authFetch } from "@/lib/auth-fetch";
+import { FIELD_ERROR } from "@/components/ui/input";
 
 interface ComboboxOption {
   value: string
   label: string
 }
 
-// Helper function to highlight matched text
-const highlightMatch = (text: string, query: string): string[] => {
-  if (!query) return [text]
-  const regex = new RegExp(`(${query})`, 'gi')
-  const parts = text.split(regex)
-  return parts
+// Texto comparable: sin tildes ni mayusculas ("futbol" encuentra "Fútbol"). Conserva el largo del texto original.
+const fold = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+
+// Parte el texto en [antes, coincidencia, despues]. Sin RegExp: lo que escribe la persona puede traer "(" o "*".
+const highlightMatch = (text: string, query: string): [string, string, string] => {
+  const at = query ? fold(text).indexOf(fold(query)) : -1
+  if (at < 0) return [text, "", ""]
+  return [text.slice(0, at), text.slice(at, at + query.length), text.slice(at + query.length)]
 }
 
 // Helper functions for recent selections storage
@@ -67,6 +70,9 @@ interface ComboboxProps {
   id?: string
   /** Campo bloqueado (p. ej. provincia antes de elegir la region): no abre la lista y se ve atenuado. */
   disabled?: boolean
+  "aria-invalid"?: boolean | "true" | "false"
+  "aria-describedby"?: string
+  "aria-required"?: boolean | "true" | "false"
 }
 
 export function Combobox({
@@ -87,6 +93,9 @@ export function Combobox({
   createLabel = "Usar",
   id,
   disabled = false,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
+  "aria-required": ariaRequired,
 }: ComboboxProps) {
   const [searchTerm, setSearchTerm] = React.useState("")
   const [isOpen, setIsOpen] = React.useState(false)
@@ -172,7 +181,7 @@ export function Combobox({
     if (searchEndpoint) return options // Already filtered by API
     if (!searchTerm) return []
     return staticOptions.filter(option =>
-      option.label.toLowerCase().includes(searchTerm.toLowerCase())
+      fold(option.label).includes(fold(searchTerm))
     )
   }, [staticOptions, options, searchTerm, searchEndpoint])
 
@@ -344,16 +353,20 @@ export function Combobox({
           id={id}
           disabled={disabled}
           aria-disabled={disabled || undefined}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
+          aria-required={ariaRequired}
           type="text"
           value={searchTerm || selectedLabel}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
-          onClick={handleInputFocus}
+          onClick={(e) => { e.currentTarget.select(); handleInputFocus() }}
           placeholder={value ? selectedLabel : searchPlaceholder}
           className={cn(
             "w-full h-field px-4 py-2 pr-10 border border-field rounded-control text-base",
             "focus:outline-none focus:border-primary-600 focus:ring-2 focus:ring-primary-100",
             "bg-white text-gray-900 placeholder:text-placeholder disabled:cursor-not-allowed disabled:opacity-50",
+            (ariaInvalid === true || ariaInvalid === "true") && FIELD_ERROR,
             className
           )}
           autoComplete="off"
@@ -491,11 +504,9 @@ export function Combobox({
                     <div className="flex-1 truncate">{renderOption(option)}</div>
                   ) : (
                     <span className="text-gray-900 truncate">
-                      {parts.map((part: string, i: number) => 
-                        part.toLowerCase() === searchTerm.toLowerCase() 
-                          ? <span key={i} className="bg-gray-200 font-semibold">{part}</span>
-                          : <span key={i}>{part}</span>
-                      )}
+                      {parts[0]}
+                      {parts[1] && <span className="bg-gray-200 font-semibold">{parts[1]}</span>}
+                      {parts[2]}
                     </span>
                   )}
                 </li>

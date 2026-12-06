@@ -80,7 +80,7 @@ export interface AdminReceipt {
   startsAt: string;
 }
 
-export const useAdminReceipts = () => useQuery<AdminReceipt[]>({ queryKey: ["/api/admin/pichangas/receipts"], refetchInterval: SLOW_POLL_MS });
+export const useAdminReceipts = (enabled = true) => useQuery<AdminReceipt[]>({ queryKey: ["/api/admin/pichangas/receipts"], refetchInterval: SLOW_POLL_MS, enabled });
 export const reviewReceiptRequest = ({ id, action }: { id: string; action: "approve" | "reject" }) =>
   apiRequest("POST", `/api/admin/pichangas/receipts/${id}/${action}`);
 

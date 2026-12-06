@@ -3,7 +3,7 @@ import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, CircleDollarSign, Receipt, Search, Wallet, Gauge, Globe2, LayoutDashboard, SlidersHorizontal, ListChecks, MapPin, ScrollText, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleDollarSign, Receipt, Search, Wallet, Gauge, Globe2, LayoutDashboard, SlidersHorizontal, ListChecks, MapPin, ScrollText, Users, type LucideIcon, Settings } from "lucide-react";
 import { ListScreen } from "@/components/ui/list-screen";
 import { PageLoader } from "@/components/ui/spinner";
 import {
@@ -30,7 +30,7 @@ import { AdminAccountsView } from "@/components/pichangas/admin-accounts";
 import {
   cancelMatchRequest, createMatchRequest, createPlayerRequest, createVenueRequest, deleteMatchRequest, deletePlayerRequest, deleteVenueRequest,
   setPlayerHostRequest, setPlayerStatusRequest, setVenueActiveRequest, updateMatchRequest, updatePlayerRequest, updateVenueRequest,
-  useAdminAction, useAdminMatches, useAdminOverview, useAdminPlayers, useAdminVenues,
+  useAdminAction, useAdminMatches, useAdminOverview, useAdminPlayers, useAdminReceipts, useAdminVenues,
   type AdminMatch, type AdminMatchInput, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput,
 } from "@/lib/admin-pichangas";
 import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, priceLabel, time12Label } from "@/lib/pichangas";
@@ -43,7 +43,6 @@ const NAV: ShellItem[] = [
   { id: "matches", label: "Partidos", icon: CalendarDays, path: ADMIN_ROUTES.matches },
   { id: "payments", label: "Pagos", icon: Receipt, path: ADMIN_ROUTES.payments },
   { id: "accounts", label: "Cuentas", icon: Wallet, path: ADMIN_ROUTES.accounts },
-  { id: "venues", label: "Canchas", icon: MapPin, path: ADMIN_ROUTES.venues },
   {
     id: "users", label: "Usuarios", icon: Users, path: ADMIN_ROUTES.players,
     children: [
@@ -56,6 +55,10 @@ const NAV: ShellItem[] = [
   { id: "rules", label: "Reglas", icon: ScrollText, path: ADMIN_ROUTES.rules },
   { id: "geo", label: "Geografía", icon: Globe2, path: ADMIN_ROUTES.geo },
   { id: "filters", label: "Filtros", icon: SlidersHorizontal, path: ADMIN_ROUTES.filters },
+  {
+    id: "settings", label: "Ajustes", icon: Settings, path: ADMIN_ROUTES.venues,
+    children: [{ id: "venues", label: "Canchas", icon: MapPin, path: ADMIN_ROUTES.venues }],
+  },
 ];
 
 // El admin solo tiene "Cerrar sesión": no hay perfil editable en este panel.
@@ -496,6 +499,9 @@ export default function AdminPlayPage() {
   const [location, setLocation] = useLocation();
   const { data: user, isLoading } = useQuery<{ id: string; userType?: string } | null>({ queryKey: CURRENT_USER_KEY });
   const isAdmin = user?.userType === "admin";
+  // Comprobantes por revisar: contador junto a "Pagos" (se actualiza solo cada SLOW_POLL_MS y al aprobar o rechazar).
+  const { data: receipts } = useAdminReceipts(isAdmin);
+  const pendingReceipts = receipts?.filter((r) => r.status === "pending").length ?? 0;
 
   useEffect(() => {
     if (isLoading) return;
@@ -510,7 +516,7 @@ export default function AdminPlayPage() {
   const { title, subtitle, View } = SECTIONS[active];
 
   return (
-    <PlayerShell active={active} items={NAV} brand="Administración" accountActions={ACCOUNT_ACTIONS} mobileSidebar>
+    <PlayerShell active={active} items={NAV.map((i) => (i.id === "payments" ? { ...i, count: pendingReceipts } : i))} brand="Administración" accountActions={ACCOUNT_ACTIONS} mobileSidebar>
       <ListScreen className="flex flex-1 flex-col">
         <AdminHeader title={title} subtitle={subtitle} />
         <div className="flex flex-1 flex-col"><View /></div>
