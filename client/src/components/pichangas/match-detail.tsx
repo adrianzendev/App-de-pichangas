@@ -344,10 +344,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     )}>
       <div className="flex flex-col gap-3 lg:gap-4">
         {isDesktop && buying && (
-          <div>
-            <h2 className="text-subheading font-semibold text-night-text">Reserva tu cupo</h2>
-            <p className="text-label text-night-muted">{priceLabel(Number(match.pricePerPlayer))} por entrada</p>
-          </div>
+          <h2 className="text-subheading font-semibold text-night-text">Reserva tu cupo</h2>
         )}
         {(isDesktop ? buying : !statusOnly) && (
           <div className="order-first flex items-baseline justify-between lg:order-1 lg:border-t lg:border-night-border lg:pt-3">

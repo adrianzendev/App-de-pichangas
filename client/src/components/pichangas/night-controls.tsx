@@ -259,7 +259,7 @@ export function NightListRow({ active, icon, title, subtitle, meta, metaBottom, 
       type="button"
       aria-current={active ? "true" : undefined}
       onClick={onClick}
-      className={cn("flex w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-fast", RING, active ? "bg-night-high" : "hover:bg-gray-50")}
+      className={cn("flex w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-fast", RING, active ? "bg-gray-100" : "hover:bg-gray-50")}
     >
       {icon && <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-night-high text-pitch" aria-hidden>{icon}</span>}
       <span className="min-w-0 flex-1">
