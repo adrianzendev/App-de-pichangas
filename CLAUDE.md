@@ -96,6 +96,9 @@ tablas vigentes, asi que no esperar verlas con `db:push` (y `db:push` nunca las 
 
 ## Sistema de tarjetas y tokens (base de layout; antes "Bento")
 
+Excepcion (2026-12-06): la pagina principal publica (`pages/landing.tsx`) NO usa Bento: cabecera de ancho completo con borde inferior, portada
+de borde a borde y franjas blancas / `bg-gray-50` con el contenido centrado (`Band`), sin tarjetas flotantes sobre canvas gris.
+
 Toda vista o tarjeta nueva sigue metodologia Bento Grid: modulos
 encapsulados independientes sobre canvas neutro, no bloques pegados con
 divisores.

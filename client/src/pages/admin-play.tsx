@@ -17,6 +17,8 @@ import { GoalkeeperIcon, isGoalkeeper } from "@/components/pichangas/goalkeeper-
 import { NightInput } from "@/components/pichangas/night-controls";
 import { LOGOUT_ACTION, PlayerShell, type ShellItem } from "@/components/pichangas/player-shell";
 import { toast } from "@/hooks/use-toast";
+import { copyWithToast } from "@/lib/clipboard";
+import { SITE_URL } from "@shared/site";
 import { startImpersonation } from "@/lib/impersonation";
 import { ADMIN_ROUTES, PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import { MatchForm } from "@/components/pichangas/match-form";
@@ -143,6 +145,13 @@ function MatchStatusBadge({ m }: { m: AdminMatch }) {
   return <AdminBadge tone="success">Abierto</AdminBadge>;
 }
 
+/** Enlace publico del partido (el de /play, no el del panel) para pegarlo en redes, WhatsApp o Telegram. */
+function copyMatchLink(m: AdminMatch) {
+  // Siempre el dominio publico (no el del panel: localhost, un preview o www), con el override de cada entorno.
+  const link = `${(import.meta.env.VITE_SITE_URL?.trim() || SITE_URL).replace(/\/+$/, "")}${PLAY_ROUTES.match(m)}`;
+  void copyWithToast(link, { title: "Enlace copiado", description: link, variant: "success" }, "No pudimos copiar el enlace");
+}
+
 function MatchesView() {
   const [filter, setFilter] = useState<(typeof MATCH_FILTERS)[number]["id"]>("upcoming");
   const [target, setTarget] = useState<AdminMatch | null>(null);
@@ -236,6 +245,7 @@ function MatchesView() {
                   <AdminTd><MatchStatusBadge m={m} /></AdminTd>
                   <AdminActionsTd>
                     <div className="flex justify-end gap-2">
+                      <AdminButton compact onClick={() => copyMatchLink(m)} data-testid={`admin-match-link-${m.id}`}>Copiar enlace</AdminButton>
                       <AdminButton compact onClick={() => setForm(m)}>Editar</AdminButton>
                       {canCancel && <AdminButton compact onClick={() => setTarget(m)}>Cancelar</AdminButton>}
                       <AdminButton compact tone="danger" onClick={() => setToDelete(m)}>Eliminar</AdminButton>

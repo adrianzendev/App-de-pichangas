@@ -545,6 +545,7 @@ export function registerPichangas(app: Express) {
 
   app.get("/api/matches/:id", async (req, res) => {
     try {
+      const viewerId = currentUserId(req);
       await releaseExpiredHoldsThrottled();
       const [row] = await db
         .select({ match: matches, venue: venues, organizerName: users.name, organizerAvatar: users.avatar, organizerBio: sql<string | null>`(select ph.host_bio from player_profiles ph where ph.user_id = ${matches.organizerId})` })
@@ -568,8 +569,9 @@ export function registerPichangas(app: Express) {
         organizerBio: row.organizerBio ?? null,
         // Cupo reservado sin pagar: hasta cuando se puede pagar antes de perderlo.
         players: players.map(({ confirmedAt, ...p }) => ({
-          ...p,
-          holdExpiresAt: p.status === "confirmed" && (!p.paid || (p.pendingSeats ?? 0) > 0) && p.receiptStatus !== "pending" && p.userId !== row.match.organizerId && (confirmedAt ?? p.joinedAt) ? new Date((confirmedAt ?? p.joinedAt)!.getTime() + HOLD_MS).toISOString() : null,
+          // Sin sesion (enlace compartido en redes): nombre, foto, cupos y si esta inscrito (paid), pero no los nombres de acompanantes ni el comprobante.
+          ...(viewerId ? p : { ...p, guestNames: [], receiptStatus: null, receiptSeats: null, pendingSeats: 0 }),
+          holdExpiresAt: viewerId && p.status === "confirmed" && (!p.paid || (p.pendingSeats ?? 0) > 0) && p.receiptStatus !== "pending" && p.userId !== row.match.organizerId && (confirmedAt ?? p.joinedAt) ? new Date((confirmedAt ?? p.joinedAt)!.getTime() + HOLD_MS).toISOString() : null,
         })),
         confirmedCount: players.filter((p) => p.status === "confirmed" && p.userId !== row.match.organizerId).reduce((n, p) => n + 1 + p.guests, 0),
       });

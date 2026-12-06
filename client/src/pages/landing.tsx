@@ -13,8 +13,15 @@ import { citiesOf, useMatches, useVenues } from "@/lib/pichangas";
 // Pagina principal publica (/): presenta la app, muestra las proximas pichangas reales y lleva a /play. Sin sesion obligatoria.
 
 const SHELL = "mx-auto w-full max-w-container px-page-h";
-// Estilo de tarjetas (Bento) en toda la portada: canvas gris + tarjetas blancas redondeadas, separadas por `gap-section-gap`.
-const CARD = "rounded-lg bg-white p-6 md:p-8";
+
+// Franja de ancho completo (fondo blanco o gris muy suave) con el contenido centrado: pagina normal, sin tarjetas flotantes.
+function Band({ children, tone = "white" }: { children: ReactNode; tone?: "white" | "soft" }) {
+  return (
+    <div className={tone === "soft" ? "bg-gray-50" : "bg-white"}>
+      <div className={`${SHELL} py-10 md:py-14`}>{children}</div>
+    </div>
+  );
+}
 
 function SectionTitle({ id, children, aside }: { id?: string; children: ReactNode; aside?: ReactNode }) {
   return (
@@ -29,10 +36,10 @@ function Header() {
   const linkClass = "text-label font-semibold text-night-text underline-offset-4 hover:underline focus-visible:underline";
 
   return (
-    // Tarjeta blanca flotante sobre el canvas gris (como la referencia): logo y enlaces a la izquierda, acciones a la derecha.
-    <header className="sticky top-0 z-sticky bg-gray-100 py-3">
+    // Barra normal de ancho completo: logo y enlaces a la izquierda, acciones a la derecha.
+    <header className="sticky top-0 z-sticky border-b border-gray-200 bg-white">
       <div className={SHELL}>
-        <div className="flex h-16 items-center gap-8 rounded-lg bg-white px-4 md:h-20 md:px-6">
+        <div className="flex h-16 items-center gap-8 md:h-20">
           <Link href={ROUTES.root} aria-label="Pichanguito, inicio" className="shrink-0"><img src={LANDING_IMAGES.logo} alt="Pichanguito" width={480} height={154} className="h-10 w-auto" /></Link>
           <nav aria-label="Secciones" className="hidden items-center gap-6 md:flex">
             {LANDING_NAV.map((item) => (
@@ -62,14 +69,14 @@ function Hero() {
   }, [activePhoto]);
 
   return (
-    <section className="relative isolate grid w-full place-items-center overflow-hidden rounded-lg bg-scrim" aria-labelledby="landing-title">
+    <section className="relative isolate grid w-full place-items-center overflow-hidden bg-scrim" aria-labelledby="landing-title">
       <img
         src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}
         fetchPriority={activePhoto === 0 ? "high" : "auto"}
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="absolute inset-0 bg-scrim/60" aria-hidden />
-      <div className="relative flex min-h-80 w-full flex-col items-start justify-center gap-6 px-6 py-16 text-white md:min-h-96 md:px-10 md:py-24">
+      <div className={`${SHELL} relative flex min-h-80 flex-col items-start justify-center gap-6 py-16 text-white md:min-h-96 md:py-24`}>
         <h1 id="landing-title" className="max-w-2xl text-h1">Tu próxima pichanga empieza aquí</h1>
         <p className="max-w-sm text-body">Encuentra un partido en tu ciudad y reserva tu cupo.</p>
         <Button asChild variant="pitch" size="lg" className="bg-white text-night-text hover:bg-gray-50">
@@ -98,8 +105,7 @@ function UpcomingMatches() {
   const next = matches.slice(0, 3);
 
   return (
-    // Sin tarjeta contenedora: cada pichanga ya es su propia tarjeta sobre el canvas.
-    <section className="space-y-6 py-2" aria-label="Próximas pichangas">
+    <section className="space-y-6" aria-label="Próximas pichangas">
       <SectionTitle id="pichangas" aside={city ? <CitySelect value={city} cities={cities} onChange={setCity} /> : undefined}>Próximas pichangas</SectionTitle>
       {venuesLoading || isLoading || (!city && cities.length > 0) ? (
         <div className="grid grid-cols-1 gap-3" role="status" aria-label="Cargando pichangas">
@@ -131,7 +137,7 @@ function UpcomingMatches() {
 
 function HowItWorks() {
   return (
-    <section className={`${CARD} space-y-6`} aria-label="Cómo funciona">
+    <section className="space-y-6" aria-label="Cómo funciona">
       <SectionTitle id="como-funciona">Cómo funciona</SectionTitle>
       <ol className="grid gap-6 md:grid-cols-3 md:gap-8">
         {LANDING_STEPS.map((step) => (
@@ -150,9 +156,9 @@ function HowItWorks() {
 
 function Friends() {
   return (
-    <section className="grid items-center overflow-hidden rounded-lg bg-white md:grid-cols-2" aria-label="Con amigos">
-      <img src={LANDING_IMAGES.friends} alt="Cancha vista desde arriba" width={1200} height={600} loading="lazy" decoding="async" className="aspect-video h-full w-full object-cover" />
-      <div className="space-y-3 p-6 md:p-10">
+    <section className="grid items-center gap-6 md:grid-cols-2 md:gap-10" aria-label="Con amigos">
+      <img src={LANDING_IMAGES.friends} alt="Cancha vista desde arriba" width={1200} height={600} loading="lazy" decoding="async" className="aspect-video h-full w-full rounded-lg object-cover" />
+      <div className="space-y-3">
         <NightHeading level={2}>¿Vienes con amigos?</NightHeading>
         <p className="text-body text-night-muted">Reserva cupos extra en un mismo partido y jueguen juntos una nueva pichanga.</p>
       </div>
@@ -162,7 +168,7 @@ function Friends() {
 
 function Faq() {
   return (
-    <section className="space-y-6 py-2" aria-label="Preguntas frecuentes">
+    <section className="space-y-6" aria-label="Preguntas frecuentes">
       <SectionTitle id="faq">Preguntas frecuentes</SectionTitle>
       <div className="space-y-2">
         {LANDING_FAQ.map((item) => (
@@ -177,8 +183,8 @@ function Footer() {
   const linkClass = "inline-flex min-h-8 items-center rounded-sm text-label underline-offset-4 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
   return (
-    <footer className={`${SHELL} pb-6`}>
-      <div className="rounded-lg bg-night-text px-6 text-night-lowest md:px-10">
+    <footer className="bg-night-text text-night-lowest">
+      <div className={SHELL}>
         <div className="grid gap-8 py-10 md:grid-cols-2 md:py-12">
           <div className="space-y-4">
             <Link href={ROUTES.root} aria-label="Pichanguito, inicio" className="inline-flex rounded-md bg-white px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
@@ -222,14 +228,14 @@ function Footer() {
 export default function Landing() {
   useEffect(() => { document.title = "Pichanguito - Encuentra tu pichanga"; }, []);
   return (
-    <div className="landing-page min-h-dvh bg-gray-100 font-sans text-night-text">
+    <div className="landing-page min-h-dvh bg-white font-sans text-night-text">
       <Header />
-      <main className={`${SHELL} flex flex-col gap-section-gap pb-section-gap`}>
+      <main>
         <Hero />
-        <UpcomingMatches />
-        <HowItWorks />
-        <Friends />
-        <Faq />
+        <Band><UpcomingMatches /></Band>
+        <Band tone="soft"><HowItWorks /></Band>
+        <Band><Friends /></Band>
+        <Band tone="soft"><Faq /></Band>
       </main>
       <Footer />
     </div>

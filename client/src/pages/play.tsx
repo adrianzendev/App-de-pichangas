@@ -2,7 +2,8 @@ import { DEFAULT_CITY } from "@/lib/pichangas";
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { surfaceClass } from "@/components/pichangas/surface";
-import { Redirect, useLocation, useRoute } from "wouter";
+import { Link, Redirect, useLocation, useRoute } from "wouter";
+import { BrandLogo } from "@/components/brand-logo";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpDown, Search, SlidersHorizontal, Ticket, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -396,11 +397,25 @@ function ProfileView({ user }: { user: CurrentUser }) {
 
 // ───────────── Detalle en movil: pantalla completa ─────────────
 
-function MatchPage({ matchId, userId }: { matchId: string; userId: string }) {
+function MatchPage({ matchId, userId }: { matchId: string; userId: string | undefined }) {
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
       <MobileSubHeader title="Detalle del partido" />
       <div className="flex flex-1 flex-col"><MatchDetailView matchId={matchId} currentUserId={userId} titleLevel={2} /></div>
+    </div>
+  );
+}
+
+/** Escritorio, visitante sin cuenta: el detalle centrado con margen lateral (logo a la pagina principal arriba), sin el menu del jugador. */
+function GuestMatchPage({ matchId }: { matchId: string }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
+      <div className="mx-auto flex w-full max-w-container flex-1 flex-col px-page-h py-6">
+        <Link href={ROUTES.root} aria-label="Pichanguito, ir al inicio" className="mb-6 inline-flex self-start rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+          <BrandLogo size="md" />
+        </Link>
+        <div className="flex flex-1 flex-col"><MatchDetailView matchId={matchId} currentUserId={undefined} /></div>
+      </div>
     </div>
   );
 }
@@ -445,23 +460,28 @@ export default function PlayPage() {
   // Recuerda la ultima pantalla de lista para que "Volver" del detalle regrese ahi.
   useEffect(() => { rememberListRoute(location); }, [location]);
 
-  useEffect(() => {
-    if (isLoading) return;
-    if (!user) {
-      // Recuerda a que partido iba (enlace compartido): tras iniciar sesion vuelve ahi, no al feed.
-      rememberPostLogin(location + window.location.search);
-      setLocation(ROUTES.login, { replace: true });
-    } else if (user.userType === "admin") setLocation(ADMIN_ROUTES.overview, { replace: true });
-  }, [isLoading, user, setLocation]);
-
-  // Mismo esqueleto que las pantallas de detalle: la sesion y el contenido cargan sin cambiar de aspecto (antes: spinner y luego esqueleto).
-  if (isLoading || !user || user.userType === "admin") return <div className="min-h-dvh bg-night px-page-h py-6"><DetailSkeleton className={PAGE_NARROW} /></div>;
-
   // El segmento de la URL es `slug-id8`; las pantallas trabajan con el id corto (el servidor lo resuelve).
   const reserved = (PLAY_RESERVED as readonly string[]).includes(matchParams?.id ?? "");
   const matchId = matchParams?.id && !reserved ? matchIdFromParam(matchParams.id) : undefined;
   const passId = passParams?.id ? matchIdFromParam(passParams.id) : undefined;
   const payId = payParams?.id ? matchIdFromParam(payParams.id) : undefined;
+  // El detalle de un partido se puede ver sin cuenta (enlace compartido en redes o grupos); reservar, pagar, el pase y los chats piden sesion.
+  const guestMatchView = !!matchId;
+
+  useEffect(() => {
+    if (isLoading) return;
+    if (!user) {
+      if (guestMatchView) return;
+      // Recuerda a que partido iba (enlace compartido): tras iniciar sesion vuelve ahi, no al feed.
+      rememberPostLogin(location + window.location.search);
+      setLocation(ROUTES.login, { replace: true });
+    } else if (user.userType === "admin") setLocation(ADMIN_ROUTES.overview, { replace: true });
+  }, [isLoading, user, guestMatchView, setLocation]);
+
+  // Mismo esqueleto que las pantallas de detalle: la sesion y el contenido cargan sin cambiar de aspecto (antes: spinner y luego esqueleto).
+  if (isLoading || (!user && !guestMatchView) || user?.userType === "admin") return <div className="min-h-dvh bg-night px-page-h py-6"><DetailSkeleton className={PAGE_NARROW} /></div>;
+  // Visitante sin cuenta: solo el detalle del partido; "Unirme" lo lleva a iniciar sesion y vuelve aqui.
+  if (!user) return isDesktop ? <GuestMatchPage matchId={matchId!} /> : <MatchPage matchId={matchId!} userId={undefined} />;
 
   // Confirmar y pagar: en movil es pantalla aparte; en escritorio vive en el shell del jugador, pegado a la izquierda como el detalle.
   if (payId && !isDesktop) return <PayPage matchId={payId} user={user} />;

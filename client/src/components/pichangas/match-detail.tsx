@@ -25,6 +25,7 @@ import { MQ } from "@/lib/breakpoints";
 import { cn } from "@/lib/utils";
 import { pluralizeEs } from "@/lib/pluralize";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
+import { rememberPostLogin } from "@/lib/post-login";
 import {
   coverPhotos, hasEnded, hasStarted, priceLabel, spotsLeft, time12Label,
   useJoinLeave, useMatch, type MatchDetail,
@@ -183,7 +184,8 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   };
   // Con cupo libre se va a "Confirmar y pagar" (gratis: se anota directo); sin cupo solo queda entrar de suplente.
   const requestJoin = () => {
-    if (!currentUserId) { setLocation(ROUTES.login); return; }
+    // Sin sesion: tras iniciar sesion vuelve a este partido (no al feed).
+    if (!currentUserId) { rememberPostLogin(window.location.pathname + window.location.search); setLocation(ROUTES.login); return; }
     if (left === 0) { doJoin(false); return; }
     if (Number(match.pricePerPlayer) <= 0) { doJoin(true); return; }
     // Va directo a "Confirmar y pagar" (sin esperar aqui con "Reservando…"): esa pantalla reserva los cupos por 10 minutos
