@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowRight, ChevronDown, MapPin } from "lucide-react";
+import { ArrowRight, ChevronDown, Download, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MatchCard, MatchCardSkeleton } from "@/components/pichangas/match-card";
 import { CollapsibleCard } from "@/components/pichangas/detail-cards";
 import { CitySelect, NightHeading, NightMenu } from "@/components/pichangas/night-ui";
 import { LANDING_FAQ, LANDING_HERO_PHOTOS, LANDING_IMAGES, LANDING_NAV, LANDING_SOCIAL, LANDING_STEPS } from "@/lib/landing-content";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
+import { usePwaInstall } from "@/hooks/use-pwa-trigger";
+import { toast } from "@/hooks/use-toast";
 import { PhotoDots } from "@/components/ui/photo-dots";
 import { citiesOf, nearestCity, useMatches, useVenues } from "@/lib/pichangas";
 
@@ -32,6 +34,21 @@ function SectionTitle({ id, children, aside }: { id?: string; children: ReactNod
   );
 }
 
+// "Instalar app": con prompt del navegador lo lanza; sin el (iOS, Safari, Firefox) explica los pasos.
+function InstallButton() {
+  const { show, install, isIos } = usePwaInstall();
+  if (!show) return null;
+  const onClick = async () => {
+    if ((await install()) === "manual") {
+      toast({
+        title: "Instala Pichanguito",
+        description: isIos ? "Toca Compartir y luego «Agregar a pantalla de inicio»" : "En el menú del navegador elige «Instalar app» o «Agregar a pantalla de inicio»",
+      });
+    }
+  };
+  return <Button variant="outline" size="sm" onClick={onClick} className="hidden border-white/70 bg-transparent text-white hover:bg-white/15 lg:inline-flex" data-testid="install-app"><Download aria-hidden />Instalar app</Button>;
+}
+
 function Header({ c }: { c: LandingCity }) {
   // Transparente sobre la foto del hero; al bajar de ella, barra de color solido (como Volo).
   const [solid, setSolid] = useState(false);
@@ -41,13 +58,13 @@ function Header({ c }: { c: LandingCity }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-  const linkClass = "text-label font-semibold text-white underline-offset-4 hover:underline focus-visible:underline";
+  const linkClass = "whitespace-nowrap text-label font-semibold text-white underline-offset-4 hover:underline focus-visible:underline";
 
   return (
     // Barra normal de ancho completo: logo y enlaces a la izquierda, acciones a la derecha.
     <header className={`fixed inset-x-0 top-0 z-sticky transition-colors duration-200 ${solid ? "bg-night-text" : "bg-gradient-to-b from-black/50 to-transparent"}`}>
       <div className={SHELL}>
-        <div className="flex h-16 items-center gap-8 md:h-20">
+        <div className="flex h-16 items-center gap-6 md:h-20">
           <Link href={ROUTES.root} aria-label="Pichanguito, inicio" className="shrink-0"><img src={LANDING_IMAGES.logo} alt="Pichanguito" width={480} height={154} className="h-10 w-auto brightness-0 invert" /></Link>
           <CityChip c={c} />
           <nav aria-label="Secciones" className="hidden items-center gap-6 md:flex">
@@ -56,6 +73,7 @@ function Header({ c }: { c: LandingCity }) {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <InstallButton />
             <Button asChild variant="outline" size="sm" className="border-white/70 bg-transparent text-white hover:bg-white/15"><Link href={ROUTES.login}>Ingresar</Link></Button>
             <Button asChild size="sm" className="hidden bg-white text-night-text hover:bg-gray-50 sm:inline-flex"><Link href={ROUTES.register}>Crear cuenta</Link></Button>
           </div>
@@ -68,7 +86,7 @@ function Header({ c }: { c: LandingCity }) {
 const PILL = "inline-flex h-14 w-full max-w-sm items-center justify-between gap-3 rounded-full bg-white px-5 text-body font-semibold text-night-text hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2";
 
 // Selector de ciudad del hero: abre la lista de ciudades con canchas; con una sola, lleva a sus pichangas.
-const CHIP = "hidden h-9 items-center gap-2 rounded-full bg-white/15 px-3 text-label font-semibold text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:inline-flex";
+const CHIP = "hidden h-9 items-center gap-2 rounded-full bg-white/15 px-3 text-label font-semibold text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:inline-flex";
 
 // Version chica del selector para la cabecera, junto al logo (como el "Elegir ciudad" de Volo).
 function CityChip({ c }: { c: LandingCity }) {

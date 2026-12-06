@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 
 let _deferredPrompt: any = null;
 let _showFn: ((v: boolean) => void) | null = null;
+const _listeners = new Set<() => void>();
+const notify = () => _listeners.forEach((fn) => fn());
 
 const DISMISSED_KEY = "pwa-banner-dismissed";
 const PENDING_KEY = "pwa-pending-trigger";
@@ -30,6 +32,7 @@ if (typeof window !== "undefined") {
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     _deferredPrompt = e;
+    notify();
     // Show immediately if a trigger was queued while prompt was not ready
     const pending = localStorage.getItem(PENDING_KEY);
     if (pending === "1" && _showFn && !isSuppressed()) {
@@ -88,4 +91,36 @@ export function usePwaTrigger() {
   }
 
   return { visible, handleInstall, handleDismiss, isIos: IS_IOS };
+}
+
+function isStandalone(): boolean {
+  return window.matchMedia("(display-mode: standalone)").matches || (window.navigator as any).standalone === true;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("appinstalled", () => { _deferredPrompt = null; notify(); });
+}
+
+/**
+ * Boton "Instalar app" (landing): visible mientras la app no este instalada.
+ * Con prompt del navegador (Chrome/Android/escritorio) `install()` lo lanza; sin el (iOS, Safari, Firefox) devuelve "manual".
+ */
+export function usePwaInstall() {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const fn = () => force((n) => n + 1);
+    _listeners.add(fn);
+    return () => { _listeners.delete(fn); };
+  }, []);
+
+  const installed = typeof window !== "undefined" && isStandalone();
+  async function install(): Promise<"prompted" | "manual"> {
+    if (!_deferredPrompt) return "manual";
+    _deferredPrompt.prompt();
+    await _deferredPrompt.userChoice.catch(() => null);
+    _deferredPrompt = null;
+    notify();
+    return "prompted";
+  }
+  return { show: !installed, install, isIos: IS_IOS };
 }
