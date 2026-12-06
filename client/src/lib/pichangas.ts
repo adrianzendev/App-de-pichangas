@@ -469,16 +469,30 @@ export function googleCalendarUrl(match: MatchSummary): string {
     text: match.title,
     dates: `${gcalDate(start)}/${gcalDate(end)}`,
     details: `Pichanga ${FORMAT_LABEL[match.format] ?? match.format} · ${LEVEL_LABEL[match.level] ?? match.level}. Organiza ${match.organizerName}.`,
-    location: [match.venue.name, match.venue.address, match.venue.district, match.venue.city].filter(Boolean).join(", "),
+    location: [match.venue.name, venueAddressText(match.venue), match.venue.district, match.venue.city].filter(Boolean).join(", "),
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
-/** Link de mapas con la cancha: coordenadas si las hay; si no, nombre + direccion + distrito. */
+const LINK_RE = /https?:\/\/\S+/i;
+
+/** Enlace de mapas pegado en la direccion (el admin a veces pone ahi el enlace de Google Maps); null si no hay. */
+export function venueAddressLink(venue: Pick<Venue, "address">): string | null {
+  return venue.address?.match(LINK_RE)?.[0] ?? null;
+}
+
+/** Direccion para mostrar: sin el enlace de mapas (ese va en "Cómo llegar"). */
+export function venueAddressText(venue: Pick<Venue, "address">): string {
+  return (venue.address ?? "").replace(LINK_RE, "").replace(/\s{2,}/g, " ").trim().replace(/^[,\s]+|[,\s]+$/g, "");
+}
+
+/** Link de mapas con la cancha: el enlace pegado en la direccion si lo hay; si no, coordenadas; si no, nombre + direccion + distrito. */
 export function mapsUrl(venue: Venue): string {
+  const pasted = venueAddressLink(venue);
+  if (pasted) return pasted;
   const query = venue.latitude && venue.longitude
     ? `${venue.latitude},${venue.longitude}`
-    : [venue.name, venue.address, venue.district, venue.city].filter(Boolean).join(", ");
+    : [venue.name, venueAddressText(venue), venue.district, venue.city].filter(Boolean).join(", ");
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
 import { NightInput } from "@/components/pichangas/night-controls";
@@ -9,10 +9,25 @@ import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX_MB, EMAIL_MAX, GEO_NAME_MAX, PHONE_DIGIT
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
 import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
 import { ALIAS_MAX, BIO_MAX } from "@shared/limits";
+import { Combobox } from "@/components/ui/combobox";
+import { PERU_DISTRICTS, PERU_PROVINCES } from "@shared/peru-geo";
 
 const SURFACES = Object.entries(SURFACE_LABEL).map(([value, label]) => ({ value, label }));
 
 // ───────────── Cancha ─────────────
+
+const geoNorm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+const byName = (a: string, b: string) => a.localeCompare(b, "es");
+/** Ciudades = nombres de provincia del Peru (ubigeo INEI), sin repetir. */
+const CITY_NAMES = Array.from(new Set(PERU_PROVINCES.map(([, name]) => name))).sort(byName);
+/** Distritos de todas las provincias que se llaman `city`. */
+function districtsOf(city: string): string[] {
+  const codes = PERU_PROVINCES.filter(([, name]) => geoNorm(name) === geoNorm(city)).map(([code]) => code);
+  return Array.from(new Set(PERU_DISTRICTS.filter(([code]) => codes.some((p) => code.startsWith(p))).map(([, name]) => name))).sort(byName);
+}
+/** Opciones del combobox; si la cancha ya trae un valor escrito a mano que no esta en la lista, se agrega para no perderlo. */
+const geoOptions = (names: string[], current: string) =>
+  (current.trim() && !names.some((n) => geoNorm(n) === geoNorm(current)) ? [current, ...names] : names).map((n) => ({ value: n, label: n }));
 
 interface VenueState { name: string; district: string; city: string; address: string; surface: string; pricePerHour: string; phone: string }
 const EMPTY_VENUE: VenueState = { name: "", district: "", city: DEFAULT_CITY, address: "", surface: "grass_sintetico", pricePerHour: "", phone: "" };
@@ -39,6 +54,8 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
   }, [open, venue?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = <K extends keyof VenueState>(k: K, v: string) => setF((s) => ({ ...s, [k]: v }));
+  const cityOptions = useMemo(() => geoOptions(CITY_NAMES, f.city), [f.city]);
+  const districtOptions = useMemo(() => geoOptions(districtsOf(f.city), f.district), [f.city, f.district]);
   const price = f.pricePerHour.trim() === "" ? null : Number(f.pricePerHour);
   const bad = {
     name: f.name.trim().length < VENUE_LIMITS.name.min,
@@ -70,11 +87,31 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
         <AdminInput id="av-name" value={f.name} maxLength={VENUE_LIMITS.name.max} onChange={(e) => set("name", e.target.value)} />
       </AdminField>
       <div className="grid grid-cols-2 gap-field-gap">
-        <AdminField label="Distrito" required htmlFor="av-district" error={tried && bad.district && "Indica el distrito."}>
-          <AdminInput id="av-district" value={f.district} maxLength={VENUE_LIMITS.district.max} onChange={(e) => set("district", e.target.value)} />
+        <AdminField label="Ciudad" required error={tried && bad.city && "Indica la ciudad."}>
+          {(c) => (
+            <Combobox
+              {...c}
+              options={cityOptions}
+              value={f.city}
+              onValueChange={(v) => setF((s) => ({ ...s, city: v, district: districtsOf(v).some((d) => geoNorm(d) === geoNorm(s.district)) ? s.district : "" }))}
+              searchPlaceholder="Ej. Cusco"
+              emptyMessage="No hay una ciudad con ese nombre."
+            />
+          )}
         </AdminField>
-        <AdminField label="Ciudad" required htmlFor="av-city" error={tried && bad.city && "Indica la ciudad."}>
-          <AdminInput id="av-city" value={f.city} maxLength={VENUE_LIMITS.city.max} onChange={(e) => set("city", e.target.value)} />
+        <AdminField label="Distrito" required hint={!f.city.trim() ? "Elige primero la ciudad." : undefined} error={tried && bad.district && "Indica el distrito."}>
+          {(c) => (
+            <Combobox
+              {...c}
+              key={f.city}
+              disabled={!f.city.trim()}
+              options={districtOptions}
+              value={f.district}
+              onValueChange={(v) => set("district", v)}
+              searchPlaceholder="Ej. San Jerónimo"
+              emptyMessage="No hay un distrito con ese nombre."
+            />
+          )}
         </AdminField>
       </div>
       <AdminField label="Dirección" optional htmlFor="av-address">

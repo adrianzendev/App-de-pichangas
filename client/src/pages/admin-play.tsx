@@ -33,7 +33,7 @@ import {
   useAdminAction, useAdminMatches, useAdminOverview, useAdminPlayers, useAdminReceipts, useAdminVenues,
   type AdminMatch, type AdminMatchInput, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput,
 } from "@/lib/admin-pichangas";
-import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, priceLabel, time12Label } from "@/lib/pichangas";
+import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, priceLabel, time12Label, venueAddressText } from "@/lib/pichangas";
 import { getTimeAgo } from "@/lib/connection-utils";
 import { pluralizeEs } from "@/lib/pluralize";
 import { errorText, formNotices, resultToasts } from "@/lib/mutation-toasts";
@@ -310,7 +310,7 @@ function VenuesView() {
           <AdminTbody>
             {data.map((v) => (
               <AdminTr key={v.id} data-testid={`admin-venue-${v.id}`} onOpen={() => setForm(v)}>
-                <AdminTd tone="primary">{v.name}{v.address && <AdminSub>{v.address}</AdminSub>}</AdminTd>
+                <AdminTd tone="primary">{v.name}{venueAddressText(v) && <AdminSub>{venueAddressText(v)}</AdminSub>}</AdminTd>
                 <AdminTd tone="secondary">{v.district}<AdminSub>{v.city}</AdminSub></AdminTd>
                 <AdminTd tone="secondary">{SURFACE_LABEL[v.surface] ?? v.surface}</AdminTd>
                 <AdminTd align="right" tone="secondary">{v.pricePerHour ? priceLabel(v.pricePerHour) : "—"}</AdminTd>

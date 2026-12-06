@@ -734,6 +734,13 @@ html, body {
   }
 }
 
+/* Texto largo en un campo de una linea (p. ej. un enlace): termina en "…" en vez de cortarse; al enfocar se escribe normal. */
+@layer base {
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) {
+    text-overflow: ellipsis;
+  }
+}
+
 @layer base {
   :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select):focus {
     outline: none;

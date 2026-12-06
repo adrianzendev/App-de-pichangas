@@ -5,7 +5,7 @@ import { InfoTitle, InfoValue, OrganizerCard } from "@/components/pichangas/deta
 import { cn } from "@/lib/utils";
 import { fmtLima } from "@/lib/date-format";
 import { pluralizeEs } from "@/lib/pluralize";
-import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, timeRange12, type MatchSummary } from "@/lib/pichangas";
+import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, timeRange12, venueAddressText, type MatchSummary } from "@/lib/pichangas";
 
 /** Fecha en hora de Lima con el mes completo ("Mañana 1 de diciembre", "viernes, 4 de diciembre"). */
 const dateText = (iso: string) => {
@@ -64,7 +64,7 @@ export function MatchInfo({ match, organizer, className, layout = "detail" }: {
         >
           {match.venue.name}
           <br />
-          {match.venue.address ? `${match.venue.address}, ` : ""}{match.venue.district}
+          {venueAddressText(match.venue) ? `${venueAddressText(match.venue)}, ` : ""}{match.venue.district}
         </InfoRow>
         <InfoRow icon={Timer} title="Duración" className={isPass ? "xl:col-span-2" : undefined}>
           {match.durationMinutes} {pluralizeEs(match.durationMinutes, "minuto")}

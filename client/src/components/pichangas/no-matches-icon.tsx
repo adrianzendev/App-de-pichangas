@@ -8,9 +8,9 @@ export function ChatsIcon() {
   return <img src="/brand/chat-icon.webp" alt="" width={256} height={256} className="size-24 object-contain" loading="lazy" decoding="async" />;
 }
 
-/** Ilustracion de un chat sin mensajes todavia (mano que saluda + globo + cancha). */
+/** Chat sin mensajes todavia: el mismo icono de los chats (burbuja con balon). */
 export function NoMessagesIcon() {
-  return <img src="/brand/sin-mensajes.webp" alt="" width={140} height={120} className="h-28 w-auto" loading="lazy" decoding="async" />;
+  return <img src="/brand/chat-icon.webp" alt="" width={256} height={256} className="size-28 object-contain" loading="lazy" decoding="async" />;
 }
 
 // Ilustracion del estado vacio "no hay partidos programados" (balon + calendario tachado). Un solo origen para el feed y Mis entradas.

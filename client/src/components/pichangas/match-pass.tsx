@@ -28,7 +28,7 @@ import { copyWithToast } from "@/lib/clipboard";
 import { LIMA_TZ } from "@/lib/date-format";
 import {
   googleCalendarUrl, inviteMessage,
-  passNumber, timeRange12, useMatch, type MatchDetail,
+  passNumber, timeRange12, useMatch, venueAddressText, type MatchDetail,
 } from "@/lib/pichangas";
 
 interface MatchPassUser {
@@ -191,7 +191,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     title: match.title,
     venue: match.venue.name,
     // Sin repetir: la direccion suele traer ya el distrito.
-    address: Array.from(new Set([match.venue.address, match.venue.district].filter(Boolean).flatMap((s) => String(s).split(",").map((p) => p.trim())).filter(Boolean))).join(", "),
+    address: Array.from(new Set([venueAddressText(match.venue), match.venue.district].filter(Boolean).flatMap((s) => String(s).split(",").map((p) => p.trim())).filter(Boolean))).join(", "),
     date: new Date(match.startsAt).toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }),
     time: timeRange12(match.startsAt, match.durationMinutes),
     role: guestSeat || !isOrganizer ? "Inscrito" : "Anfitrión",
@@ -281,9 +281,9 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     </Dialog>
   );
 
-  // Varias entradas de un mismo usuario (el y sus acompañantes ya pagados): el partido se muestra una sola vez
-  // y cada persona tiene su entrada. Celular: lista que se despliega; escritorio: todas a la vista.
-  const multi = showQr && !!minePlayer?.paid && paidGuests > 0;
+  // Entradas del usuario (la suya y las de sus acompañantes ya pagados): el partido se muestra una sola vez y cada persona
+  // tiene su entrada. Una sola: tarjeta con el QR. Varias: en celular lista que se despliega; en escritorio todas a la vista.
+  const multi = showQr && (!!minePlayer?.paid || isOrganizer);
   const seats = multi
     ? [
         { key: "holder", label: me.name, hint: "Tu entrada", ticketNumber: number, qr: passValue, guestSeat: undefined as number | undefined },
@@ -322,7 +322,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
 
   const seatsBlock = (
     <section className="space-y-section-gap" aria-label="Entradas">
-      {isDesktop ? (
+      {isDesktop || seats.length === 1 ? (
         <div className="grid grid-cols-2 gap-section-gap">
           {seats.map((s) => (
             <section key={s.key} aria-label={`Entrada de ${s.label}`} className="flex flex-col items-center gap-4 rounded-lg border border-night-border bg-night-lowest p-5">
@@ -357,11 +357,11 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
           })}
         </div>
       )}
-      {editingNames ? guestsBlock : (
+      {paidGuests > 0 && (editingNames ? guestsBlock : (
         <PitchButton variant="secondary" onClick={() => setEditingNames(true)}>
           {pluralizeEs(paidGuests, "Poner nombre", "Poner nombres")} (opcional)
         </PitchButton>
-      )}
+      ))}
     </section>
   );
 
