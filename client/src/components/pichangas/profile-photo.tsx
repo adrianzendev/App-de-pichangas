@@ -7,9 +7,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
+import { prepareImage } from "@/lib/image-upload";
 import { cn } from "@/lib/utils";
-
-const MAX_BYTES = 5 * 1024 * 1024;
 
 // Foto de perfil del jugador: tocar el avatar abre el selector; el servidor la recorta a 400x400 (POST /api/user/upload-photo).
 export function ProfilePhoto({ name, avatar }: { name: string; avatar?: string | null }) {
@@ -18,7 +17,7 @@ export function ProfilePhoto({ name, avatar }: { name: string; avatar?: string |
   const upload = useMutation({
     mutationFn: async (file: File) => {
       const formData = new FormData();
-      formData.append("profilePhoto", file);
+      formData.append("profilePhoto", await prepareImage(file));
       return apiRequest("POST", "/api/user/upload-photo", formData);
     },
     onSuccess: () => {
@@ -33,7 +32,6 @@ export function ProfilePhoto({ name, avatar }: { name: string; avatar?: string |
     e.target.value = "";
     if (!file) return;
     if (!file.type.startsWith("image/")) return toast({ variant: "destructive", title: "Elige una imagen (JPG, PNG o WebP)" });
-    if (file.size > MAX_BYTES) return toast({ variant: "destructive", title: "La imagen pesa más de 5 MB" });
     upload.mutate(file);
   };
 

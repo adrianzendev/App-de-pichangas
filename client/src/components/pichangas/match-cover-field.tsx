@@ -3,6 +3,7 @@ import { AttachField } from "@/components/ui/attach-field";
 import { NightBadge, PitchButton } from "@/components/pichangas/night-ui";
 import { toast } from "@/hooks/use-toast";
 import { uploadMatchCover } from "@/lib/admin-pichangas";
+import { IMAGE_ACCEPT } from "@shared/limits";
 
 export const MAX_COVERS = 6;
 
@@ -48,7 +49,7 @@ export function MatchCoverField({ id, value, onChange }: { /** Id del selector d
           ))}
         </ul>
       )}
-      <input id={id} ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => void onFiles(e.target.files)} />
+      <input id={id} ref={inputRef} type="file" accept={IMAGE_ACCEPT} multiple className="sr-only" onChange={(e) => void onFiles(e.target.files)} />
       {value.length < MAX_COVERS && (
         <AttachField onClick={() => { if (!uploading) inputRef.current?.click(); }}>
           {uploading ? "Subiendo…" : value.length === 0 ? "Agregar portadas" : "Agregar más"}

@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { nowLimaWall } from "@/lib/date-format";
 import { DAYS_ES, MONTHS_ES, TIME_SLOTS, parseTimeSlot, formatTimeSlot, roundUpToQuarterHour, minAllowedNow, DEADLINE_QUICK } from "./deadline-utils";
 
 /* ─── Inline Date+Time picker ─── */
@@ -49,7 +50,7 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
   }, []);
   const handleSelectDate = (day: number) => {
     const d = new Date(viewYear, viewMonth, day);
-    const isTodaySel = d.toDateString() === new Date().toDateString();
+    const isTodaySel = d.toDateString() === nowLimaWall().toDateString();
     if (isTodaySel) {
       const candidate = getFullDateTime(d, hour, minute, period);
       if (!candidate || candidate < minAllowedNow()) {
@@ -72,7 +73,7 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
     updateValue(selectedDate, h, m, p);
   };
   const handleQuickDuration = (hoursFromNow: number) => {
-    const d = new Date();
+    const d = nowLimaWall();
     d.setTime(d.getTime() + hoursFromNow * 3600000);
     const rounded = roundUpToQuarterHour(d);
     d.setHours(rounded.getHours(), rounded.getMinutes(), 0, 0);
@@ -93,13 +94,13 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
 
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
-  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const today = nowLimaWall(); today.setHours(0, 0, 0, 0);
   const isSelected = (day: number) => selectedDate?.getDate() === day && selectedDate.getMonth() === viewMonth && selectedDate.getFullYear() === viewYear;
   const isPast = (day: number) => { const d = new Date(viewYear, viewMonth, day); d.setHours(0,0,0,0); return d < today; };
   // No se publica hacia atras: sin retroceder antes del mes actual (`invisible` conserva el espacio y lo saca del foco).
   const atCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
   const isToday = (day: number) => today.getDate() === day && today.getMonth() === viewMonth && today.getFullYear() === viewYear;
-  const selectedIsToday = !!selectedDate && selectedDate.toDateString() === new Date().toDateString();
+  const selectedIsToday = !!selectedDate && selectedDate.toDateString() === nowLimaWall().toDateString();
   const minAllowed = minAllowedNow();
 
   const QUICK = DEADLINE_QUICK;

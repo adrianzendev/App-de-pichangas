@@ -18,9 +18,7 @@ import { PLAY_ROUTES } from "@/lib/routes";
 import { hasStarted, priceLabel, seatsFromSearch, spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
 import { copyWithToast } from "@/lib/clipboard";
 import { pluralizeEs } from "@/lib/pluralize";
-
-const RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const RECEIPT_MAX_MB = 8;
+import { IMAGE_ACCEPT, IMAGE_MIME_TYPES, IMAGE_SOURCE_MAX_BYTES, IMAGE_SOURCE_MAX_MB } from "@shared/limits";
 
 /** Paso numerado del pago manual (1 Transfiere, 2 Adjunta el comprobante). */
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
@@ -151,8 +149,8 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
 
   const pickFile = (f: File | undefined) => {
     if (!f) return;
-    if (!RECEIPT_TYPES.includes(f.type)) { toast({ variant: "destructive", title: "Formato no válido", description: "Adjunta una captura en JPG, PNG o WebP." }); return; }
-    if (f.size > RECEIPT_MAX_MB * 1024 * 1024) { toast({ variant: "destructive", title: "La imagen pesa demasiado", description: `El máximo es ${RECEIPT_MAX_MB} MB.` }); return; }
+    if (!IMAGE_MIME_TYPES.includes(f.type)) { toast({ variant: "destructive", title: "Formato no válido", description: "Adjunta una captura en JPG, PNG o WebP." }); return; }
+    if (f.size > IMAGE_SOURCE_MAX_BYTES) { toast({ variant: "destructive", title: "La imagen pesa demasiado", description: `El máximo es ${IMAGE_SOURCE_MAX_MB} MB.` }); return; }
     setFile(f);
   };
   const account = accounts.find((a) => a.id === accountId) ?? accounts[0];
@@ -215,7 +213,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
 
       <Step n={2} title="Adjunta el comprobante">
         <NightInput
-          id="pay-receipt" ref={receiptInput} type="file" accept={RECEIPT_TYPES.join(",")} className="sr-only" tabIndex={-1} aria-hidden data-testid="input-receipt"
+          id="pay-receipt" ref={receiptInput} type="file" accept={IMAGE_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden data-testid="input-receipt"
           onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }}
         />
         {file && preview ? (
@@ -230,7 +228,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
         ) : (
           <AttachField className="min-h-32 flex-col" onClick={() => receiptInput.current?.click()}>Adjuntar captura del pago</AttachField>
         )}
-        <p className="text-caption text-night-muted">JPG, PNG o WebP · Máx. {RECEIPT_MAX_MB} MB</p>
+        <p className="text-caption text-night-muted">JPG, PNG o WebP · Máx. {IMAGE_SOURCE_MAX_MB} MB</p>
       </Step>
     </div>
   );

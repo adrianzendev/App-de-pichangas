@@ -24,6 +24,7 @@ import { registerAdminPichangas } from "./admin-pichangas";
 import { registerPichangaRules } from "./pichanga-rules";
 import { adminOnlyWrites } from "./auth-guards";
 import { IS_DEV } from "./runtime";
+import { UPLOAD_MAX_BYTES } from "@shared/limits";
 import { IMPERSONATION_MAX_MS } from "./superadmin-rules";
 import { getAuthUser, accountBlockedMessage } from "./auth-user";
 
@@ -66,7 +67,7 @@ const uploadStorage = IS_VERCEL ? multer.memoryStorage() : multer.diskStorage({
 const upload = multer({
   storage: uploadStorage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB limit
+    fileSize: UPLOAD_MAX_BYTES,
   },
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {

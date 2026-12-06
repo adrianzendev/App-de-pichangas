@@ -1,3 +1,4 @@
+import { prepareImage } from "@/lib/image-upload";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { authFetch } from "@/lib/auth-fetch";
@@ -119,10 +120,10 @@ export interface AdminMatchInput {
   photos?: string[];
 }
 
-/** Sube UNA portada (JPG, PNG o WebP, hasta 8 MB) y devuelve su URL. Solo admin y hosts. */
+/** Sube UNA portada (JPG, PNG o WebP) y devuelve su URL. Solo admin y hosts. */
 export async function uploadMatchCover(file: File): Promise<string> {
   const form = new FormData();
-  form.append("cover", file);
+  form.append("cover", await prepareImage(file));
   const res = await authFetch("/api/admin/pichangas/matches/cover", { method: "POST", body: form });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.message ?? "No se pudo subir la portada");
@@ -132,7 +133,7 @@ export async function uploadMatchCover(file: File): Promise<string> {
 /** Cambia la foto de perfil de un jugador (solo admin). Devuelve la URL nueva. */
 export async function uploadPlayerPhoto(id: string, file: File): Promise<string> {
   const form = new FormData();
-  form.append("photo", file);
+  form.append("photo", await prepareImage(file));
   const res = await authFetch(`/api/admin/pichangas/players/${id}/photo`, { method: "POST", body: form });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.message ?? "No se pudo subir la foto");

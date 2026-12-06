@@ -1,3 +1,4 @@
+import { prepareImage } from "@/lib/image-upload";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -531,7 +532,7 @@ export function useSendReceipt(matchId: string) {
   return useMutation({
     mutationFn: async (file: File) => {
       const form = new FormData();
-      form.append("receipt", file);
+      form.append("receipt", await prepareImage(file));
       return (await apiRequest("POST", `/api/matches/${matchId}/receipt`, form)).json() as Promise<{ receiptStatus: "pending" }>;
     },
     onSuccess: () => { qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/matches") }); },

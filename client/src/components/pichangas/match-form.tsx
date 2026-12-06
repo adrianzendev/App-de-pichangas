@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { FORMAT_LABEL, GENDER_LABEL, LEVEL_LABEL } from "@/lib/pichangas";
 import type { AdminMatch, AdminMatchInput, AdminVenue } from "@/lib/admin-pichangas";
 import { MATCH_DESCRIPTION_MAX, MATCH_LIMITS } from "@shared/limits";
+import { isoToLimaInput, limaInputToIso } from "@/lib/date-format";
 
 const { durationMinutes: DURATION, maxPlayers: PLAYERS, pricePerPlayer: PRICE } = MATCH_LIMITS;
 
@@ -15,11 +16,6 @@ const toOptions = (labels: Record<string, string>) => Object.entries(labels).map
 const FORMATS = toOptions(FORMAT_LABEL);
 const LEVELS = toOptions(LEVEL_LABEL);
 const GENDERS = toOptions(GENDER_LABEL);
-
-// Los partidos se programan en hora de Lima (UTC-5, sin horario de verano), sin importar la zona del navegador.
-const LIMA_OFFSET_MS = 5 * 60 * 60 * 1000;
-const isoToLimaInput = (iso: string) => new Date(new Date(iso).getTime() - LIMA_OFFSET_MS).toISOString().slice(0, 16);
-const limaInputToIso = (v: string) => new Date(`${v}:00-05:00`).toISOString();
 
 interface FormState {
   venueId: string; title: string; description: string; startsAt: string;

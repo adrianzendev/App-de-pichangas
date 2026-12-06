@@ -1,5 +1,7 @@
 // Utilidades de fecha y hora del formulario de Publicar (plazos, horas en tramos de 15 min, anticipacion minima).
 
+import { nowLimaWall } from "@/lib/date-format";
+
 /* ─── Date/time helpers ─── */
 export const DAYS_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 export const MONTHS_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -37,7 +39,7 @@ export function roundUpToQuarterHour(d: Date): Date {
   return r;
 }
 export function minAllowedNow(): Date {
-  const d = new Date();
+  const d = nowLimaWall();
   d.setHours(d.getHours() + MIN_LEAD_HOURS);
   return d;
 }

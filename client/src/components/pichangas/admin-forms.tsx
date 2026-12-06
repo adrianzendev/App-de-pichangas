@@ -5,6 +5,7 @@ import { NightInput } from "@/components/pichangas/night-controls";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { toast } from "@/hooks/use-toast";
 import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange } from "@/lib/pichangas";
+import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX_MB } from "@shared/limits";
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
 import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
 import { ALIAS_MAX, BIO_MAX } from "@shared/limits";
@@ -176,13 +177,13 @@ export function AdminPlayerForm({ open, kind = "player", player, saving, onClose
       <div className="flex items-center gap-4" data-testid="admin-player-photo">
         <UserAvatar name={f.name || "Jugador"} avatar={photo} size="xl" />
         <div className="space-y-1">
-          <NightInput ref={photoInput} id="ap-photo" type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" data-testid="input-player-photo" onChange={(e) => void changePhoto(e.target.files?.[0])} />
+          <NightInput ref={photoInput} id="ap-photo" type="file" accept={IMAGE_ACCEPT} className="sr-only" data-testid="input-player-photo" onChange={(e) => void changePhoto(e.target.files?.[0])} />
           {player ? (
             <AdminButton onClick={() => photoInput.current?.click()} isLoading={uploading}><Camera className="size-icon-md" aria-hidden />{uploading ? "Subiendo…" : "Cambiar foto"}</AdminButton>
           ) : (
             <p className="text-label text-night-muted">La foto se puede cambiar después de crear la cuenta.</p>
           )}
-          {player && <p className="text-caption text-night-muted">JPG, PNG o WebP · máx. 8 MB</p>}
+          {player && <p className="text-caption text-night-muted">JPG, PNG o WebP · máx. {IMAGE_SOURCE_MAX_MB} MB</p>}
         </div>
       </div>
       <AdminField label="Nombre" required htmlFor="ap-name" error={tried && badName && "Mínimo 2 caracteres."}>

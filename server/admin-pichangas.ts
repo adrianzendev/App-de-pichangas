@@ -1,3 +1,4 @@
+import { UPLOAD_MAX_BYTES, UPLOAD_MAX_MB } from "@shared/limits";
 import { MAIN_ADMIN_EMAIL } from "@shared/admin";
 import type { Express, Request, Response } from "express";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
@@ -15,11 +16,11 @@ import { ObjectStorageService } from "./object_storage";
 import { requireAdminUser } from "./auth-guards";
 import { getAuthUser } from "./auth-user";
 
-// Portadas de partido: se reciben en memoria (max 8 MB), se recortan a 16:9 y se guardan en el almacenamiento de objetos
+// Portadas de partido: se reciben en memoria (tope UPLOAD_MAX_MB), se recortan a 16:9 y se guardan en el almacenamiento de objetos
 // cuando esta configurado (R2/GCS, produccion); sin el (desarrollo local) se escriben en uploads/pichangas/.
 const coverUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024, files: 1 },
+  limits: { fileSize: UPLOAD_MAX_BYTES, files: 1 },
   fileFilter: (_req, file, cb) => cb(null, /^image\/(jpeg|png|webp)$/.test(file.mimetype)),
 });
 const hasObjectStorage = () => !!(process.env.R2_ACCESS_KEY_ID || process.env.PRIVATE_OBJECT_DIR);
@@ -133,7 +134,7 @@ export function registerAdminPichangas(app: Express) {
     }
     coverUpload.single("cover")(req, res, async (uploadError) => {
       try {
-        if (uploadError) return res.status(400).json({ message: "La imagen pesa más de 8 MB o no es válida" });
+        if (uploadError) return res.status(400).json({ message: `La imagen pesa más de ${UPLOAD_MAX_MB} MB o no es válida` });
         if (!req.file) return res.status(400).json({ message: "Sube una imagen JPG, PNG o WebP" });
         const buffer = await sharp(req.file.buffer).rotate().resize(1600, 900, { fit: "cover", position: "center" }).jpeg({ quality: 82 }).toBuffer();
         if (hasObjectStorage()) {
@@ -158,7 +159,7 @@ export function registerAdminPichangas(app: Express) {
     if (!requireAdminUser(req, res)) return;
     coverUpload.single("photo")(req, res, async (uploadError) => {
       try {
-        if (uploadError) return res.status(400).json({ message: "La imagen pesa más de 8 MB o no es válida" });
+        if (uploadError) return res.status(400).json({ message: `La imagen pesa más de ${UPLOAD_MAX_MB} MB o no es válida` });
         if (!req.file) return res.status(400).json({ message: "Sube una imagen JPG, PNG o WebP" });
         const [u] = await db.select({ id: users.id }).from(users).where(eq(users.id, req.params.id));
         if (!u) return res.status(404).json({ message: "El jugador no existe" });

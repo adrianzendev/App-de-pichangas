@@ -1,3 +1,4 @@
+import { IMAGE_MIME_TYPES, UPLOAD_MAX_BYTES, UPLOAD_MAX_MB } from "@shared/limits";
 import type { Express, Request, Response } from "express";
 import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -788,15 +789,15 @@ export function registerPichangas(app: Express) {
   // de 10 min se congela hasta que el administrador apruebe (paid = true) o rechace (se reinicia el plazo para volver a enviar).
   const receiptUpload = multer({
     storage: multer.memoryStorage(),
-    limits: { fileSize: 8 * 1024 * 1024, files: 1 },
-    fileFilter: (_req, file, cb) => cb(null, ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype)),
+    limits: { fileSize: UPLOAD_MAX_BYTES, files: 1 },
+    fileFilter: (_req, file, cb) => cb(null, IMAGE_MIME_TYPES.includes(file.mimetype)),
   });
   app.post("/api/matches/:id/receipt", (req, res) => {
     const userId = requireUser(req, res);
     if (!userId) return;
     receiptUpload.single("receipt")(req, res, async (uploadError) => {
       try {
-        if (uploadError) return res.status(400).json({ message: "La imagen pesa más de 8 MB o no es válida" });
+        if (uploadError) return res.status(400).json({ message: `La imagen pesa más de ${UPLOAD_MAX_MB} MB o no es válida` });
         if (!req.file) return res.status(400).json({ message: "Adjunta la captura de tu pago (JPG, PNG o WebP)" });
         if (await isSuspended(userId)) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
         await releaseExpiredHolds();
