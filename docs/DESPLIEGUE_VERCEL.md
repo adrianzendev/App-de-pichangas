@@ -43,7 +43,7 @@ En Authentication > URL Configuration:
 - Redirect URLs, por ejemplo:
 
 ```text
-https://appdepichangas.vercel.app/auth/callback
+https://pichanguito.com/auth/callback
 ```
 
 ### Paso 3. Vista previa
@@ -74,13 +74,13 @@ vercel env rm RUN_MIGRATIONS production
 
 ```bash
 # Debe responder 200
-curl -i https://appdepichangas.vercel.app/api/venues
+curl -i https://pichanguito.com/api/venues
 
 # Sin credencial: debe rechazar (401)
-curl -i https://appdepichangas.vercel.app/api/cron/jobs
+curl -i https://pichanguito.com/api/cron/jobs
 
 # Con credencial: debe ejecutar (200)
-curl -i -H "Authorization: Bearer $CRON_SECRET" https://appdepichangas.vercel.app/api/cron/jobs
+curl -i -H "Authorization: Bearer $CRON_SECRET" https://pichanguito.com/api/cron/jobs
 ```
 
 Ademas: inicia sesion desde el navegador y sube una foto para validar R2.

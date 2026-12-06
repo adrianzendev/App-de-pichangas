@@ -46,7 +46,7 @@ export function PushNotificationModal({ userId, isOpen, onClose }: PushNotificat
     toastId.current = toast({
       icon: Bell,
       title: "Activa las notificaciones",
-      description: "Recibe avisos de mensajes y ofertas de tutores al instante.",
+      description: "Recibe avisos de tus partidos y mensajes al instante.",
       duration: Infinity,
       action: (
         <ToastAction altText="Activar notificaciones" onClick={activate}>

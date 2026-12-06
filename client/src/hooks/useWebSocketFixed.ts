@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from 'react';
-import { queryClient } from '@/lib/queryClient';
 import { isImpersonating } from '@/lib/impersonation';
 import { getAccessToken } from '@/lib/auth-fetch';
 
@@ -184,21 +183,6 @@ function openSocket(token: string | null) {
           isConnected = false;
           onlineUsers = new Set();
           emitChange();
-        } else if (message.type === 'candidate_price_updated') {
-          // El tutor mando una cotizacion nueva: la lista de candidatos del alumno relee /api/tasks.
-          window.dispatchEvent(new CustomEvent('task_list_refresh'));
-        } else if (message.type === 'task_status_changed') {
-          // El admin cambio el estado de un pedido: alumno y tutor releen /api/tasks.
-          window.dispatchEvent(new CustomEvent('task_list_refresh'));
-        } else if (message.type === 'new_task_available') {
-          // Pedido nuevo publicado: admin y tutores releen sus listas. Se invalida aqui (no en un
-          // componente) porque este socket vive siempre; "Disponibles" del tutor tiene clave propia.
-          queryClient.invalidateQueries({ queryKey: ['/api/tasks'] });
-          queryClient.invalidateQueries({ predicate: q => q.queryKey[0] === '/api/tutors' && q.queryKey[2] === 'available-tasks' });
-          window.dispatchEvent(new CustomEvent('new_task_available', { detail: { taskId: message.taskId } }));
-        } else if (message.type === 'new_candidate') {
-          window.dispatchEvent(new CustomEvent('task_list_refresh'));
-          window.dispatchEvent(new CustomEvent('new_candidate', { detail: { taskId: message.taskId, tutorId: message.tutorId } }));
         }
       } catch (error) {
         console.error('[WEBSOCKET] Error parsing message:', error);
