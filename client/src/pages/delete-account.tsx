@@ -6,6 +6,7 @@ import { DELETE_CONFIRM_WORD, useDeleteAccount } from "@/components/account/use-
 import { BackButton } from "@/components/ui/back-button";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/Container";
+import { FieldError } from "@/components/ui/field-error";
 import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/lib/routes";
 import type { UserWithType } from "@shared/schema";
@@ -61,9 +62,7 @@ export default function DeleteAccountPage() {
               />
             </OutlinedControl>
             {del.error && (
-              <p role="alert" className="text-body text-error-fg" data-testid="delete-account-error">
-                {del.error}
-              </p>
+              <FieldError data-testid="delete-account-error">{del.error}</FieldError>
             )}
             <Button type="submit" variant="destructive" className="w-full" disabled={!del.canSubmit} data-testid="button-delete-account">
               {del.isPending ? "Eliminando…" : "Eliminar mi cuenta"}

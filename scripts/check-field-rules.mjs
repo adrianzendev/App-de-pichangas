@@ -42,6 +42,7 @@ const SCOPE = [
   "client/src/pages/delete-account.tsx",
 ];
 const RULES = [
+  [/role=.*alert.*text-error-fg|text-error-fg.*role=.*alert/, "error a mano: usar FieldError (ui/field-error.tsx)"],
   [/placeholder:text-gray-\d+/, "placeholder: usar el token (ya viene de input/textarea)"],
   [/(?<![\w-])text-gray-500(?![\w-])/, "text-gray-500: usar text-gray-700 o text-muted"],
   [/coral-\d+/, "coral-*: usar error-bg/error-fg"],
@@ -109,11 +110,16 @@ const AUTH_FILES = [
   "client/src/pages/forgot-password.tsx",
   "client/src/pages/reset-password.tsx",
   "client/src/pages/activate-account.tsx",
+  "client/src/pages/auth-callback.tsx",
 ];
 const AUTH_RULES = [
   [/bg-green-50/, "caja de ayuda con fondo verde: las pantallas de acceso van sin adornos (AuthNotice: nota sin caja)", []],
   [/(?<![\w-])rounded-(?:md|lg|xl)(?![\w-])/, "radio suelto: usar rounded-control / rounded-full / el del componente", []],
-  [/<h1\b/, "titulo a mano: usar AuthHeader (o AuthNotice pageTitle)", ["auth-header.tsx", "auth-notice.tsx"]],
+  [/<h1\b/, "titulo a mano: usar AuthHeader (o AuthNotice pageTitle)", ["auth-header.tsx", "auth-notice.tsx", "auth-loading.tsx"]],
+  [/z\s*\.string\(\)[^,;]*\.email\(/, "validacion de email a mano: usar emailSchema (lib/auth-schemas.ts)", []],
+  [/type=["']email["']/, "campo de email a mano: usar AuthEmailField", ["auth-email-field.tsx"]],
+  [/<ArrowLeft\b/, "enlace de volver a mano: usar AuthBackLink", ["auth-back-link.tsx"]],
+  [/<Spinner\b/, "carga a mano: usar AuthLoading", ["auth-loading.tsx"]],
   [/role="alert"/, "aviso de error a mano: usar AuthAlert", ["auth-alert.tsx"]],
 ];
 for (const root of AUTH_FILES) for (const p of files(root)) {
@@ -122,6 +128,10 @@ for (const root of AUTH_FILES) for (const p of files(root)) {
     if (/^\s*(\/\/|\{?\/\*|\*)/.test(line)) return;
     for (const [re, msg, allowed] of AUTH_RULES) if (re.test(line) && !allowed.some((a) => name.endsWith(a))) { console.error(`${p}:${i + 1}: ${msg}`); bad++; }
   });
+}
+// Cada pantalla de acceso va sobre el mismo cascaron.
+for (const p of AUTH_FILES.filter((f) => f.includes("/pages/"))) {
+  if (!readFileSync(p, "utf8").includes("<AuthShell")) { console.error(`${p}: pantalla de acceso sin AuthShell`); bad++; }
 }
 // Pichangas (/play): espacios en la rejilla de 4px. 0.5/1.5/2.5/3.5 (2/6/10/14px) no existen en el sistema; py-0.5 y el desplazamiento
 // optico negativo del punto de estado (-bottom-0.5/-right-0.5) son las unicas excepciones.

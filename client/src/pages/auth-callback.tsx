@@ -12,7 +12,7 @@ import { isRecoveryPending } from '@/lib/recovery-flag';
 import { queryClient } from '@/lib/queryClient';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthNotice } from '@/components/auth/auth-notice';
-import { Spinner } from '@/components/ui/spinner';
+import { AuthLoading } from '@/components/auth/auth-loading';
 import { useToast } from '@/hooks/use-toast';
 
 type ServerLogin = { ok: boolean; userType?: string; message?: string; user?: unknown };
@@ -190,10 +190,7 @@ export default function AuthCallback() {
         ) : verified ? (
           <AuthNotice pageTitle icon={MailCheck} title="¡Email verificado!">Tu cuenta está confirmada. Redirigiendo…</AuthNotice>
         ) : (
-          <div className="flex flex-col items-center gap-6 text-center">
-            <Spinner size="lg" />
-            <h1 className="text-heading font-bold text-night-text">Completando autenticación…</h1>
-          </div>
+          <AuthLoading pageTitle title="Completando autenticación…" />
         )}
       </div>
     </AuthShell>

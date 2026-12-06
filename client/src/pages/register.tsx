@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { ArrowLeft, Mail, MailCheck } from "lucide-react";
+import { MailCheck } from "lucide-react";
 import { useLocation } from "wouter";
 import { queryClient } from "@/lib/queryClient";
 import { queuePwaBannerForNextLoad } from "@/hooks/use-pwa-trigger";
@@ -17,18 +17,20 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { AuthHeader } from "@/components/auth/auth-header";
 import { AuthAlert } from "@/components/auth/auth-alert";
 import { AuthNotice } from "@/components/auth/auth-notice";
-import { AuthMethodButton, AuthOutlineButton } from "@/components/auth/auth-outline-button";
+import { AuthMethodOptions } from "@/components/auth/auth-method-options";
+import { AuthEmailField } from "@/components/auth/auth-email-field";
+import { AuthBackLink } from "@/components/auth/auth-back-link";
+import { emailSchema, newPasswordSchema } from "@/lib/auth-schemas";
 import { AuthPasswordInput } from "@/components/auth/auth-password-field";
-import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { LegalLinks } from "@/components/auth/legal-links";
-import { NightField, NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
+import { NightField, NightLinkButton } from "@/components/pichangas/night-controls";
 import { PitchButton } from "@/components/pichangas/night-ui";
 import { authFetch } from "@/lib/auth-fetch";
 import { trackEvent } from "@/lib/pixel";
 
 const registerSchema = z.object({
-  email: z.string().email("Ingresa un email válido"),
-  password: z.string().min(PASSWORD_MIN, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`),
+  email: emailSchema,
+  password: newPasswordSchema,
 });
 
 type RegisterForm = z.infer<typeof registerSchema>;
@@ -126,45 +128,26 @@ export default function Register() {
   return (
     <AuthShell>
       {method === "options" ? (
-        <>
-          <AuthHeader title="Crea tu cuenta" />
-
-          <div className="flex flex-col gap-3">
-            <AuthMethodButton label="Registrarme con email" icon={<Mail className="size-icon-md" aria-hidden />} onClick={() => setMethod("email")} data-testid="button-method-email" />
-            <GoogleAuthButton label="Registrarme con Google" />
-          </div>
-
-          <div className="mt-auto space-y-3 text-center">
-            <p className="text-body text-night-muted">¿Ya tienes cuenta?</p>
-            <AuthOutlineButton onClick={() => setLocation(ROUTES.login)} data-testid="link-login">
-              Iniciar sesión
-            </AuthOutlineButton>
-          </div>
-          <LegalLinks />
-        </>
+        <AuthMethodOptions
+          title="Crea tu cuenta"
+          emailLabel="Registrarme con email"
+          onEmail={() => setMethod("email")}
+          googleLabel="Registrarme con Google"
+          question="¿Ya tienes cuenta?"
+          switchLabel="Iniciar sesión"
+          switchTestId="link-login"
+          onSwitch={() => setLocation(ROUTES.login)}
+        />
       ) : (
         <>
           <AuthHeader title="Registrarme con email" />
 
           <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError("")} className="flex flex-col gap-6" noValidate>
             <div className="flex flex-col gap-field-gap">
-              <NightField
-                label="Email"
-                required
+              <AuthEmailField
                 error={errors.email?.message || (duplicateEmail && "Este email ya está registrado. Inicia sesión.")}
-              >
-                {(control) => (
-                  <NightInput
-                    type="email"
-                    placeholder="email@ejemplo.com"
-                    autoComplete="email"
-                    autoFocus
-                    data-testid="input-email"
-                    {...control}
-                    {...register("email", { onChange: () => setDuplicateEmail(false) })}
-                  />
-                )}
-              </NightField>
+                {...register("email", { onChange: () => setDuplicateEmail(false) })}
+              />
 
               <NightField label="Contraseña" required error={errors.password?.message}>
                 {(control) => (
@@ -192,10 +175,7 @@ export default function Register() {
               {isSubmitting ? "Creando cuenta…" : "Crear cuenta"}
             </PitchButton>
 
-            <NightLinkButton className="self-center" onClick={() => { setError(""); setMethod("options"); }}>
-              <ArrowLeft className="size-icon-md" aria-hidden />
-              Otras formas de registrarme
-            </NightLinkButton>
+            <AuthBackLink label="Otras formas de registrarme" onClick={() => { setError(""); setMethod("options"); }} />
           </form>
 
           <LegalLinks />

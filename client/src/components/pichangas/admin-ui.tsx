@@ -5,6 +5,7 @@ import { ListChecks } from "lucide-react";
 import { useLocation } from "wouter";
 import { NightBackLink, NightField, NightInput, NightTextarea, RING } from "@/components/pichangas/night-controls";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FieldError } from "@/components/ui/field-error";
 import { cn } from "@/lib/utils";
 import { Spinner } from "@/components/ui/spinner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -242,7 +243,7 @@ export function AdminField({ label, htmlFor, optional, required, error, hint, ch
         {optional && <span className="font-normal text-gray-700"> (opcional)</span>}
       </label>
       {control}
-      {message && <p id={noteId} role={error ? "alert" : undefined} className={cn("text-caption", error ? "font-bold text-error-fg" : "text-night-muted")}>{message}</p>}
+      {error ? <FieldError id={noteId}>{error}</FieldError> : hint && <p id={noteId} className="text-caption text-night-muted">{hint}</p>}
     </div>
   );
 }

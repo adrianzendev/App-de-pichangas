@@ -1,7 +1,7 @@
 import type { ComponentPropsWithoutRef } from "react";
-import { cn } from "@/lib/utils";
+import { FieldError } from "@/components/ui/field-error";
 
-// Error del servidor sobre el formulario (credenciales incorrectas, enlace vencido…): un solo estilo para todas las pantallas de acceso.
-export function AuthAlert({ className, ...props }: ComponentPropsWithoutRef<"div">) {
-  return <div role="alert" className={cn("rounded-control bg-error-bg px-4 py-3 text-center text-body text-error-strong", className)} {...props} />;
+// Error sobre el formulario de acceso (credenciales incorrectas, enlace vencido…): el mismo mensaje que bajo un campo.
+export function AuthAlert(props: ComponentPropsWithoutRef<typeof FieldError>) {
+  return <FieldError {...props} />;
 }

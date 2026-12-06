@@ -218,7 +218,7 @@ cambia de tamano (breakpoint 768px):
 - `text-caption` — metadata, etiquetas de la barra inferior y notas: 12px / 16px.
 - `text-nav` (18px / linea 24px) — SOLO las filas del menu lateral de escritorio (menu lateral de `PlayerShell` y `night-controls.tsx`); no usarlo en otra parte.
 - `text-label` (14px / linea 20px, `font-medium`) — botones, chips, estados (`Badge`), plazos, etiquetas de campo y descripciones de modal u hoja (son metadatos de apoyo, no lectura larga). Ya lo traen `Button`, `Chip` y `Badge` (`NightBadge` tambien va en medium).
-- Mensajes de error y ayuda de un campo: `text-caption` (12px), igual en todos los formularios.
+- Mensajes de error y ayuda de un campo: `text-caption` (12px), igual en todos los formularios. El error se pinta SOLO con `FieldError` (`components/ui/field-error.tsx`: icono + rojo, sin caja ni negrita); `NightField`, `AdminField`, `FormMessage` y `AuthAlert` ya lo usan.
 - **Montos destacados** (precio del partido, monto a pagar en el checkout): `text-heading font-bold`. Un solo token, no `text-xl`/`text-3xl`.
 
 **Cinco niveles en una pantalla** (el feed de `/play` es el ejemplo vivo; no inventar un sexto tamano):
@@ -261,6 +261,7 @@ No armar a mano lo que ya tiene componente:
   Estados con color usan `Badge variant="outline"` + clases de borde/texto.
 - **Chips / atajos**: `Chip` (`components/ui/chip.tsx`, `rounded-full` h-10; `compact` para formularios densos: `rounded-chip` 6px, h-7, `text-caption`). Con `active` es seleccionable (`aria-pressed`); sin `active` es una accion.
   Los filtros de estado son chips sueltos (`Chip active`, tambien en formularios: borde de marca y texto en negrita sobre blanco). No armar `<button className="rounded-full border …">` sueltos.
+- **Pantallas de acceso**: `AuthShell`, `AuthHeader`, `AuthMethodOptions` (paso correo/Google), `AuthEmailField`, `AuthPasswordInput`, `AuthBackLink`, `AuthAlert`, `AuthNotice` y `AuthLoading` (`components/auth`); validaciones en `lib/auth-schemas.ts`. `check:field-rules` falla si una pantalla arma la suya.
 - **Papelera**: `DeleteIconButton` (solo icono) y `DeleteButton` (con texto, modales) en `components/ui/delete-button.tsx`; rojo fijo (`text-error-fg`). `check:field-rules` falla con un `<Trash2>` fuera de ese archivo, en todo `client/src`.
 - **Avisos (toast y push)**: un solo componente, `toast()` de `hooks/use-toast.ts` (se pinta en `<Toaster />`; piezas en
   `components/ui/toast.tsx`). No armar tarjetas flotantes propias con `fixed`/`z-toast`. Tarjeta blanca `rounded-lg` con `shadow-modal`
@@ -309,7 +310,7 @@ Reglas de seguridad vigentes (`server/auth-security.ts`; pruebas: `npx tsx --tes
   `DEFAULT` (migrations/024). Antes toda cuenta creada por el admin recibia `123456`: 138 de 190 cuentas la tenian. `/api/auth/login`
   rechaza `123456` aunque coincida con el hash. `passwordProblem()` (minimo 6, lista de claves comunes) se aplica en registro,
   activacion, cambio de contrasena y `PATCH /api/admin/users/:id/password`.
-- **Un solo error de login**: "Correo o contraseña incorrectos" para cuenta inexistente, clave incorrecta, cuenta de Google o sin
+- **Un solo error de login**: "El correo o la contraseña no coinciden" para cuenta inexistente, clave incorrecta, cuenta de Google o sin
   activar (no revela que correos existen; siempre se corre un scrypt para igualar tiempos). Los bloqueos de cuenta (403) solo
   aparecen con la clave correcta.
 - **Limitacion de intentos** (en memoria: vale con UNA sola instancia; ver "Escalar a varias instancias" abajo): login 8 fallos por IP+correo y

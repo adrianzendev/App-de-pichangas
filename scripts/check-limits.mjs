@@ -8,6 +8,8 @@ const SCOPE = [
   "client/src/components/pichangas/host-view.tsx",
   "client/src/components/pichangas/match-form.tsx",
   "client/src/components/pichangas/profile-form.tsx",
+  "client/src/lib/auth-schemas.ts",
+  "client/src/pages/forgot-password.tsx",
   "client/src/pages/login.tsx",
   "client/src/pages/register.tsx",
   "client/src/pages/reset-password.tsx",

@@ -11,9 +11,6 @@ export const FIELD_COMPLETE = "border-primary-600 ring-1 ring-inset ring-primary
 // Campo con error: borde rojo de 2px, con la misma tecnica que FIELD_COMPLETE. Pasarlo por cn.
 export const FIELD_ERROR = "border-error ring-1 ring-inset ring-error focus-visible:border-error focus-visible:ring-1 focus-visible:ring-error aria-[invalid=true]:focus-visible:ring-1 aria-[invalid=true]:focus-visible:ring-error"
 
-// Mensaje de error bajo un campo de Publicar: mismo rojo que FIELD_ERROR.
-export const FIELD_ERROR_MESSAGE = "text-caption font-semibold text-error-fg"
-
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
   ({ className, type, ...props }, ref) => {
     return (

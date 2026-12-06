@@ -1,10 +1,10 @@
 import { AUTH_SUCCESS_REDIRECT_MS } from "@/lib/timings";
-import { PASSWORD_MIN } from "@shared/limits";
+import { newPasswordSchema } from "@/lib/auth-schemas";
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, Check } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { supabase } from '@/lib/supabase';
 import { clearRecovery } from '@/lib/recovery-flag';
@@ -14,12 +14,13 @@ import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthAlert } from '@/components/auth/auth-alert';
 import { AuthNotice } from '@/components/auth/auth-notice';
 import { AuthPasswordInput } from '@/components/auth/auth-password-field';
-import { NightField, NightLinkButton } from '@/components/pichangas/night-controls';
+import { NightField } from '@/components/pichangas/night-controls';
 import { PitchButton } from '@/components/pichangas/night-ui';
-import { Spinner } from '@/components/ui/spinner';
+import { AuthBackLink } from '@/components/auth/auth-back-link';
+import { AuthLoading } from '@/components/auth/auth-loading';
 
 const resetSchema = z.object({
-  password: z.string().min(PASSWORD_MIN, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`),
+  password: newPasswordSchema,
   confirmPassword: z.string().min(1, 'Confirma tu contraseña'),
 }).refine(d => d.password === d.confirmPassword, {
   message: 'Las contraseñas no coinciden',
@@ -94,10 +95,7 @@ export default function ResetPassword() {
   };
 
   const backToLogin = (
-    <NightLinkButton className="self-center" onClick={() => setLocation(ROUTES.login)}>
-      <ArrowLeft className="size-icon-md" aria-hidden />
-      Volver al inicio de sesión
-    </NightLinkButton>
+    <AuthBackLink label="Volver al inicio de sesión" onClick={() => setLocation(ROUTES.login)} />
   );
 
   return (
@@ -107,14 +105,9 @@ export default function ResetPassword() {
       {done ? (
         <AuthNotice icon={Check} title="¡Contraseña actualizada!">Ya puedes iniciar sesión con tu nueva contraseña. Redirigiendo…</AuthNotice>
       ) : !isReady ? (
-        <div className="flex flex-col items-center gap-6 text-center">
-          <Spinner size="lg" />
-          <div className="flex flex-col gap-1">
-            <p className="text-body text-night-muted">Verificando enlace de recuperación…</p>
-            <p className="text-caption text-night-muted">Si este mensaje persiste, el enlace puede haber expirado.</p>
-          </div>
+        <AuthLoading title="Verificando enlace de recuperación…" hint="Si este mensaje persiste, el enlace puede haber expirado.">
           {backToLogin}
-        </div>
+        </AuthLoading>
       ) : (
         <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
           {userEmail && (

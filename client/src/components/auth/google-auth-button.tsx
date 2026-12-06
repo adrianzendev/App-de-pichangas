@@ -19,17 +19,6 @@ export function GoogleIcon() {
   );
 }
 
-// Separador "o" entre Google (arriba) y el formulario de correo; lo usan login y registro.
-export function AuthDivider() {
-  return (
-    <div className="flex items-center gap-3 text-caption text-night-muted" role="separator" aria-label="o">
-      <span className="h-px flex-1 bg-night-highest" />
-      o
-      <span className="h-px flex-1 bg-night-highest" />
-    </div>
-  );
-}
-
 export function GoogleAuthButton({ label = "Continuar con Google" }: { label?: string }) {
   const [loading, setLoading] = useState(false);
 

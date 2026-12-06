@@ -12,6 +12,7 @@ import {
   type FieldValues,
 } from "react-hook-form"
 
+import { FieldError } from "@/components/ui/field-error"
 import { cn } from "@/lib/utils"
 import { OUTLINED_LABEL } from "@/components/ui/outlined-field"
 import { Label } from "@/components/ui/label"
@@ -165,14 +166,12 @@ const FormMessage = React.forwardRef<
     return null
   }
 
+  if (error) {
+    return <FieldError ref={ref} id={formMessageId} className={className} {...props}>{body}</FieldError>
+  }
+
   return (
-    <p
-      ref={ref}
-      id={formMessageId}
-      role={error ? "alert" : undefined}
-      className={cn("text-caption", error ? "text-error-fg" : "text-gray-700", className)}
-      {...props}
-    >
+    <p ref={ref} id={formMessageId} className={cn("text-caption text-gray-700", className)} {...props}>
       {body}
     </p>
   )

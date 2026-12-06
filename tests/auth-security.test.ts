@@ -47,5 +47,5 @@ test("el hash de relleno es valido (el login gasta el mismo tiempo con cuentas i
 });
 
 test("un unico mensaje de login fallido", () => {
-  assert.equal(GENERIC_LOGIN_ERROR, "Email o contraseña incorrectos");
+  assert.equal(GENERIC_LOGIN_ERROR, "El correo o la contraseña no coinciden");
 });

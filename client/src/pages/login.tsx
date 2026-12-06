@@ -1,6 +1,6 @@
 import { STALE_DEFAULT_MS } from "@/lib/timings";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
-import { PASSWORD_MIN } from "@shared/limits";
+import { emailSchema, loginPasswordSchema } from "@/lib/auth-schemas";
 import { MOCK_HOST_EMAILS } from "@shared/mock-hosts";
 import { useState } from 'react';
 import { useLocation } from 'wouter';
@@ -12,13 +12,13 @@ import { queryClient } from '@/lib/queryClient';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthAlert } from '@/components/auth/auth-alert';
-import { GoogleAuthButton } from '@/components/auth/google-auth-button';
-import { AuthMethodButton, AuthOutlineButton } from '@/components/auth/auth-outline-button';
-import { ArrowLeft, Mail } from 'lucide-react';
+import { AuthMethodOptions } from '@/components/auth/auth-method-options';
+import { AuthEmailField } from '@/components/auth/auth-email-field';
+import { AuthBackLink } from '@/components/auth/auth-back-link';
 import { AuthPasswordInput } from '@/components/auth/auth-password-field';
 import { DevQuickLogin } from '@/components/auth/dev-quick-login';
 import { LegalLinks } from '@/components/auth/legal-links';
-import { NightField, NightInput, NightLinkButton } from '@/components/pichangas/night-controls';
+import { NightField, NightLinkButton } from '@/components/pichangas/night-controls';
 import { PitchButton } from '@/components/pichangas/night-ui';
 import { ADMIN_ROUTES, AUTH_ROUTES, ROUTES } from "@/lib/routes";
 import { supabase } from '@/lib/supabase';
@@ -32,7 +32,7 @@ function authErrorMessage(err: { code?: string; message?: string; status?: numbe
     return 'Confirma tu email para entrar. Revisa tu bandeja.';
   }
   if (err.code === 'invalid_credentials' || msg.includes('invalid login credentials')) {
-    return 'Email o contraseña incorrectos.';
+    return 'El correo o la contraseña no coinciden.';
   }
   if (err.status === 429 || err.code === 'over_request_rate_limit') {
     return 'Demasiados intentos. Intenta de nuevo en unos minutos.';
@@ -42,8 +42,8 @@ function authErrorMessage(err: { code?: string; message?: string; status?: numbe
 }
 
 const loginSchema = z.object({
-  email: z.string().email('Ingresa un email válido'),
-  password: z.string().min(PASSWORD_MIN, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
+  email: emailSchema,
+  password: loginPasswordSchema,
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -168,22 +168,16 @@ export default function LoginPage() {
   return (
     <AuthShell>
       {method === 'options' ? (
-        <>
-          <AuthHeader title="Ingresa a tu cuenta" />
-
-          <div className="flex flex-col gap-3">
-            <AuthMethodButton label="Ingresar con email" icon={<Mail className="size-icon-md" aria-hidden />} onClick={() => setMethod('email')} data-testid="button-method-email" />
-            <GoogleAuthButton label="Ingresar con Google" />
-          </div>
-
-          <div className="mt-auto space-y-3 text-center">
-            <p className="text-body text-night-muted">¿No tienes cuenta?</p>
-            <AuthOutlineButton onClick={() => setLocation(ROUTES.register)} data-testid="link-register">
-              Crear cuenta
-            </AuthOutlineButton>
-          </div>
-          <LegalLinks />
-
+        <AuthMethodOptions
+          title="Ingresa a tu cuenta"
+          emailLabel="Ingresar con email"
+          onEmail={() => setMethod('email')}
+          googleLabel="Ingresar con Google"
+          question="¿No tienes cuenta?"
+          switchLabel="Crear cuenta"
+          switchTestId="link-register"
+          onSwitch={() => setLocation(ROUTES.register)}
+        >
           {/* Acceso rapido: solo en desarrollo. */}
           {import.meta.env.DEV && (
             <DevQuickLogin
@@ -197,18 +191,14 @@ export default function LoginPage() {
             />
           )}
           {error && <AuthAlert>{error}</AuthAlert>}
-        </>
+        </AuthMethodOptions>
       ) : (
         <>
           <AuthHeader title="Ingresar con email" />
 
           <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
             <div className="flex flex-col gap-field-gap">
-              <NightField label="Email" required error={errors.email?.message}>
-                {(control) => (
-                  <NightInput type="email" placeholder="email@ejemplo.com" autoComplete="email" autoFocus data-testid="input-email" {...control} {...register('email')} />
-                )}
-              </NightField>
+              <AuthEmailField error={errors.email?.message} {...register('email')} />
 
               <NightField label="Contraseña" required error={errors.password?.message}>
                 {(control) => (
@@ -228,10 +218,7 @@ export default function LoginPage() {
               {loginMutation.isPending ? 'Iniciando sesión…' : 'Iniciar sesión'}
             </PitchButton>
 
-            <NightLinkButton className="self-center" onClick={() => { setError(''); setMethod('options'); }}>
-              <ArrowLeft className="size-icon-md" aria-hidden />
-              Otras formas de ingresar
-            </NightLinkButton>
+            <AuthBackLink label="Otras formas de ingresar" onClick={() => { setError(''); setMethod('options'); }} />
           </form>
 
           <LegalLinks />

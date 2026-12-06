@@ -1,6 +1,7 @@
 import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes } from "react";
 import { ArrowLeft, type LucideIcon } from "lucide-react";
 import { Slot } from "@radix-ui/react-slot";
+import { FieldError } from "@/components/ui/field-error";
 import { cn } from "@/lib/utils";
 
 // Controles del tema "Pichanga Black" (jugador y host). Son la UNICA fuente de botones y campos de /play: las pantallas no
@@ -93,9 +94,7 @@ export function NightField({ label, optional, required, hint, error, children }:
         {optional && <span className="font-normal text-gray-700"> (opcional)</span>}
       </label>
       {children({ id, "aria-describedby": message ? noteId : undefined, "aria-invalid": error ? true : undefined, "aria-required": required ? true : undefined })}
-      {message && (
-        <p id={noteId} role={error ? "alert" : undefined} className={cn("text-caption", error ? "font-bold text-error-fg" : "text-night-muted")}>{message}</p>
-      )}
+      {error ? <FieldError id={noteId}>{error}</FieldError> : hint && <p id={noteId} className="text-caption text-night-muted">{hint}</p>}
     </div>
   );
 }
@@ -236,7 +235,7 @@ export function NightNavButton({ variant, active, icon: Icon, label, children, c
         active && "font-bold",
       );
   // Menu lateral: el icono activo lleva trazo grueso, igual que el texto en negrita.
-  const icon = Icon && <Icon className="size-icon-nav" strokeWidth={active && !bottom ? 2.75 : undefined} aria-hidden />;
+  const icon = Icon && <Icon className="size-icon-nav shrink-0" strokeWidth={active && !bottom ? 2.75 : undefined} aria-hidden />;
   return (
     <button type="button" aria-current={active ? "page" : undefined} className={cn(base, className)} {...props}>
       {/* Barra inferior: la pestana activa lleva una pastilla detras del icono; el color solo no basta para distinguirla. */}
@@ -253,11 +252,12 @@ export function NightNavButton({ variant, active, icon: Icon, label, children, c
  * Fila de una lista seleccionable (chats): icono redondo + titulo + subtitulo. A la derecha, alineados con cada linea:
  * `meta` junto al titulo (fecha del partido) y `metaBottom` junto al subtitulo (hora del ultimo mensaje). Activa = fondo gris (night-high).
  */
-export function NightListRow({ active, icon, title, subtitle, meta, metaBottom, onClick }: { active?: boolean; icon?: ReactNode; title: string; subtitle: string; meta?: ReactNode; metaBottom?: ReactNode; onClick: () => void }) {
+export function NightListRow({ active, expanded, icon, title, subtitle, meta, metaBottom, onClick }: { active?: boolean; /** Fila que despliega contenido debajo (acordeon). */ expanded?: boolean; icon?: ReactNode; title: string; subtitle: string; meta?: ReactNode; metaBottom?: ReactNode; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-current={active ? "true" : undefined}
+      aria-expanded={expanded}
       onClick={onClick}
       className={cn("flex w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-fast", RING, active ? "bg-gray-100" : "hover:bg-gray-50")}
     >
