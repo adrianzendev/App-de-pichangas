@@ -33,7 +33,7 @@ export const VENUE_LIMITS = {
   name: { min: 3, max: 120 },
   district: { min: 2, max: GEO_NAME_MAX },
   city: { min: 2, max: GEO_NAME_MAX },
-  address: { max: 200 },
+  address: { max: 600 }, // cabe un enlace de Google Maps completo (suelen pasar de 250 caracteres)
   phone: { max: 20 },
   pricePerHour: { min: 0, max: 5000 },
 } as const;
