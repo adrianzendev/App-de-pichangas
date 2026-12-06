@@ -1,3 +1,5 @@
+import { MINUTE_MS } from "@shared/time";
+import { isAccountActive } from "@shared/status";
 import { DEFAULT_COUNTRY } from "@shared/site";
 import { IMAGE_MIME_TYPES, UPLOAD_MAX_BYTES, UPLOAD_MAX_MB, BIO_MAX, GUESTS_MAX, GUEST_NAME_MAX, MATCH_DESCRIPTION_MAX, SEATS_PER_PERSON_MAX } from "@shared/limits";
 import type { Express, Request, Response } from "express";
@@ -36,7 +38,7 @@ function requireUser(req: Request, res: Response): string | null {
 /** Las cuentas suspendidas no reservan cupos ni crean partidos. */
 async function isSuspended(userId: string): Promise<boolean> {
   const [u] = await db.select({ status: users.status }).from(users).where(eq(users.id, userId));
-  return !!u?.status && u.status !== "active";
+  return !isAccountActive(u?.status);
 }
 
 /** Jugadores confirmados por partido (para cupos). */
@@ -127,7 +129,7 @@ export function invalidateChatFilterRules() { chatFilterCache = null; }
 async function censorOpenChatText(body: string): Promise<{ text: string; censored: boolean }> {
   try {
     const now = Date.now();
-    if (!chatFilterCache || now - chatFilterCache.loadedAt > 5 * 60 * 1000) {
+    if (!chatFilterCache || now - chatFilterCache.loadedAt > 5 * MINUTE_MS) {
       const rules = await storage.getFilterRules();
       chatFilterCache = {
         blacklist: rules.filter((r) => r.type === "blacklist").map((r) => compileFilterRule(r.value)),
@@ -180,7 +182,7 @@ function registerOpenChat(app: Express, path: string, resolve: (req: Request) =>
       const matchId = await resolve(req);
       if (matchId === undefined) return res.status(404).json({ message: "Partido no encontrado" });
       const [user] = await db.select({ name: users.name, avatar: users.avatar, status: users.status }).from(users).where(eq(users.id, userId));
-      if (user?.status && user.status !== "active") return res.status(403).json({ message: "Tu cuenta no puede escribir en el chat" });
+      if (!isAccountActive(user?.status)) return res.status(403).json({ message: "Tu cuenta no puede escribir en el chat" });
 
       const { text, censored } = await censorOpenChatText(parsed.data.body);
       const [message] = await db.insert(openMessages).values({ matchId, userId, body: text }).returning();
@@ -227,7 +229,7 @@ const rememberMatchIds = (rows: { id: string }[]) => { for (const r of rows) sho
 
 /** Minutos que se reserva un cupo sin pagar: pasado el plazo se libera y entra el siguiente de la lista de espera. */
 export { HOLD_MINUTES };
-const HOLD_MS = HOLD_MINUTES * 60_000;
+const HOLD_MS = HOLD_MINUTES * MINUTE_MS;
 
 async function ensureConfirmedAtColumn() {
   try {
@@ -932,7 +934,7 @@ export function registerPichangas(app: Express) {
       if (!(await isMatchMember(req.params.id, userId))) return res.status(403).json({ message: "Solo quienes tienen entrada escriben en este chat" });
 
       const [user] = await db.select({ name: users.name, avatar: users.avatar, status: users.status }).from(users).where(eq(users.id, userId));
-      if (user?.status && user.status !== "active") return res.status(403).json({ message: "Tu cuenta no puede escribir en el chat" });
+      if (!isAccountActive(user?.status)) return res.status(403).json({ message: "Tu cuenta no puede escribir en el chat" });
       const [message] = await db
         .insert(matchMessages)
         .values({ matchId: req.params.id, userId, body: parsed.data.body })
@@ -1020,7 +1022,7 @@ export function registerPichangas(app: Express) {
         };
       });
       const live = matchesOut.filter((m) => m.status !== "cancelled");
-      const ended = (m: (typeof matchesOut)[number]) => m.startsAt.getTime() + m.durationMinutes * 60_000 <= now;
+      const ended = (m: (typeof matchesOut)[number]) => m.startsAt.getTime() + m.durationMinutes * MINUTE_MS <= now;
       const uniquePlayers = new Set<string>();
       for (const e of seats.values()) for (const p of e.players) uniquePlayers.add(p);
       const stats = {
@@ -1048,7 +1050,7 @@ export function registerPichangas(app: Express) {
     try {
       // Un partido que ya termino no se cancela (queda como finalizado).
       const [current] = await db.select({ startsAt: matches.startsAt, durationMinutes: matches.durationMinutes }).from(matches).where(and(eq(matches.id, req.params.id), eq(matches.organizerId, userId)));
-      if (current && current.startsAt.getTime() + current.durationMinutes * 60_000 <= Date.now()) return res.status(409).json({ message: "El partido ya terminó: no se puede cancelar" });
+      if (current && current.startsAt.getTime() + current.durationMinutes * MINUTE_MS <= Date.now()) return res.status(409).json({ message: "El partido ya terminó: no se puede cancelar" });
       const [updated] = await db
         .update(matches)
         .set({ status: "cancelled" })

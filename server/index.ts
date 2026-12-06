@@ -1,3 +1,4 @@
+import { DAY_MS } from "@shared/time";
 import express, { type Request, Response } from "express";
 import compression from "compression";
 import session from "express-session";
@@ -8,7 +9,7 @@ import { retryOnDeadConnection, queryTimeoutContext, DB_TIMEOUTS, keepWarm, mark
 import { CachedPgStore } from "./session-store";
 import { errorCapture, errorHandler, installProcessErrorLogging } from "./middleware/error-logger";
 import { logSideEffectsStatus } from "./side-effects";
-import { IS_DEV, IS_VERCEL, SESSION_COOKIE } from "./runtime";
+import { IS_DEV, IS_VERCEL, SESSION_COOKIE, DB_IDLE_TIMEOUT_MS } from "./runtime";
 import { attachAuthUser } from "./auth-user";
 
 // Extend session data type
@@ -51,7 +52,7 @@ const sessionPool = new Pool({
   connectionString: process.env.DATABASE_URL,
   // En Vercel cada instancia serverless crea su pool: pocos clientes y cierre rapido para no multiplicar conexiones.
   max: IS_VERCEL ? 3 : 10,
-  idleTimeoutMillis: IS_VERCEL ? 10_000 : 60000,
+  idleTimeoutMillis: DB_IDLE_TIMEOUT_MS,
   connectionTimeoutMillis: 3000,
 });
 // Sin listener, el error de un cliente idle muerto es un 'error' no manejado (tumba el proceso).
@@ -88,7 +89,7 @@ const sessionMiddleware = session({
     // sesion en silencio — login devolvia 200 pero nunca quedaba logueado.
     secure: 'auto',
     httpOnly: true, // More secure - prevent XSS access
-    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+    maxAge: 30 * DAY_MS,
     sameSite: isProduction ? 'none' : 'lax' // Allow cross-site cookies in production
   },
   name: SESSION_COOKIE

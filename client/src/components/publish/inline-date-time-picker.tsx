@@ -1,3 +1,4 @@
+import { HOUR_MS } from "@shared/time";
 import * as React from "react";
 import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -74,7 +75,7 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
   };
   const handleQuickDuration = (hoursFromNow: number) => {
     const d = nowLimaWall();
-    d.setTime(d.getTime() + hoursFromNow * 3600000);
+    d.setTime(d.getTime() + hoursFromNow * HOUR_MS);
     const rounded = roundUpToQuarterHour(d);
     d.setHours(rounded.getHours(), rounded.getMinutes(), 0, 0);
     const base = new Date(d.getFullYear(), d.getMonth(), d.getDate());

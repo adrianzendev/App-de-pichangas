@@ -1,3 +1,4 @@
+import { DAY_MS } from "@shared/time";
 import { useEffect, useState } from "react";
 
 // Partidos que la persona ya abrio (solo en este navegador): sirven para marcar con "Nuevo" los que aun no vio.
@@ -38,4 +39,4 @@ export function useSeenMatches(): Set<string> {
 }
 
 export const isRecent = (createdAt: string | null | undefined, days = NEW_FOR_DAYS) =>
-  !!createdAt && Date.now() - Date.parse(createdAt) < days * 86_400_000;
+  !!createdAt && Date.now() - Date.parse(createdAt) < days * DAY_MS;

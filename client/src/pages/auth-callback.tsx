@@ -1,3 +1,4 @@
+import { AUTH_ERROR_REDIRECT_MS, AUTH_SESSION_WAIT_MS, AUTH_SUCCESS_REDIRECT_MS } from "@/lib/timings";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { useEffect, useState } from 'react';
 import { ADMIN_ROUTES, AUTH_ROUTES, PLAY_ROUTES, ROUTES } from "@/lib/routes";
@@ -77,7 +78,7 @@ export default function AuthCallback() {
         // Handle OAuth provider errors (e.g. user cancelled)
         if (auth.error) {
           setError('Autenticación cancelada o denegada.');
-          timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000);
+          timeoutId = setTimeout(() => setLocation(ROUTES.login), AUTH_ERROR_REDIRECT_MS);
           return;
         }
 
@@ -88,7 +89,7 @@ export default function AuthCallback() {
           setError(type === 'recovery' || isRecoveryPending()
             ? 'El enlace de recuperación no es válido o ha expirado.'
             : 'No se pudo completar la autenticación. Intenta de nuevo.');
-          timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000);
+          timeoutId = setTimeout(() => setLocation(ROUTES.login), AUTH_ERROR_REDIRECT_MS);
           return;
         }
 
@@ -104,7 +105,7 @@ export default function AuthCallback() {
             return;
           }
           setVerified(true);
-          timeoutId = setTimeout(() => enterApp(result), 2500);
+          timeoutId = setTimeout(() => enterApp(result), AUTH_SUCCESS_REDIRECT_MS);
           return;
         }
 
@@ -133,15 +134,15 @@ export default function AuthCallback() {
           timeoutId = setTimeout(() => {
             unsubscribe?.();
             setError('El enlace de recuperación no es válido o ha expirado.');
-            setTimeout(() => setLocation(ROUTES.login), 3000);
-          }, 12000);
+            setTimeout(() => setLocation(ROUTES.login), AUTH_ERROR_REDIRECT_MS);
+          }, AUTH_SESSION_WAIT_MS);
           return;
         }
 
         // ── OAuth (Google) ─────────────────────────────────────────────────
         if (auth.session?.access_token) {
           const result = await loadCurrentUser();
-          finishOAuth(result, () => { timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000); });
+          finishOAuth(result, () => { timeoutId = setTimeout(() => setLocation(ROUTES.login), AUTH_ERROR_REDIRECT_MS); });
           return;
         }
 
@@ -151,24 +152,24 @@ export default function AuthCallback() {
             clearTimeout(timeoutId);
             unsubscribe?.();
             void loadCurrentUser().then((result) => finishOAuth(result, () => {
-              timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000);
+              timeoutId = setTimeout(() => setLocation(ROUTES.login), AUTH_ERROR_REDIRECT_MS);
             }));
           }
         });
         unsubscribe = () => subscription.unsubscribe();
 
-        // Timeout: if nothing happens in 12s, give up
+        // Timeout: if nothing happens within AUTH_SESSION_WAIT_MS, give up
         timeoutId = setTimeout(() => {
           unsubscribe?.();
           setError('No se pudo completar la autenticación. Intenta de nuevo.');
-          setTimeout(() => setLocation(ROUTES.login), 3000);
-        }, 12000);
+          setTimeout(() => setLocation(ROUTES.login), AUTH_ERROR_REDIRECT_MS);
+        }, AUTH_SESSION_WAIT_MS);
 
       } catch (err) {
         if (!active) return;
         console.error('[auth-callback] Unexpected error:', err);
         setError('Error inesperado. Redirigiendo…');
-        timeoutId = setTimeout(() => setLocation(ROUTES.login), 3000);
+        timeoutId = setTimeout(() => setLocation(ROUTES.login), AUTH_ERROR_REDIRECT_MS);
       }
     }
 

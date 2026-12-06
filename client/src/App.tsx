@@ -1,3 +1,4 @@
+import { CACHE_RETENTION_MS } from "@/lib/timings";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { Switch, Route, Router as WouterRouter, useLocation, useParams } from "wouter";
 import { aroundNav } from "@/lib/page-transition";
@@ -135,7 +136,7 @@ function App() {
       client={queryClient}
       persistOptions={{
         persister,
-        maxAge: 7 * 24 * 60 * 60 * 1000,
+        maxAge: CACHE_RETENTION_MS,
         buster: "v2",
         dehydrateOptions: {
           // Solo lo que el usuario necesita ver instantaneo entre sesiones

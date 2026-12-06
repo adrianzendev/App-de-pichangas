@@ -1,4 +1,4 @@
-import type { MatchStatus, PlayerStatus, ReceiptStatus } from "./status";
+import { USER_STATUSES, type MatchStatus, type PlayerStatus, type ReceiptStatus, type UserStatus } from "./status";
 import { DEFAULT_COUNTRY, DEFAULT_CURRENCY } from "./site";
 import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, timestamp, date, numeric, integer, boolean, jsonb, uniqueIndex, index } from "drizzle-orm/pg-core";
@@ -22,7 +22,7 @@ export const users = pgTable("users", {
   country: text("country").default(DEFAULT_COUNTRY), // Country code for currency detection
   currency: text("currency").default(DEFAULT_CURRENCY), // ISO currency code derived from country
   lastSeen: timestamp("last_seen").defaultNow(), // Track user last activity
-  status: text("status").default("active"), // active, paused, suspended
+  status: text("status").$type<UserStatus>().default("active"),
   role: text("role"), // null = normal user, 'agent' = tutor agent
   agentPermissions: text("agent_permissions").array().default([]), // permissions for agent role: 'view_tasks', 'view_tutors', 'add_tutors'
   createdAt: timestamp("created_at").defaultNow(),
@@ -45,7 +45,7 @@ export type UserWithType = typeof users.$inferSelect & {
 };
 
 // Insert schemas
-export const insertUserSchema = createInsertSchema(users).omit({
+export const insertUserSchema = createInsertSchema(users, { status: z.enum(USER_STATUSES).nullable().optional() }).omit({
   id: true,
   createdAt: true,
 });

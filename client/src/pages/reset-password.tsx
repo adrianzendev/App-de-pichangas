@@ -1,3 +1,4 @@
+import { AUTH_SUCCESS_REDIRECT_MS } from "@/lib/timings";
 import { PASSWORD_MIN } from "@shared/limits";
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -86,7 +87,7 @@ export default function ResetPassword() {
       // Cierra la sesion de recuperacion: la persona entra con su nueva contraseña.
       await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
       setDone(true);
-      setTimeout(() => setLocation(ROUTES.login), 2500);
+      setTimeout(() => setLocation(ROUTES.login), AUTH_SUCCESS_REDIRECT_MS);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo actualizar la contraseña.');
     }

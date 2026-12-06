@@ -1,3 +1,4 @@
+import { MINUTE_MS } from "@shared/time";
 import { useEffect, useState } from "react";
 import { ChevronRight, MapPin } from "lucide-react";
 import { NightBadge } from "@/components/pichangas/night-ui";
@@ -23,7 +24,7 @@ export function ticketStatus(match: { status: string; startsAt: string; duration
 function useMinuteClock(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 60_000);
+    const id = window.setInterval(() => setNow(Date.now()), MINUTE_MS);
     return () => window.clearInterval(id);
   }, []);
   return now;
@@ -31,7 +32,7 @@ function useMinuteClock(): number {
 
 /** "Empieza en 2 h 15 min" / "Empieza en 40 min" / "Empieza mañana": cuanto falta, en lenguaje corriente. */
 function startsIn(iso: string, now: number): string {
-  const mins = Math.max(0, Math.round((Date.parse(iso) - now) / 60_000));
+  const mins = Math.max(0, Math.round((Date.parse(iso) - now) / MINUTE_MS));
   if (mins < 60) return `Empieza en ${mins} min`;
   if (mins < 24 * 60) {
     const h = Math.floor(mins / 60), m = mins % 60;

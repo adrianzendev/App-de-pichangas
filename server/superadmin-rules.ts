@@ -20,7 +20,7 @@ export const AUDIT_TABLE_DDL = [
 ];
 
 // Una impersonacion olvidada no sigue abierta: la cookie de sesion dura 30 dias.
-export const IMPERSONATION_MAX_MS = 30 * 60 * 1000;
+export const IMPERSONATION_MAX_MS = 30 * MINUTE_MS;
 
 // Sin hora de inicio (sesion anterior a este limite) cuenta como vencida.
 export const impersonationExpired = (startedAt: number | undefined, now: number): boolean =>
@@ -92,7 +92,7 @@ export function shouldAuditRead(method: string, url: string, impersonating: bool
 }
 
 // Una misma lectura se registra una vez por ventana: el chat consulta cada 30 s al impersonar y llenaria la tabla.
-export const READ_AUDIT_WINDOW_MS = 10 * 60 * 1000;
+export const READ_AUDIT_WINDOW_MS = 10 * MINUTE_MS;
 
 // true la primera vez que aparece la clave en la ventana. Tope de memoria: al llenarse se descartan las ya vencidas.
 export function createOnceEvery(windowMs: number, maxKeys = 2000) {
@@ -116,4 +116,5 @@ export function shouldAudit(method: string, url: string, impersonating: boolean)
   const path = normalizedPath(url);
   if (path.startsWith("/api/admin/impersonate/")) return false;
   return impersonating || path.startsWith("/api/admin") || path.startsWith("/api/users");
-}
+}import { MINUTE_MS } from "../shared/time";
+

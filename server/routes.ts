@@ -1,3 +1,4 @@
+import { MINUTE_MS, SECOND_MS } from "@shared/time";
 import { DEFAULT_CURRENCY } from "@shared/site";
 import { Express } from "express";
 import { MAIN_ADMIN_EMAIL } from "@shared/admin";
@@ -134,14 +135,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // In-memory session tracker: userId -> timestamp (ms) of last logged visit
   // A new "visit" is recorded when the user is inactive for >= SESSION_GAP_MS
   const visitSessionTracker = new Map<string, number>();
-  const SESSION_GAP_MS = 30 * 60 * 1000; // 30 minutes
+  const SESSION_GAP_MS = 30 * MINUTE_MS;
 
   // Middleware to update last_seen and log per-session visits for authenticated users
   // last_seen: escritura fire-and-forget y throttled (1/30s por usuario). Antes
   // era un `await` por CADA request /api/*, un viaje a la BD bloqueando el
   // handler (incluido /api/chat/send). La presencia en vivo ya viene del WS.
   const lastSeenWrittenAt = new Map<string, number>();
-  const LAST_SEEN_THROTTLE_MS = 30 * 1000;
+  const LAST_SEEN_THROTTLE_MS = 30 * SECOND_MS;
   app.use(async (req, res, next) => {
     const user = getAuthUser(req);
     // Impersonando: ni last_seen ni 'visit' del usuario real (los pondria como activo sin estarlo).

@@ -1,3 +1,4 @@
+import { DAY_MS } from "@shared/time";
 import { useEffect, useState } from "react";
 
 let _deferredPrompt: any = null;
@@ -5,7 +6,7 @@ let _showFn: ((v: boolean) => void) | null = null;
 
 const DISMISSED_KEY = "pwa-banner-dismissed";
 const PENDING_KEY = "pwa-pending-trigger";
-const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+const THREE_DAYS_MS = 3 * DAY_MS;
 
 function isSuppressed(): boolean {
   const standalone =

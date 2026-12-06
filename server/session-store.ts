@@ -1,10 +1,12 @@
+import { AUTH_CACHE_MS } from "./runtime";
+import { MINUTE_MS } from "@shared/time";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 
 const PgStore = connectPgSimple(session);
 
-const GET_TTL_MS = 15_000; // una sesion validada hace menos de esto no vuelve a la BD
-const TOUCH_EVERY_MS = 5 * 60_000; // extender expiracion (maxAge 30 dias) no necesita ser por request
+const GET_TTL_MS = AUTH_CACHE_MS; // una sesion validada hace menos de esto no vuelve a la BD
+const TOUCH_EVERY_MS = 5 * MINUTE_MS; // extender expiracion (maxAge 30 dias) no necesita ser por request
 const MAX_ENTRIES = 1000;
 
 // Cada request autenticada pagaba en Postgres (~130 ms c/u en Neon): un SELECT al leer la

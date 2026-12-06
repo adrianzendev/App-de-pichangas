@@ -1,3 +1,4 @@
+import { type AdminSettableStatus } from "@shared/status";
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
@@ -386,7 +387,7 @@ function PlayersView({ scope = "players" }: { scope?: UserScope }) {
     });
   };
 
-  const apply = (p: AdminPlayer, status: "active" | "suspended") =>
+  const apply = (p: AdminPlayer, status: AdminSettableStatus) =>
     setStatus.mutate({ id: p.id, status }, resultToasts(status === "suspended" ? "Cuenta suspendida" : "Cuenta reactivada", p.name, "No pudimos actualizar la cuenta"));
 
   const save = (input: AdminPlayerInput) => {

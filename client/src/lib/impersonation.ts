@@ -1,3 +1,4 @@
+import { SLOW_POLL_MS } from "@/lib/timings";
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { clearAccountState } from "@/lib/logout";
 import { queryClient } from "@/lib/queryClient";
@@ -29,4 +30,4 @@ export const isImpersonating = (): boolean =>
   !!queryClient.getQueryData<{ impersonating?: boolean }>(CURRENT_USER_KEY)?.impersonating;
 
 // Al impersonar no hay WebSocket (marcaria al usuario real como conectado): el chat se refresca consultando.
-export const chatPollInterval = (normal: number | false): number | false => (isImpersonating() ? 30_000 : normal);
+export const chatPollInterval = (normal: number | false): number | false => (isImpersonating() ? SLOW_POLL_MS : normal);

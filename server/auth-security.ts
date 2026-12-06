@@ -1,3 +1,4 @@
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../shared/time";
 import { EMAIL_MAX, PASSWORD_MAX, PASSWORD_MIN } from "../shared/limits";
 import { createHash, randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
@@ -35,7 +36,7 @@ export const DUMMY_PASSWORD_HASH = hashPassword(randomBytes(12).toString("hex"))
 
 // ---- Tokens de activacion (definir o restablecer contrasena por correo) --------------------------------------------------
 // En la base solo se guarda el SHA-256 del token: un volcado de la tabla no sirve para activar cuentas.
-export const ACTIVATION_TTL_MS = 24 * 60 * 60 * 1000;
+export const ACTIVATION_TTL_MS = DAY_MS;
 
 export const hashActivationToken = (token: string): string => createHash("sha256").update(token).digest("hex");
 
@@ -50,8 +51,8 @@ export const isActivationTokenShape = (token: unknown): token is string => typeo
 const tooMany = (_req: Request, res: Response) => res.status(429).json({ message: TOO_MANY_ATTEMPTS });
 const emailOf = (req: Request): string => (typeof req.body?.email === "string" ? req.body.email.toLowerCase().trim().slice(0, EMAIL_MAX) : "");
 const common = { standardHeaders: true, legacyHeaders: false, handler: tooMany } as const;
-const FIFTEEN_MIN = 15 * 60 * 1000;
-const ONE_HOUR = 60 * 60 * 1000;
+const FIFTEEN_MIN = 15 * MINUTE_MS;
+const ONE_HOUR = HOUR_MS;
 
 /** Login: 8 fallos por IP + correo cada 15 min (frena la adivinanza sobre una cuenta). Los exitosos no cuentan. */
 export const loginAccountLimiter = rateLimit({ ...common, windowMs: FIFTEEN_MIN, limit: 8, skipSuccessfulRequests: true, keyGenerator: (req) => `${req.ip}|${emailOf(req)}` });

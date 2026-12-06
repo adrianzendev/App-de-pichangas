@@ -1,9 +1,10 @@
+import { MINUTE_MS } from "@shared/time";
 import { PLAY_ROUTES } from "@/lib/routes";
 
 // Destino tras iniciar sesion: quien abre un partido sin sesion cae en /login y, al entrar, debe volver a ese partido.
 // Va en sessionStorage (no en la URL) para que tambien sobreviva al login con Google (salida a otro dominio y vuelta).
 const KEY = "post_login_next";
-const MAX_AGE_MS = 30 * 60 * 1000;
+const MAX_AGE_MS = 30 * MINUTE_MS;
 
 /** Solo rutas internas de /play (nunca `//otro-sitio` ni URLs completas). */
 const isSafe = (p: string) => p.startsWith(PLAY_ROUTES.feed) && !p.startsWith("//") && !p.includes("://");

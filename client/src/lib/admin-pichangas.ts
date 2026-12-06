@@ -1,3 +1,5 @@
+import { SLOW_POLL_MS } from "@/lib/timings";
+import { type AdminSettableStatus, type UserStatus } from "@shared/status";
 import { prepareImage } from "@/lib/image-upload";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
@@ -36,7 +38,7 @@ export interface AdminPlayer {
   whatsapp: string | null;
   /** Foto de perfil (URL) o null. */
   avatar: string | null;
-  status: string | null;
+  status: UserStatus | null;
   lastSeen: string | null;
   createdAt: string | null;
   joined: number;
@@ -60,7 +62,7 @@ export interface AdminAdmin {
   name: string;
   email: string;
   role: string | null;
-  status: string | null;
+  status: UserStatus | null;
   lastSeen: string | null;
 }
 
@@ -78,7 +80,7 @@ export interface AdminReceipt {
   startsAt: string;
 }
 
-export const useAdminReceipts = () => useQuery<AdminReceipt[]>({ queryKey: ["/api/admin/pichangas/receipts"], refetchInterval: 30_000 });
+export const useAdminReceipts = () => useQuery<AdminReceipt[]>({ queryKey: ["/api/admin/pichangas/receipts"], refetchInterval: SLOW_POLL_MS });
 export const reviewReceiptRequest = ({ id, action }: { id: string; action: "approve" | "reject" }) =>
   apiRequest("POST", `/api/admin/pichangas/receipts/${id}/${action}`);
 
@@ -171,7 +173,7 @@ export const updatePlayerRequest = ({ id, data }: { id: string; data: AdminPlaye
 export const deletePlayerRequest = (id: string) => apiRequest("DELETE", `/api/admin/pichangas/players/${id}`);
 export const setPlayerHostRequest = ({ id, isHost }: { id: string; isHost: boolean }) =>
   apiRequest("PATCH", `/api/admin/pichangas/players/${id}/host`, { isHost });
-export const setPlayerStatusRequest = ({ id, status }: { id: string; status: "active" | "suspended" }) =>
+export const setPlayerStatusRequest = ({ id, status }: { id: string; status: AdminSettableStatus }) =>
   apiRequest("PATCH", `/api/admin/pichangas/players/${id}/status`, { status });
 
 // ── Reglas del encuentro ──

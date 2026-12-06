@@ -1,3 +1,4 @@
+import { CACHE_RETENTION_MS, STALE_DEFAULT_MS } from "@/lib/timings";
 import { CACHED_USER_KEY } from "@/lib/storage-keys";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
@@ -122,8 +123,8 @@ export const queryClient = new QueryClient({
       queryFn: getQueryFn({ on401: "returnNull" }), // Don't throw on 401, return null
       refetchInterval: false,
       refetchOnWindowFocus: false,
-      staleTime: 5 * 60 * 1000,
-      gcTime: 7 * 24 * 60 * 60 * 1000,
+      staleTime: STALE_DEFAULT_MS,
+      gcTime: CACHE_RETENTION_MS,
       retry: 1, // Allow one retry
       // Sin red la consulta se PAUSA (no falla ni reintenta: sin bucles que gasten bateria) y se
       // reanuda sola al volver la conexion (refetchOnReconnect). Estado de red: onlineManager.

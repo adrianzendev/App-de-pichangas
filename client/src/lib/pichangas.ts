@@ -1,3 +1,5 @@
+import { DAY_MS, MINUTE_MS } from "@shared/time";
+import { CHAT_POLL_MS, CHAT_STALE_MS, STALE_DEFAULT_MS, STALE_LONG_MS, STALE_SHORT_MS } from "@/lib/timings";
 import { invalidateMatches } from "@/lib/query-keys";
 import { prepareImage } from "@/lib/image-upload";
 import { useMemo } from "react";
@@ -208,7 +210,7 @@ export const WHEN_OPTIONS = [{ id: "today", label: "Hoy" }, { id: "tomorrow", la
 /** Opciones de filtro que el administrador apago. Clave "<kind>:<value>" (kind: when | format | level | gender). */
 export interface FilterOptionsState { disabled: { kind: string; value: string }[] }
 export function useFilterOptions() {
-  return useQuery<FilterOptionsState>({ queryKey: ["/api/filter-options"], staleTime: 60_000 });
+  return useQuery<FilterOptionsState>({ queryKey: ["/api/filter-options"], staleTime: STALE_SHORT_MS });
 }
 export function useDisabledFilters(): Set<string> {
   const { data } = useFilterOptions();
@@ -221,7 +223,7 @@ const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: LIMA_TZ })
 export function dayLabel(iso: string, now = new Date(), long = false): string {
   const d = new Date(iso);
   const today = dayKey(now);
-  const tomorrow = dayKey(new Date(now.getTime() + 86_400_000));
+  const tomorrow = dayKey(new Date(now.getTime() + DAY_MS));
   const key = dayKey(d);
   if (key === today) return "Hoy";
   if (key === tomorrow) return "Mañana";
@@ -231,7 +233,7 @@ export function dayLabel(iso: string, now = new Date(), long = false): string {
 }
 
 /** El partido ya termino (paso su hora de fin). */
-export const hasEnded = (m: { startsAt: string; durationMinutes: number }): boolean => Date.parse(m.startsAt) + m.durationMinutes * 60_000 <= Date.now();
+export const hasEnded = (m: { startsAt: string; durationMinutes: number }): boolean => Date.parse(m.startsAt) + m.durationMinutes * MINUTE_MS <= Date.now();
 
 /** El partido ya empezo (en juego o terminado): no admite inscripciones. */
 export const hasStarted = (m: { startsAt: string }): boolean => Date.parse(m.startsAt) <= Date.now();
@@ -243,7 +245,7 @@ export function time12Label(iso: string): string {
 
 /** "8:30 PM - 9:30 PM" segun la duracion del partido. */
 export function timeRange12(iso: string, durationMinutes: number): string {
-  const end = new Date(new Date(iso).getTime() + durationMinutes * 60_000).toISOString();
+  const end = new Date(new Date(iso).getTime() + durationMinutes * MINUTE_MS).toISOString();
   return `${time12Label(iso)} - ${time12Label(end)}`;
 }
 
@@ -301,7 +303,7 @@ export function useMyMatches(enabled = true) {
   return useQuery<MatchSummary[], Error, MatchSummary[]>({ queryKey: ["/api/matches/mine"], enabled, staleTime: 0, select: (d) => d ?? [] });
 }
 export function useVenues() {
-  return useQuery<Venue[], Error, Venue[]>({ queryKey: ["/api/venues"], staleTime: 10 * 60 * 1000, select: (d) => d ?? [] });
+  return useQuery<Venue[], Error, Venue[]>({ queryKey: ["/api/venues"], staleTime: STALE_LONG_MS, select: (d) => d ?? [] });
 }
 
 /** Notas del partido (descripcion): solo el organizador las agrega o cambia; el admin las edita desde su panel. */
@@ -338,15 +340,15 @@ export function useChatMessages(path: string | undefined, enabled = true) {
   return useQuery<MatchMessage[]>({
     queryKey: [path],
     enabled: !!path && enabled,
-    refetchInterval: 15_000,
-    staleTime: 5_000,
+    refetchInterval: CHAT_POLL_MS,
+    staleTime: CHAT_STALE_MS,
   });
 }
 /** Ultimo mensaje de un chat (vista previa en la lista de Chats). */
 export interface ChatPreview { body: string; userId: string; name: string; createdAt: string }
 export interface ChatPreviews { general: ChatPreview | null; matches: Record<string, ChatPreview> }
 export function useChatPreviews() {
-  return useQuery<ChatPreviews>({ queryKey: ["/api/chats/previews"], refetchInterval: 15_000, staleTime: 5_000 });
+  return useQuery<ChatPreviews>({ queryKey: ["/api/chats/previews"], refetchInterval: CHAT_POLL_MS, staleTime: CHAT_STALE_MS });
 }
 export const useMatchMessages = (matchId: string | undefined, enabled = true) =>
   useChatMessages(matchId ? `/api/matches/${matchId}/messages` : undefined, enabled);
@@ -461,7 +463,7 @@ const gcalDate = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d
 /** "Agregar al calendario": plantilla de Google Calendar (funciona en telefono y escritorio). */
 export function googleCalendarUrl(match: MatchSummary): string {
   const start = new Date(match.startsAt);
-  const end = new Date(start.getTime() + match.durationMinutes * 60_000);
+  const end = new Date(start.getTime() + match.durationMinutes * MINUTE_MS);
   const params = new URLSearchParams({
     action: "TEMPLATE",
     text: match.title,
@@ -495,7 +497,7 @@ export interface PichangaRule {
   description: string;
   icon: string;
 }
-export const usePichangaRules = () => useQuery<PichangaRule[]>({ queryKey: ["/api/pichanga-rules"], staleTime: 60_000 });
+export const usePichangaRules = () => useQuery<PichangaRule[]>({ queryKey: ["/api/pichanga-rules"], staleTime: STALE_SHORT_MS });
 /** Texto de la regla para un partido: `{hora}` se reemplaza por la hora del pitazo. */
 export const ruleText = (rule: PichangaRule, startsAt: string) => rule.description.split("{hora}").join(time12Label(startsAt));
 
@@ -524,7 +526,7 @@ export interface PaymentAccount {
 }
 
 /** Cuentas donde el jugador transfiere (las carga el administrador). */
-export const usePaymentAccounts = () => useQuery<PaymentAccount[]>({ queryKey: ["/api/pichangas/payment-accounts"], staleTime: 5 * 60_000 });
+export const usePaymentAccounts = () => useQuery<PaymentAccount[]>({ queryKey: ["/api/pichangas/payment-accounts"], staleTime: STALE_DEFAULT_MS });
 
 /** Envia la captura de la transferencia: el cupo reservado queda "en verificacion" hasta que el administrador la apruebe. */
 export function useSendReceipt(matchId: string) {

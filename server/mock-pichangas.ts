@@ -1,4 +1,5 @@
 import type { MatchStatus, PlayerStatus } from "@shared/status";
+import { DEFAULT_COUNTRY, DEFAULT_CURRENCY } from "@shared/site";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "./db";
 import { users, venues, matches, matchPlayers } from "@shared/schema";
@@ -24,7 +25,7 @@ const MOCK_USERS = [
   { name: "Frank Salazar", email: `frank${MOCK_EMAIL_DOMAIN}` },
   { name: "Pedro Vargas", email: `pedro${MOCK_EMAIL_DOMAIN}` },
   // Cuenta suspendida de ejemplo para el panel de jugadores del admin.
-  { name: "Kevin Díaz", email: `kevin${MOCK_EMAIL_DOMAIN}`, status: "suspended" },
+  { name: "Kevin Díaz", email: `kevin${MOCK_EMAIL_DOMAIN}`, status: "suspended" as const },
 ];
 
 // Fotos de perfil de ejemplo (client/public/avatars): retratos de randomuser.me (https://randomuser.me/api/portraits), bajados al repo.
@@ -101,7 +102,7 @@ export async function seedMockPichangas(): Promise<void> {
   const wanted = [...MOCK_USERS, { name: "admin", email: MAIN_ADMIN_EMAIL }];
   await db
     .insert(users)
-    .values(wanted.map((u) => ({ ...u, country: "PE", currency: "PEN" })))
+    .values(wanted.map((u) => ({ ...u, country: DEFAULT_COUNTRY, currency: DEFAULT_CURRENCY })))
     .onConflictDoNothing({ target: users.email });
 
   for (const [email, avatar] of Object.entries(MOCK_AVATARS)) {

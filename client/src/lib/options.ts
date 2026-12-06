@@ -27,7 +27,7 @@ export const BANK_CURRENCIES: EnumOption[] = [
   { value: "MXN", label: "MXN" },
 ];
 
-export const ACCOUNT_STATUSES: EnumOption[] = [
+export const ACCOUNT_STATUSES: (EnumOption & { value: UserStatus })[] = [
   { value: "active", label: "Activo" },
   { value: "paused", label: "Inactivo" },
   { value: "suspended", label: "Suspendido" },
@@ -51,4 +51,5 @@ export const ALERT_TABS = [
   { value: "general", label: "Generales" },
   { value: "filters", label: "Filtros" },
 ] as const;
-export type AlertTab = (typeof ALERT_TABS)[number]["value"];
+export type AlertTab = (typeof ALERT_TABS)[number]["value"];import { type UserStatus } from "@shared/status";
+

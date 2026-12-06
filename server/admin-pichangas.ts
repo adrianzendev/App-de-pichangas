@@ -1,3 +1,4 @@
+import { ADMIN_SETTABLE_STATUSES } from "@shared/status";
 import { UPLOAD_MAX_BYTES, UPLOAD_MAX_MB, EMAIL_MAX, PHONE_DIGITS, USER_NAME_MAX } from "@shared/limits";
 import { MAIN_ADMIN_EMAIL } from "@shared/admin";
 import type { Express, Request, Response } from "express";
@@ -531,7 +532,7 @@ export function registerAdminPichangas(app: Express) {
 
   app.patch("/api/admin/pichangas/players/:id/status", async (req, res) => {
     if (!requireAdminUser(req, res)) return;
-    const parsed = z.object({ status: z.enum(["active", "suspended"]) }).safeParse(req.body);
+    const parsed = z.object({ status: z.enum(ADMIN_SETTABLE_STATUSES) }).safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
     try {
       const [updated] = await db.update(users).set({ status: parsed.data.status }).where(eq(users.id, req.params.id)).returning({ id: users.id, status: users.status });

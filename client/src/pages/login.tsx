@@ -1,3 +1,4 @@
+import { STALE_DEFAULT_MS } from "@/lib/timings";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { PASSWORD_MIN } from "@shared/limits";
 import { MOCK_HOST_EMAILS } from "@shared/mock-hosts";
@@ -63,7 +64,7 @@ export default function LoginPage() {
 
   const { data: users = [] } = useQuery<User[]>({
     queryKey: ['/api/users'],
-    staleTime: 1000 * 60 * 5,
+    staleTime: STALE_DEFAULT_MS,
     enabled: import.meta.env.DEV
   });
 

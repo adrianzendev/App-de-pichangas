@@ -4,7 +4,7 @@ import ws from "ws";
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as schema from "@shared/schema";
 import { sideEffectsEnabled } from "./side-effects";
-import { IS_VERCEL } from "./runtime";
+import { IS_VERCEL, DB_IDLE_TIMEOUT_MS } from "./runtime";
 
 neonConfig.webSocketConstructor = ws;
 
@@ -24,7 +24,7 @@ export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   // En Vercel cada instancia serverless crea su pool: pocos clientes y cierre rapido para no multiplicar conexiones.
   max: IS_VERCEL ? 3 : 10,
-  idleTimeoutMillis: IS_VERCEL ? 10_000 : 60000,
+  idleTimeoutMillis: DB_IDLE_TIMEOUT_MS,
   connectionTimeoutMillis: 5000,
 });
 // Neon cierra conexiones ociosas ("Connection terminated unexpectedly",

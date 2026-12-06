@@ -1,6 +1,8 @@
 // Usuario autenticado de cada peticion. Fuente unica: el token de Supabase (`Authorization: Bearer`).
 // TRANSICION: mientras el cliente siga usando cookies, `getAuthUser` cae a la sesion antigua (express-session). Esa
 // rama se borra junto con la sesion cuando el cliente ya mande el token (migracion a Supabase Auth, paso 6).
+import { AUTH_CACHE_MS } from "./runtime";
+import { type UserStatus } from "@shared/status";
 import type { NextFunction, Request, Response } from "express";
 import { MAIN_ADMIN_EMAIL } from "@shared/admin";
 import type { User } from "@shared/schema";
@@ -23,16 +25,19 @@ declare global {
 export const userTypeOf = (u: { email: string; role?: string | null }): UserType =>
   u.email === MAIN_ADMIN_EMAIL ? "admin" : u.role === "agent" ? "agent" : "student";
 
+// Un estado nuevo en USER_STATUSES obliga a escribir aqui su mensaje (si no, no compila).
+const BLOCKED_MESSAGE: Record<Exclude<UserStatus, "active">, string> = {
+  paused: "Tu cuenta está inactiva. Contacta a soporte para reactivarla.",
+  suspended: "Tu cuenta está suspendida. Contacta a soporte.",
+  deleted: "Esta cuenta fue eliminada.",
+};
+
 /** Mensaje si la cuenta no puede usar la app (pausada, suspendida, eliminada); null si esta bien. El admin principal nunca se bloquea. */
-export function accountBlockedMessage(u: { email?: string; status?: string | null } | null | undefined): string | null {
-  if (!u || u.email === MAIN_ADMIN_EMAIL) return null;
-  if (u.status === "paused") return "Tu cuenta está inactiva. Contacta a soporte para reactivarla.";
-  if (u.status === "suspended") return "Tu cuenta está suspendida. Contacta a soporte.";
-  if (u.status === "deleted") return "Esta cuenta fue eliminada.";
-  return null;
+export function accountBlockedMessage(u: { email?: string; status?: UserStatus | null } | null | undefined): string | null {
+  if (!u?.status || u.status === "active" || u.email === MAIN_ADMIN_EMAIL) return null;
+  return BLOCKED_MESSAGE[u.status] ?? null;
 }
 
-const CACHE_MS = 15_000;
 const cache = new Map<string, { at: number; user: AuthUser | null }>();
 const pendingUsers = new Map<string, Promise<AuthUser | null>>();
 
@@ -78,7 +83,7 @@ export async function authUserFromToken(token: string, fresh = false): Promise<A
   const pending = pendingUsers.get(claims.sub);
   if (pending) return pending;
   const hit = cache.get(claims.sub);
-  if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.user;
+  if (!fresh && hit && Date.now() - hit.at < AUTH_CACHE_MS) return hit.user;
 
   const load = provisionUser(claims).then((row) => {
     const user = row && !accountBlockedMessage(row) ? { ...row, userType: userTypeOf(row) } : null;
