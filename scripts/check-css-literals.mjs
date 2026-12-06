@@ -44,13 +44,14 @@ try {
   // Clases usadas en el codigo que NO generan CSS (token inexistente: ej. w-dropdown-sm cuando solo existia min-w-dropdown-sm).
   const have = new Set();
   for (const m of css.matchAll(/\.((?:\\.|[^\s.,:>+~[\]()#{}])+)/g)) have.add(m[1].replace(/\\(.)/g, "$1"));
-  const PREFIXES = "w|h|size|min-w|min-h|max-w|max-h|p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y|space-x|space-y|inset|inset-x|inset-y|top|right|bottom|left|text|bg|border|rounded|shadow|opacity|z|ring|fill|stroke|font|leading|tracking|translate-x|translate-y|scale|rotate|origin|grid-cols|col-span|duration|ease|animate|line-clamp|basis|divide|from|to|via|outline|backdrop-blur|blur";
+  const PREFIXES = "w|h|size|min-w|min-h|max-w|max-h|p|px|py|pt|pr|pb|pl|m|mx|my|mt|mr|mb|ml|gap|gap-x|gap-y|space-x|space-y|inset|inset-x|inset-y|top|right|bottom|left|text|bg|border|rounded|shadow|opacity|z|ring|fill|stroke|font|leading|tracking|translate-x|translate-y|scale|rotate|origin|grid-cols|grid-rows|col-span|aspect|duration|ease|animate|line-clamp|basis|divide|from|to|via|outline|backdrop-blur|blur";
   const TOKEN = new RegExp(`^(?:[a-z0-9]+(?:-[a-z0-9]+)*:)*!?-?(?:${PREFIXES})-[A-Za-z0-9./%-]+$`);
   const dead = new Map();
-  const walk = (d) => walkFiles(d, /.tsx$/);
+  const walk = (d) => walkFiles(d, /\.tsx?$/);
   for (const p of walk("client/src")) {
+    if (/lib[\\/]utils\.ts$/.test(p)) continue; // grupos de tailwind-merge, no son clases
     readFileSync(p, "utf8").split("\n").forEach((line, n) => {
-      if (/testid|TestId/i.test(line)) return; // data-testid="text-x" no es una clase
+      if (/testid|TestId|token-ok/i.test(line) || /^\s*(\/\/|\*|\/\*)/.test(line)) return; // data-testid="text-x" no es una clase
       for (const lit of line.matchAll(/(["'`])((?:\\.|(?!\1)[^\\\n])*?)\1/g)) {
         for (const t of lit[2].split(/\s+/)) {
           if (!TOKEN.test(t) || /[$()]/.test(t) || have.has(t) || have.has(t.replace(/^!/, ""))) continue;

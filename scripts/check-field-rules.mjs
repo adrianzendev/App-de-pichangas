@@ -53,7 +53,7 @@ const RULES = [
   [/modal-overlay/, "modal-overlay: usar Dialog/AlertDialog (focus trap, Escape, role=dialog)"],
   [/(?<![\w-])dark:/, "dark:: no hay modo oscuro (un solo tema claro; ver CLAUDE.md > Reglas de diseno vigentes)"],
   [/type=["']datetime-local["']/, "datetime-local nativo: usar DateTimeField (ui/datetime-field.tsx)"],
-  [/px-4 sm:px-6/, "margen suelto px-4 sm:px-6: usar px-page-h"],
+  [/(?<![\w:-])px-4(?![\w-]).*(?<![\w-])sm:px-6(?![\w-])/, "margen suelto px-4 sm:px-6: usar px-page-h"],
   [/user-scalable=no|maximum-scale=1(?![\d.])/, "viewport: no bloquear el zoom (WCAG 1.4.4)"],
   [/style=\{\{\s*maxWidth/, "style maxWidth: usar max-w-content / max-w-container (o Container)"],
   [/[=!]==? ?1 ?\? ?['"`]/, "plural a mano: usar pluralizeEs (lib/pluralize.ts)"],

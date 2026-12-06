@@ -286,9 +286,11 @@ No armar a mano lo que ya tiene componente:
 
 ## Limites y plurales
 
-Los limites que comparten formulario y servidor (cuota, duracion, jugadores, alias, bio, mensaje, `HOLD_MINUTES`) viven en
-`shared/limits.ts`: no repetir el numero. Los plurales usan `pluralizeEs`; `check:field-rules` lo vigila tambien en `pages/play.tsx` y
-`admin-play.tsx`. Microsoft Clarity no graba `/panel` ni a administradores; los emails extra van en `VITE_CLARITY_EXCLUDED_EMAILS`.
+Los limites que comparten formulario y servidor (cuota, duracion, jugadores, nombre, correo, telefono, contrasena,
+acompañantes, cancha, regla, subidas, `HOLD_MINUTES`) viven en `shared/limits.ts`: no repetir el numero
+(`check:limits` lo vigila). Las imagenes se reducen antes de subir con `prepareImage` (`lib/image-upload.ts`). Claves de
+consulta y de almacenamiento: `lib/query-keys.ts` y `lib/storage-keys.ts`. Estados de columnas: `shared/status.ts`.
+Los plurales usan `pluralizeEs`; `check:field-rules` lo vigila tambien en `pages/play.tsx` y `admin-play.tsx`. Microsoft Clarity no graba `/panel` ni a administradores; los emails extra van en `VITE_CLARITY_EXCLUDED_EMAILS`.
 
 ## Dominio y analitica
 

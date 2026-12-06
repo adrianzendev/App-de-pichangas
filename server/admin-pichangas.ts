@@ -106,7 +106,7 @@ export function registerAdminPichangas(app: Express) {
   // Guarda la lista completa de distritos activos (el panel edita un borrador y lo confirma con un boton).
   app.put("/api/admin/pichangas/geo", async (req, res) => {
     if (!requireAdminUser(req, res)) return;
-    const parsed = z.object({ active: z.array(z.string().regex(/^[0-9]{6}$/)).max(5000) }).safeParse(req.body);
+    const parsed = z.object({ active: z.array(z.string().regex(/^[0-9]{6}$/)).max(5000) }).safeParse(req.body); // limit-ok: tope de distritos del Peru
     if (!parsed.success) return res.status(400).json({ message: "Lista de zonas no válida" });
     const valid = new Set(districtCodesUnder(""));
     const codes = Array.from(new Set(parsed.data.active));

@@ -14,7 +14,7 @@ export async function prepareImage(file: File): Promise<File> {
   if (file.size <= UPLOAD_MAX_BYTES) return file;
   if (file.size > IMAGE_SOURCE_MAX_BYTES) throw new Error(`La imagen pesa más de ${IMAGE_SOURCE_MAX_MB} MB`);
   // "from-image": respeta la orientacion EXIF de las fotos del celular.
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => { throw tooBig(); });
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => { throw tooBig(); }); // token-ok: opcion de canvas
   try {
     for (const { side, quality } of ATTEMPTS) {
       const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));

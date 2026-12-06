@@ -10,7 +10,7 @@ const ALLOW_FILES = new Set([
 ]);
 
 const RULES = [
-  [/#[0-9a-fA-F]{3,8}\b(?![^"'`]*\))/, "hex hardcodeado (usar token de index.css)"],
+  [/(?<!url\()(?<![\w&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b/, "hex hardcodeado (usar token de index.css)"],
   [/\b(?:rgba?|hsla?)\(/, "rgb()/hsl() hardcodeado (usar var(--token))"],
   [/\b(?:bg|text|border|ring|fill|stroke|from|to|via|shadow)-\[(?:#|rgb|hsl)/, "color arbitrario Tailwind"],
   [/\btext-\[\d+(?:\.\d+)?px\]/, "tamano de texto arbitrario (usar text-heading/body/caption)"],
