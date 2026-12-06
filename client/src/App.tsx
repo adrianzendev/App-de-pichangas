@@ -137,7 +137,8 @@ function App() {
       persistOptions={{
         persister,
         maxAge: CACHE_RETENTION_MS,
-        buster: "v2",
+        // v3: descarta las copias guardadas con la sesion en null (ver shouldDehydrateQuery).
+        buster: "v3",
         dehydrateOptions: {
           // Solo lo que el usuario necesita ver instantaneo entre sesiones
           // (la sesion). Vistas de admin y demas queries
@@ -146,7 +147,9 @@ function App() {
           shouldDehydrateQuery: (query) => {
             if (!defaultShouldDehydrateQuery(query)) return false;
             const key = query.queryKey[0];
-            return key === CURRENT_USER_PATH;
+            // Nunca se guarda "sin sesion" (null): si luego se inicia sesion (otra pestana, Google, el panel) y se recarga, esa copia se
+            // serviria como fresca y los paneles (/panel, /play) mandarian a /login aunque haya sesion. Un usuario real si se guarda.
+            return key === CURRENT_USER_PATH && query.state.data != null;
           },
         },
       }}

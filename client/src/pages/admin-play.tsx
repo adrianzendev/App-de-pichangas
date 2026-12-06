@@ -146,9 +146,12 @@ function MatchStatusBadge({ m }: { m: AdminMatch }) {
 }
 
 /** Enlace publico del partido (el de /play, no el del panel) para pegarlo en redes, WhatsApp o Telegram. */
-function copyMatchLink(m: AdminMatch) {
+function matchPublicLink(m: AdminMatch): string {
   // Siempre el dominio publico (no el del panel: localhost, un preview o www), con el override de cada entorno.
-  const link = `${(import.meta.env.VITE_SITE_URL?.trim() || SITE_URL).replace(/\/+$/, "")}${PLAY_ROUTES.match(m)}`;
+  return `${(import.meta.env.VITE_SITE_URL?.trim() || SITE_URL).replace(/\/+$/, "")}${PLAY_ROUTES.match(m)}`;
+}
+function copyMatchLink(m: AdminMatch) {
+  const link = matchPublicLink(m);
   void copyWithToast(link, { title: "Enlace copiado", description: link, variant: "success" }, "No pudimos copiar el enlace");
 }
 
@@ -234,6 +237,7 @@ function MatchesView() {
                     {m.title}
                     <AdminSub>{dayLabel(m.startsAt)} {time12Label(m.startsAt)} {FORMAT_LABEL[m.format] ?? m.format}</AdminSub>
                     <AdminSub>ID {m.id.slice(0, 8)}</AdminSub>
+                    <AdminSub><a href={matchPublicLink(m)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="block max-w-60 truncate underline-offset-2 hover:underline" title="Abrir el enlace público del partido">{matchPublicLink(m).replace(/^https?:\/\//, "")}</a></AdminSub>
                   </AdminTd>
                   <AdminTd tone="secondary">{m.venue.name}<AdminSub>{m.venue.district}, {m.venue.city}</AdminSub></AdminTd>
                   <AdminTd tone="secondary">{m.organizerName}</AdminTd>
