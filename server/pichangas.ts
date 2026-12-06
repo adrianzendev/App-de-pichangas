@@ -1,4 +1,4 @@
-import { IMAGE_MIME_TYPES, UPLOAD_MAX_BYTES, UPLOAD_MAX_MB } from "@shared/limits";
+import { IMAGE_MIME_TYPES, UPLOAD_MAX_BYTES, UPLOAD_MAX_MB, BIO_MAX, GUESTS_MAX, GUEST_NAME_MAX, MATCH_DESCRIPTION_MAX, SEATS_PER_PERSON_MAX } from "@shared/limits";
 import type { Express, Request, Response } from "express";
 import { and, asc, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -614,7 +614,7 @@ export function registerPichangas(app: Express) {
     if (!userId) return;
     try {
       if (await isSuspended(userId)) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
-      const parsed = z.object({ description: z.string().trim().max(2000).nullable() }).safeParse(req.body);
+      const parsed = z.object({ description: z.string().trim().max(MATCH_DESCRIPTION_MAX).nullable() }).safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos", issues: parsed.error.issues });
       const [updated] = await db
         .update(matches)
@@ -638,11 +638,11 @@ export function registerPichangas(app: Express) {
       if (suspended) return res.status(403).json({ message: "Tu cuenta está suspendida. Contacta a soporte." });
       const parsed = z.object({
         paid: z.boolean().optional(),
-        guests: z.number().int().min(0).max(5).optional(),
+        guests: z.number().int().min(0).max(GUESTS_MAX).optional(),
         requireSpots: z.boolean().optional(),
-        guestNames: z.array(z.string().trim().min(1).max(60)).max(5).optional(),
+        guestNames: z.array(z.string().trim().min(1).max(GUEST_NAME_MAX)).max(GUESTS_MAX).optional(),
         // Compra adicional de quien ya pago: entradas extra pendientes de pago (0 los cancela).
-        extra: z.number().int().min(0).max(5).optional(),
+        extra: z.number().int().min(0).max(GUESTS_MAX).optional(),
       }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
       const paidNow = parsed.data.paid ?? false;
@@ -678,7 +678,7 @@ export function registerPichangas(app: Express) {
               const delta = target - pend;
               if (delta > 0) {
                 if (locked.taken + delta > match.maxPlayers) return { error: 409 as const, message: "No quedan entradas suficientes" };
-                if (1 + existing.guests + delta > 6) return { error: 409 as const, message: "Máximo 6 entradas por persona" };
+                if (1 + existing.guests + delta > SEATS_PER_PERSON_MAX) return { error: 409 as const, message: `Máximo ${SEATS_PER_PERSON_MAX} entradas por persona` };
               }
               await tx.update(matchPlayers).set({
                 guests: existing.guests + delta,
@@ -755,7 +755,7 @@ export function registerPichangas(app: Express) {
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
-      const parsed = z.object({ guestNames: z.array(z.string().trim().min(1).max(60)).max(5) }).safeParse(req.body ?? {});
+      const parsed = z.object({ guestNames: z.array(z.string().trim().min(1).max(GUEST_NAME_MAX)).max(GUESTS_MAX) }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: "Escribe el nombre de cada acompañante" });
       const [row] = await db.select({ id: matchPlayers.id, guests: matchPlayers.guests, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
       if (!row) return res.status(404).json({ message: "No estás inscrito en este partido" });
@@ -968,7 +968,7 @@ export function registerPichangas(app: Express) {
     const userId = await requireHost(req, res);
     if (!userId) return;
     try {
-      const parsed = z.object({ bio: z.string().trim().max(500, "La presentación admite hasta 500 caracteres").nullable() }).safeParse(req.body ?? {});
+      const parsed = z.object({ bio: z.string().trim().max(BIO_MAX, `La presentación admite hasta ${BIO_MAX} caracteres`).nullable() }).safeParse(req.body ?? {});
       if (!parsed.success) return res.status(400).json({ message: parsed.error.issues[0]?.message ?? "Datos inválidos" });
       const bio = parsed.data.bio || null;
       await db.update(playerProfiles).set({ hostBio: bio, updatedAt: new Date() }).where(eq(playerProfiles.userId, userId));

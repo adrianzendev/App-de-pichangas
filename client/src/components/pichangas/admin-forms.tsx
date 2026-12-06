@@ -5,7 +5,7 @@ import { NightInput } from "@/components/pichangas/night-controls";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { toast } from "@/hooks/use-toast";
 import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange } from "@/lib/pichangas";
-import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX_MB } from "@shared/limits";
+import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX_MB, EMAIL_MAX, GEO_NAME_MAX, PHONE_DIGITS, USER_NAME_MAX, VENUE_LIMITS } from "@shared/limits";
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
 import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
 import { ALIAS_MAX, BIO_MAX } from "@shared/limits";
@@ -41,9 +41,9 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
   const set = <K extends keyof VenueState>(k: K, v: string) => setF((s) => ({ ...s, [k]: v }));
   const price = f.pricePerHour.trim() === "" ? null : Number(f.pricePerHour);
   const bad = {
-    name: f.name.trim().length < 3,
-    district: f.district.trim().length < 2,
-    city: f.city.trim().length < 2,
+    name: f.name.trim().length < VENUE_LIMITS.name.min,
+    district: f.district.trim().length < VENUE_LIMITS.district.min,
+    city: f.city.trim().length < VENUE_LIMITS.city.min,
     price: price !== null && !(price >= 0 && price <= 5000),
   };
   const submit = () => {
@@ -67,18 +67,18 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
       saving={saving}
     >
       <AdminField label="Nombre" required htmlFor="av-name" error={tried && bad.name && "Mínimo 3 caracteres."}>
-        <AdminInput id="av-name" value={f.name} maxLength={120} onChange={(e) => set("name", e.target.value)} />
+        <AdminInput id="av-name" value={f.name} maxLength={VENUE_LIMITS.name.max} onChange={(e) => set("name", e.target.value)} />
       </AdminField>
       <div className="grid grid-cols-2 gap-field-gap">
         <AdminField label="Distrito" required htmlFor="av-district" error={tried && bad.district && "Indica el distrito."}>
-          <AdminInput id="av-district" value={f.district} maxLength={80} onChange={(e) => set("district", e.target.value)} />
+          <AdminInput id="av-district" value={f.district} maxLength={VENUE_LIMITS.district.max} onChange={(e) => set("district", e.target.value)} />
         </AdminField>
         <AdminField label="Ciudad" required htmlFor="av-city" error={tried && bad.city && "Indica la ciudad."}>
-          <AdminInput id="av-city" value={f.city} maxLength={80} onChange={(e) => set("city", e.target.value)} />
+          <AdminInput id="av-city" value={f.city} maxLength={VENUE_LIMITS.city.max} onChange={(e) => set("city", e.target.value)} />
         </AdminField>
       </div>
       <AdminField label="Dirección" optional htmlFor="av-address">
-        <AdminInput id="av-address" value={f.address} maxLength={200} onChange={(e) => set("address", e.target.value)} />
+        <AdminInput id="av-address" value={f.address} maxLength={VENUE_LIMITS.address.max} onChange={(e) => set("address", e.target.value)} />
       </AdminField>
       <div className="grid grid-cols-2 gap-field-gap">
         <AdminField label="Superficie" htmlFor="av-surface">
@@ -89,7 +89,7 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit }: Venue
         </AdminField>
       </div>
       <AdminField label="Teléfono" optional htmlFor="av-phone">
-        <AdminInput id="av-phone" type="tel" inputMode="tel" value={f.phone} maxLength={20} onChange={(e) => set("phone", e.target.value)} />
+        <AdminInput id="av-phone" type="tel" inputMode="tel" value={f.phone} maxLength={VENUE_LIMITS.phone.max} onChange={(e) => set("phone", e.target.value)} />
       </AdminField>
     </AdminFormDialog>
   );
@@ -149,8 +149,8 @@ export function AdminPlayerForm({ open, kind = "player", player, saving, onClose
   const badEmail = !/^\S+@\S+\.\S+$/.test(f.email.trim());
   const dates = birthDateRange();
   const badAge = f.birthDate !== "" && (f.birthDate < dates.min || f.birthDate > dates.max);
-  // WhatsApp: solo numeros (un "+" inicial opcional), 6 a 15 digitos.
-  const badPhone = f.whatsapp !== "" && !/^\+?\d{6,15}$/.test(f.whatsapp);
+  // WhatsApp: solo numeros (un "+" inicial opcional), PHONE_DIGITS.
+  const badPhone = f.whatsapp !== "" && !new RegExp(`^\\+?\\d{${PHONE_DIGITS.min},${PHONE_DIGITS.max}}$`).test(f.whatsapp);
   const submit = () => {
     setTried(true);
     if (badName || badEmail || (!isHostProfile && badAge) || badPhone) return;
@@ -187,13 +187,13 @@ export function AdminPlayerForm({ open, kind = "player", player, saving, onClose
         </div>
       </div>
       <AdminField label="Nombre" required htmlFor="ap-name" error={tried && badName && "Mínimo 2 caracteres."}>
-        <AdminInput id="ap-name" value={f.name} maxLength={80} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <AdminInput id="ap-name" value={f.name} maxLength={USER_NAME_MAX} onChange={(e) => setF({ ...f, name: e.target.value })} />
       </AdminField>
       <AdminField label="Email" required htmlFor="ap-email" error={tried && badEmail && "Escribe un email válido."}>
-        <AdminInput id="ap-email" type="email" value={f.email} maxLength={120} onChange={(e) => setF({ ...f, email: e.target.value })} />
+        <AdminInput id="ap-email" type="email" value={f.email} maxLength={EMAIL_MAX} onChange={(e) => setF({ ...f, email: e.target.value })} />
       </AdminField>
       <AdminField label="WhatsApp" optional htmlFor="ap-wa" error={tried && badPhone && "Solo números (6 a 15 dígitos), por ejemplo 51987654321."} hint={player ? undefined : "La cuenta se crea sin contraseña: el jugador la define al activarla."}>
-        <AdminInput id="ap-wa" type="tel" inputMode="tel" value={f.whatsapp} maxLength={16} onChange={(e) => setF({ ...f, whatsapp: e.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "") })} />
+        <AdminInput id="ap-wa" type="tel" inputMode="tel" value={f.whatsapp} maxLength={PHONE_DIGITS.max + 1} onChange={(e) => setF({ ...f, whatsapp: e.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "") })} />
       </AdminField>
       {isHostProfile ? (
         <>
@@ -216,13 +216,13 @@ export function AdminPlayerForm({ open, kind = "player", player, saving, onClose
           <AdminSelect id="ap-sex" value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })} options={[{ value: "none", label: "Sin especificar" }, ...SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
         </AdminField>
         <AdminField label="Región" optional htmlFor="ap-region">
-          <AdminInput id="ap-region" value={f.region} maxLength={80} onChange={(e) => setF({ ...f, region: e.target.value })} />
+          <AdminInput id="ap-region" value={f.region} maxLength={GEO_NAME_MAX} onChange={(e) => setF({ ...f, region: e.target.value })} />
         </AdminField>
         <AdminField label="Provincia" optional htmlFor="ap-province">
-          <AdminInput id="ap-province" value={f.province} maxLength={80} onChange={(e) => setF({ ...f, province: e.target.value })} />
+          <AdminInput id="ap-province" value={f.province} maxLength={GEO_NAME_MAX} onChange={(e) => setF({ ...f, province: e.target.value })} />
         </AdminField>
         <AdminField label="Distrito" optional htmlFor="ap-district">
-          <AdminInput id="ap-district" value={f.district} maxLength={80} onChange={(e) => setF({ ...f, district: e.target.value })} />
+          <AdminInput id="ap-district" value={f.district} maxLength={GEO_NAME_MAX} onChange={(e) => setF({ ...f, district: e.target.value })} />
         </AdminField>
         <AdminField label="Bio" optional htmlFor="ap-bio">
           <AdminTextarea id="ap-bio" rows={4} maxLength={BIO_MAX} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />

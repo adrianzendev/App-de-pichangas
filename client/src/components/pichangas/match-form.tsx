@@ -48,10 +48,10 @@ function useMatchForm(match: AdminMatch | null, active: boolean) {
   const price = Number(f.pricePerPlayer);
   const errors = {
     venueId: !f.venueId,
-    title: f.title.trim().length < 3,
+    title: f.title.trim().length < MATCH_LIMITS.title.min,
     startsAt: !f.startsAt,
     durationMinutes: !(duration >= DURATION.min && duration <= DURATION.max),
-    maxPlayers: !(Number.isInteger(max) && max >= 4 && max <= 30),
+    maxPlayers: !(Number.isInteger(max) && max >= PLAYERS.min && max <= PLAYERS.max),
     pricePerPlayer: !(price >= PRICE.min && price <= PRICE.max),
   };
   const err = (k: keyof typeof errors) => tried && errors[k];
@@ -78,7 +78,7 @@ function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatch
   return (
     <>
       <NightField label="Título" required error={err("title") && "Mínimo 3 caracteres."}>
-        {(c) => <AdminInput {...c} value={f.title} maxLength={100} placeholder="Ej.: Pichanga del martes en Miraflores" onChange={(e) => set("title", e.target.value)} />}
+        {(c) => <AdminInput {...c} value={f.title} maxLength={MATCH_LIMITS.title.max} placeholder="Ej.: Pichanga del martes en Miraflores" onChange={(e) => set("title", e.target.value)} />}
       </NightField>
       <NightField label="Cancha" required error={err("venueId") && "Elige una cancha."}>
         {(c) => <AdminSelect id={c.id} options={venueOptions} value={f.venueId} onChange={(e) => set("venueId", e.target.value)} placeholder="Elige una cancha" />}
@@ -90,10 +90,10 @@ function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatch
         <NightField label="Formato" required>{(c) => <AdminSelect id={c.id} options={FORMATS} value={f.format} onChange={(e) => set("format", e.target.value)} />}</NightField>
         <NightField label="Nivel" required>{(c) => <AdminSelect id={c.id} options={LEVELS} value={f.level} onChange={(e) => set("level", e.target.value)} />}</NightField>
         <NightField label="Género" required>{(c) => <AdminSelect id={c.id} options={GENDERS} value={f.gender} onChange={(e) => set("gender", e.target.value)} />}</NightField>
-        <NightField label="Duración (min)" required error={err("durationMinutes") && "Entre 30 y 240 minutos."}>
+        <NightField label="Duración (min)" required error={err("durationMinutes") && `Entre ${DURATION.min} y ${DURATION.max} minutos.`}>
           {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={DURATION.min} max={DURATION.max} value={f.durationMinutes} onChange={(e) => set("durationMinutes", e.target.value)} />}
         </NightField>
-        <NightField label="Entradas" required error={err("maxPlayers") && "Entre 4 y 30 entradas."}>
+        <NightField label="Entradas" required error={err("maxPlayers") && `Entre ${PLAYERS.min} y ${PLAYERS.max} entradas.`}>
           {(c) => <AdminInput {...c} type="number" inputMode="numeric" min={PLAYERS.min} max={PLAYERS.max} value={f.maxPlayers} onChange={(e) => set("maxPlayers", e.target.value)} />}
         </NightField>
         <NightField label="Cuota (S/)" required error={err("pricePerPlayer") && `Entre S/ ${PRICE.min} y S/ ${PRICE.max}.`}>

@@ -3,9 +3,7 @@ import { AttachField } from "@/components/ui/attach-field";
 import { NightBadge, PitchButton } from "@/components/pichangas/night-ui";
 import { toast } from "@/hooks/use-toast";
 import { uploadMatchCover } from "@/lib/admin-pichangas";
-import { IMAGE_ACCEPT } from "@shared/limits";
-
-export const MAX_COVERS = 6;
+import { IMAGE_ACCEPT, MATCH_COVERS_MAX } from "@shared/limits";
 
 // Portadas de un partido: sube varias fotos, la primera es la principal. Se usa en el formulario del admin y del host.
 export function MatchCoverField({ id, value, onChange }: { /** Id del selector de archivos: la etiqueta del campo apunta a el. */ id?: string; value: string[]; onChange: (urls: string[]) => void }) {
@@ -17,7 +15,7 @@ export function MatchCoverField({ id, value, onChange }: { /** Id del selector d
     setUploading(true);
     let next = value;
     for (const file of Array.from(files)) {
-      if (next.length >= MAX_COVERS) { toast({ title: `Máximo ${MAX_COVERS} portadas` }); break; }
+      if (next.length >= MATCH_COVERS_MAX) { toast({ title: `Máximo ${MATCH_COVERS_MAX} portadas` }); break; }
       try {
         next = [...next, await uploadMatchCover(file)];
         onChange(next);
@@ -50,7 +48,7 @@ export function MatchCoverField({ id, value, onChange }: { /** Id del selector d
         </ul>
       )}
       <input id={id} ref={inputRef} type="file" accept={IMAGE_ACCEPT} multiple className="sr-only" onChange={(e) => void onFiles(e.target.files)} />
-      {value.length < MAX_COVERS && (
+      {value.length < MATCH_COVERS_MAX && (
         <AttachField onClick={() => { if (!uploading) inputRef.current?.click(); }}>
           {uploading ? "Subiendo…" : value.length === 0 ? "Agregar portadas" : "Agregar más"}
         </AttachField>

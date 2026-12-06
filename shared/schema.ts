@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { pgTable, text, varchar, timestamp, date, numeric, integer, boolean, jsonb, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { MATCH_LIMITS, ALIAS_MAX, BIO_MAX } from "./limits";
+import { MATCH_LIMITS, ALIAS_MAX, BIO_MAX, GEO_NAME_MAX, MATCH_COVERS_MAX, MATCH_DESCRIPTION_MAX, PLAYER_AGE_MAX, PLAYER_AGE_MIN, RULE_LIMITS, VENUE_LIMITS } from "./limits";
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -239,8 +239,7 @@ export const MATCH_LEVELS = ["recreativo", "intermedio", "competitivo"] as const
 // Sexo del jugador (opcional).
 export const PLAYER_GENDERS = ["hombre", "mujer", "otro"] as const;
 export const PLAYER_POSITIONS = ["portero", "defensa", "mediocampista", "delantero"] as const;
-export const PLAYER_AGE_MIN = 10;
-export const PLAYER_AGE_MAX = 80;
+export { PLAYER_AGE_MAX, PLAYER_AGE_MIN };
 
 /** Fecha de nacimiento "YYYY-MM-DD" valida y dentro del rango de edad (+-1 dia: la zona horaria del navegador puede diferir de UTC). */
 export function isBirthDateInRange(v: string): boolean {
@@ -258,9 +257,9 @@ export const playerProfileFields = {
     .refine(isBirthDateInRange, `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años`).nullable().optional(),
   alias: z.string().trim().max(ALIAS_MAX).nullable().optional(),
   gender: z.enum(PLAYER_GENDERS).nullable().optional(),
-  region: z.string().trim().max(80).nullable().optional(),
-  province: z.string().trim().max(80).nullable().optional(),
-  district: z.string().trim().max(80).nullable().optional(),
+  region: z.string().trim().max(GEO_NAME_MAX).nullable().optional(),
+  province: z.string().trim().max(GEO_NAME_MAX).nullable().optional(),
+  district: z.string().trim().max(GEO_NAME_MAX).nullable().optional(),
   bio: z.string().trim().max(BIO_MAX).nullable().optional(),
 };
 
@@ -374,11 +373,14 @@ export const matchMessages = pgTable("match_messages", {
 }));
 
 export const insertVenueSchema = createInsertSchema(venues, {
-  name: z.string().trim().min(3).max(120),
-  district: z.string().trim().min(2).max(80),
+  name: z.string().trim().min(VENUE_LIMITS.name.min).max(VENUE_LIMITS.name.max),
+  district: z.string().trim().min(VENUE_LIMITS.district.min).max(VENUE_LIMITS.district.max),
+  city: z.string().trim().min(VENUE_LIMITS.city.min).max(VENUE_LIMITS.city.max).optional(),
+  address: z.string().trim().max(VENUE_LIMITS.address.max).nullable().optional(),
+  phone: z.string().trim().max(VENUE_LIMITS.phone.max).nullable().optional(),
   surface: z.enum(VENUE_SURFACES),
 }).omit({ id: true, createdAt: true, createdBy: true, isActive: true }).extend({
-  pricePerHour: z.coerce.number().min(0).max(5000).optional().nullable().transform((v) => (v == null ? null : String(v))),
+  pricePerHour: z.coerce.number().min(VENUE_LIMITS.pricePerHour.min).max(VENUE_LIMITS.pricePerHour.max).optional().nullable().transform((v) => (v == null ? null : String(v))),
   latitude: z.coerce.number().min(-90).max(90).optional().nullable().transform((v) => (v == null ? null : String(v))),
   longitude: z.coerce.number().min(-180).max(180).optional().nullable().transform((v) => (v == null ? null : String(v))),
 });
@@ -396,16 +398,16 @@ export const pichangaRules = pgTable("pichanga_rules", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 export const insertRuleSchema = z.object({
-  title: z.string().trim().min(3).max(80),
-  description: z.string().trim().min(3).max(300),
+  title: z.string().trim().min(RULE_LIMITS.title.min).max(RULE_LIMITS.title.max),
+  description: z.string().trim().min(RULE_LIMITS.description.min).max(RULE_LIMITS.description.max),
   icon: z.enum(RULE_ICONS),
   isActive: z.boolean().default(true),
 });
 
 export const insertMatchSchema = z.object({
   venueId: z.string().min(1),
-  title: z.string().trim().min(3).max(100),
-  description: z.string().trim().max(2000).optional().nullable(),
+  title: z.string().trim().min(MATCH_LIMITS.title.min).max(MATCH_LIMITS.title.max),
+  description: z.string().trim().max(MATCH_DESCRIPTION_MAX).optional().nullable(),
   startsAt: z.coerce.date().refine((d) => d.getTime() > Date.now(), "La fecha debe ser futura"),
   durationMinutes: z.coerce.number().int().min(MATCH_LIMITS.durationMinutes.min).max(MATCH_LIMITS.durationMinutes.max).default(60),
   format: z.enum(MATCH_FORMATS),
@@ -413,8 +415,8 @@ export const insertMatchSchema = z.object({
   gender: z.enum(MATCH_GENDERS),
   maxPlayers: z.coerce.number().int().min(MATCH_LIMITS.maxPlayers.min).max(MATCH_LIMITS.maxPlayers.max),
   pricePerPlayer: z.coerce.number().min(MATCH_LIMITS.pricePerPlayer.min).max(MATCH_LIMITS.pricePerPlayer.max),
-  // Portadas subidas desde el panel (rutas /uploads/... o /objects/...); maximo 6.
-  photos: z.array(z.string().trim().max(300).regex(/^(\/uploads\/|\/objects\/|\/venues\/|https:\/\/)/, "Foto no válida")).max(6).optional(),
+  // Portadas subidas desde el panel (rutas /uploads/... o /objects/...).
+  photos: z.array(z.string().trim().max(300).regex(/^(\/uploads\/|\/objects\/|\/venues\/|https:\/\/)/, "Foto no válida")).max(MATCH_COVERS_MAX).optional(),
 });
 
 export type Venue = typeof venues.$inferSelect;

@@ -1,3 +1,4 @@
+import { PASSWORD_MIN } from "@shared/limits";
 import { MOCK_HOST_EMAILS } from "@shared/mock-hosts";
 import { useState } from 'react';
 import { useLocation } from 'wouter';
@@ -40,7 +41,7 @@ function authErrorMessage(err: { code?: string; message?: string; status?: numbe
 
 const loginSchema = z.object({
   email: z.string().email('Ingresa un email válido'),
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres')
+  password: z.string().min(PASSWORD_MIN, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`)
 });
 
 type LoginForm = z.infer<typeof loginSchema>;

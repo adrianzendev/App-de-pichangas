@@ -12,7 +12,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, birthDateRange, useHostProfile, usePlayerProfile, type PlayerGender, type PlayerPosition } from "@/lib/pichangas";
 import { fmtLima } from "@/lib/date-format";
-import { ALIAS_MAX, BIO_MAX } from "@shared/limits";
+import { ALIAS_MAX, BIO_MAX, EMAIL_MAX, PHONE_DIGITS, USER_NAME_MAX } from "@shared/limits";
 
 /** Selector con el tema night (el de ui/select es blanco). */
 const SELECT_CLASS = "border-night-border bg-night-lowest text-night-text hover:bg-night-low focus-visible:border-night-border focus-visible:ring-pitch";
@@ -69,12 +69,12 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
     setPlayerBio(profile.bio ?? "");
   }, [profile]);
 
-  // Telefono: opcional; solo digitos; entre 7 y 15 contando el prefijo del pais.
+  // Telefono: opcional; solo digitos, contando el prefijo del pais (PHONE_DIGITS).
   const dial = countries.find((c) => c.code === country)?.phoneCode ?? "";
   const phone = number.trim() === "" ? "" : `${dial}${number.replace(/\D/g, "")}`;
   const phoneDigits = phone.replace(/\D/g, "");
-  const phoneError = number.trim() !== "" && (!/^[\d\s-]+$/.test(number.trim()) || phoneDigits.length < 7 || phoneDigits.length > 15)
-    ? "Escribe un teléfono válido (7 a 15 dígitos)."
+  const phoneError = number.trim() !== "" && (!/^[\d\s-]+$/.test(number.trim()) || phoneDigits.length < PHONE_DIGITS.min || phoneDigits.length > PHONE_DIGITS.max)
+    ? `Escribe un teléfono válido (${PHONE_DIGITS.min} a ${PHONE_DIGITS.max} dígitos).`
     : null;
   const dates = birthDateRange();
   const dateValue = birthDate === "" ? null : birthDate;
@@ -148,7 +148,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
       <NightHeading level={2}>Tus datos</NightHeading>
 
       <NightField label="Nombre" required error={submitted && nameError}>
-        {(c) => <NightInput {...c} value={name} onChange={(e) => setName(e.target.value)} maxLength={100} autoComplete="name" />}
+        {(c) => <NightInput {...c} value={name} onChange={(e) => setName(e.target.value)} maxLength={USER_NAME_MAX} autoComplete="name" />}
       </NightField>
 
       {!isHostProfile && (
@@ -158,7 +158,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
       )}
 
       <NightField label="Email" required error={submitted && emailError}>
-        {(c) => <NightInput {...c} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} />}
+        {(c) => <NightInput {...c} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={EMAIL_MAX} />}
       </NightField>
 
       {emailChanged && (
@@ -176,14 +176,14 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
                 {countries.map((k) => <SelectItem key={k.code} value={k.code}>{k.name} ({k.phoneCode})</SelectItem>)}
               </SelectContent>
             </Select>
-            <NightInput {...c} className="min-w-0 flex-1" type="tel" inputMode="tel" autoComplete="tel-national" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={15} placeholder="987 654 321" />
+            <NightInput {...c} className="min-w-0 flex-1" type="tel" inputMode="tel" autoComplete="tel-national" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={PHONE_DIGITS.max} placeholder="987 654 321" />
           </div>
         )}
       </NightField>
 
       {isHostProfile ? (
         <>
-          <NightField label="Presentación" optional hint={`Se muestra en el detalle de tus partidos. ${bio.length}/500`}>
+          <NightField label="Presentación" optional hint={`Se muestra en el detalle de tus partidos. ${bio.length}/${BIO_MAX}`}>
             {(c) => <NightTextarea {...c} rows={5} maxLength={BIO_MAX} value={bio} placeholder="Cuéntales a los jugadores quién eres, cómo organizas tus partidos y qué pueden esperar." onChange={(e) => setBio(e.target.value)} />}
           </NightField>
           {hostProfile?.hostSince && <p className="text-caption text-night-muted">Anfitrión desde {fmtLima(hostProfile.hostSince, { month: "long", year: "numeric" })}.</p>}
@@ -221,7 +221,7 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
           {/* Region, provincia y distrito: sin "(opcional)" por pedido expreso; Provincia y Distrito quedan deshabilitados hasta elegir el nivel superior. */}
           <GeoFields region={region} province={province} district={district} onRegionChange={setRegion} onProvinceChange={setProvince} onDistrictChange={setDistrict} />
 
-          <NightField label="Bio" optional hint={`${playerBio.length}/500`}>
+          <NightField label="Bio" optional hint={`${playerBio.length}/${BIO_MAX}`}>
             {(c) => <NightTextarea {...c} rows={4} maxLength={BIO_MAX} value={playerBio} placeholder="Cuéntanos de ti: con qué equipo juegas, cuánto tiempo llevas, qué te gusta del fútbol…" onChange={(e) => setPlayerBio(e.target.value)} />}
           </NightField>
         </>

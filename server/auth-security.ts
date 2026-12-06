@@ -1,3 +1,4 @@
+import { EMAIL_MAX, PASSWORD_MAX, PASSWORD_MIN } from "../shared/limits";
 import { createHash, randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
 import rateLimit from "express-rate-limit";
@@ -14,8 +15,6 @@ export const DEFAULT_PASSWORD = "123456";
 export const GENERIC_LOGIN_ERROR = "Email o contraseña incorrectos";
 export const TOO_MANY_ATTEMPTS = "Demasiados intentos. Intenta de nuevo en unos minutos.";
 
-const PASSWORD_MIN = 6;
-const PASSWORD_MAX = 200;
 const COMMON_PASSWORDS = new Set([
   "123456", "1234567", "12345678", "123456789", "1234567890", "111111", "000000", "654321", "123123", "121212",
   "password", "contraseña", "contrasena", "qwerty", "qwerty123", "abc123", "iloveyou", "admin", "pichanguito",
@@ -49,7 +48,7 @@ export const isActivationTokenShape = (token: unknown): token is string => typeo
 
 // ---- Limitacion de intentos (en memoria: una sola instancia; con varias, pasar a un almacen compartido) --------------------
 const tooMany = (_req: Request, res: Response) => res.status(429).json({ message: TOO_MANY_ATTEMPTS });
-const emailOf = (req: Request): string => (typeof req.body?.email === "string" ? req.body.email.toLowerCase().trim().slice(0, 254) : "");
+const emailOf = (req: Request): string => (typeof req.body?.email === "string" ? req.body.email.toLowerCase().trim().slice(0, EMAIL_MAX) : "");
 const common = { standardHeaders: true, legacyHeaders: false, handler: tooMany } as const;
 const FIFTEEN_MIN = 15 * 60 * 1000;
 const ONE_HOUR = 60 * 60 * 1000;

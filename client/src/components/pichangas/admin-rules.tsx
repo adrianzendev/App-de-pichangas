@@ -1,3 +1,4 @@
+import { RULE_LIMITS } from "@shared/limits";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import {
@@ -28,8 +29,8 @@ function RuleForm({ rule, open, saving, onClose, onSubmit }: {
   useEffect(() => {
     if (open) { setF(rule ? { title: rule.title, description: rule.description, icon: rule.icon, isActive: rule.isActive } : EMPTY); setTried(false); }
   }, [open, rule?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const badTitle = f.title.trim().length < 3;
-  const badDesc = f.description.trim().length < 3;
+  const badTitle = f.title.trim().length < RULE_LIMITS.title.min;
+  const badDesc = f.description.trim().length < RULE_LIMITS.description.min;
   const submit = () => { setTried(true); if (!badTitle && !badDesc) onSubmit({ ...f, title: f.title.trim(), description: f.description.trim() }); };
   return (
     <AdminFormDialog
@@ -42,10 +43,10 @@ function RuleForm({ rule, open, saving, onClose, onSubmit }: {
       saving={saving}
     >
       <AdminField label="Título" required htmlFor="ru-title" error={tried && badTitle && "Mínimo 3 caracteres."}>
-        <AdminInput id="ru-title" value={f.title} maxLength={80} onChange={(e) => setF({ ...f, title: e.target.value })} />
+        <AdminInput id="ru-title" value={f.title} maxLength={RULE_LIMITS.title.max} onChange={(e) => setF({ ...f, title: e.target.value })} />
       </AdminField>
       <AdminField label="Descripción" required htmlFor="ru-desc" error={tried && badDesc && "Mínimo 3 caracteres."} hint={<>Usa {"{hora}"} para mostrar la hora de inicio de cada partido.</>}>
-        <AdminTextarea id="ru-desc" rows={3} maxLength={300} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+        <AdminTextarea id="ru-desc" rows={3} maxLength={RULE_LIMITS.description.max} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
       </AdminField>
       <AdminField label="Ícono" htmlFor="ru-icon">
         <AdminSelect id="ru-icon" options={ICON_OPTIONS} value={f.icon} onChange={(e) => setF({ ...f, icon: e.target.value })} />

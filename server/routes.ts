@@ -24,7 +24,7 @@ import { registerAdminPichangas } from "./admin-pichangas";
 import { registerPichangaRules } from "./pichanga-rules";
 import { adminOnlyWrites } from "./auth-guards";
 import { IS_DEV } from "./runtime";
-import { UPLOAD_MAX_BYTES } from "@shared/limits";
+import { UPLOAD_MAX_BYTES, EMAIL_MAX, USER_NAME_MAX } from "@shared/limits";
 import { IMPERSONATION_MAX_MS } from "./superadmin-rules";
 import { getAuthUser, accountBlockedMessage } from "./auth-user";
 
@@ -668,7 +668,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/auth/request-activation", requestActivationIpLimiter, requestActivationAccountLimiter, async (req, res) => {
     const email = typeof req.body?.email === "string" ? req.body.email.toLowerCase().trim() : "";
     res.json({ message: "Si el correo está registrado, te enviamos un enlace para restablecer tu contraseña. Revisa también el spam." });
-    if (!email || email.length > 254) return;
+    if (!email || email.length > EMAIL_MAX) return;
     try {
       const user = await storage.getUserByEmail(email);
       if (!user || accountBlockedMessage(user)) return;
@@ -1062,6 +1062,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // tutor-profile-simple). role, status, agentPermissions, password, rating, contadores, etc. NO.
   // El email NO es editable aqui: el login vive en supabase.auth y editarlo solo en la BD lo desincroniza (se cambia via soporte).
   const EDITABLE_PROFILE_FIELDS = ['name', 'university', 'whatsapp', 'country'] as const;
+  const PROFILE_FIELD_MAX = 200;
 
   app.put("/api/user/current", async (req, res) => {
     try {
@@ -1073,7 +1074,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       for (const field of EDITABLE_PROFILE_FIELDS) {
         const value = req.body?.[field];
         if (value === undefined) continue;
-        if (typeof value !== 'string' || value.length > 200) {
+        if (typeof value !== 'string' || value.length > (field === 'name' ? USER_NAME_MAX : PROFILE_FIELD_MAX)) {
           return res.status(400).json({ message: `Valor invalido en "${field}"` });
         }
         updates[field] = value.trim();
@@ -1257,7 +1258,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Faltan campos requeridos" });
       }
       const email = newEmail.toLowerCase().trim();
-      if (!z.string().email().max(200).safeParse(email).success) {
+      if (!z.string().email().max(EMAIL_MAX).safeParse(email).success) {
         return res.status(400).json({ message: "Escribe un correo válido" });
       }
 

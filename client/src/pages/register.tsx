@@ -1,3 +1,4 @@
+import { PASSWORD_MIN } from "@shared/limits";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,7 +27,7 @@ import { trackEvent } from "@/lib/pixel";
 
 const registerSchema = z.object({
   email: z.string().email("Ingresa un email válido"),
-  password: z.string().min(6, "La contraseña debe tener al menos 6 caracteres"),
+  password: z.string().min(PASSWORD_MIN, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`),
 });
 
 type RegisterForm = z.infer<typeof registerSchema>;
@@ -167,7 +168,7 @@ export default function Register() {
               <NightField label="Contraseña" required error={errors.password?.message}>
                 {(control) => (
                   <AuthPasswordInput
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder={`Mínimo ${PASSWORD_MIN} caracteres`}
                     autoComplete="new-password"
                     data-testid="input-password"
                     toggleTestId="button-toggle-password"

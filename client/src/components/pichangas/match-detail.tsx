@@ -1,3 +1,4 @@
+import { SEATS_PER_PERSON_MAX } from "@shared/limits";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -108,13 +109,13 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   // Pago en verificacion: se pueden SUMAR entradas (se pagan apenas se confirme el pago actual); las ya enviadas a revision no se quitan.
   const verifying = !!me && me.status === "confirmed" && !me.paid && me.receiptStatus === "pending" && !isOrganizer && !cancelled && !started;
   const covered = verifying ? Math.min(me?.receiptSeats ?? baseSeats, baseSeats) : baseSeats;
-  const maxPicks = Math.max(0, Math.min(left, 6 - baseSeats));
+  const maxPicks = Math.max(0, Math.min(left, SEATS_PER_PERSON_MAX - baseSeats));
   // El tope limita la CANTIDAD de cupos marcados (no a cuales filas): cualquier "Disponible" se puede marcar mientras no se llegue al tope.
   const picks = picked.filter((i) => i < left).slice(0, maxPicks);
   const limitReached = picks.length >= maxPicks;
   // Compra adicional (como el cine): quien ya pago puede comprar mas entradas; los extra pendientes tienen su propio plazo y pago.
   const pending = me?.paid ? (me.pendingSeats ?? 0) : 0;
-  const extraMax = me?.paid && me.status === "confirmed" && !isOrganizer && !cancelled && !started ? Math.max(0, Math.min(left, 6 - (1 + me.guests))) : 0;
+  const extraMax = me?.paid && me.status === "confirmed" && !isOrganizer && !cancelled && !started ? Math.max(0, Math.min(left, SEATS_PER_PERSON_MAX - (1 + me.guests))) : 0;
   const canPick = !cancelled && !started && !isOrganizer && maxPicks > 0 && (!me || (me.status === "confirmed" && !me.paid));
   // Ya pagado: las entradas extra que muestra el selector se ven marcadas en la plantilla (mismo numero en los dos lados).
   const extraPicks = extraMax > 0 && pending === 0 ? Array.from({ length: Math.min(extraCount, extraMax) }, (_, i) => i) : [];
@@ -149,7 +150,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     if (!cached || !mineNow) return;
     const pendingNow = mineNow.paid ? (mineNow.pendingSeats ?? 0) : 0;
     const target = (mineNow.paid ? pendingNow : mineNow.guests) + delta;
-    if (target < 0 || (delta > 0 && (spotsLeft(cached) <= 0 || 2 + mineNow.guests > 6))) return;
+    if (target < 0 || (delta > 0 && (spotsLeft(cached) <= 0 || 2 + mineNow.guests > SEATS_PER_PERSON_MAX))) return;
     const input = mineNow.paid ? { extra: target } : { paid: false, guests: target };
     qc.setQueryData<MatchDetail>(matchKey, {
       ...cached,

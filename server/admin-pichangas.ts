@@ -1,4 +1,4 @@
-import { UPLOAD_MAX_BYTES, UPLOAD_MAX_MB } from "@shared/limits";
+import { UPLOAD_MAX_BYTES, UPLOAD_MAX_MB, EMAIL_MAX, PHONE_DIGITS, USER_NAME_MAX } from "@shared/limits";
 import { MAIN_ADMIN_EMAIL } from "@shared/admin";
 import type { Express, Request, Response } from "express";
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
@@ -550,10 +550,10 @@ export function registerAdminPichangas(app: Express) {
 
   // Crear, editar y eliminar jugadores. Sin contrasena: la cuenta se activa despues por enlace.
   const playerSchema = z.object({
-    name: z.string().trim().min(2).max(80),
-    email: z.string().trim().toLowerCase().email().max(120),
+    name: z.string().trim().min(2).max(USER_NAME_MAX),
+    email: z.string().trim().toLowerCase().email().max(EMAIL_MAX),
     // Solo numeros (un "+" inicial opcional): sin letras ni simbolos.
-    whatsapp: z.string().trim().transform((v) => v.replace(/[\s().-]/g, "")).refine((v) => /^(\+?\d{6,15})?$/.test(v), "El WhatsApp solo admite números (6 a 15 dígitos)").optional().nullable().transform((v) => v || null),
+    whatsapp: z.string().trim().transform((v) => v.replace(/[\s().-]/g, "")).refine((v) => new RegExp(`^(\\+?\\d{${PHONE_DIGITS.min},${PHONE_DIGITS.max}})?$`).test(v), `El WhatsApp solo admite números (${PHONE_DIGITS.min} a ${PHONE_DIGITS.max} dígitos)`).optional().nullable().transform((v) => v || null),
   });
   // Perfil de jugador (mismos campos que el jugador edita en su perfil): edad, posicion y tipo de perfil (anfitrion).
   const profileSchema = z.object({

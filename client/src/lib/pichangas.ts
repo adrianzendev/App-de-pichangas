@@ -5,7 +5,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { seatNumber } from "@/lib/squad";
 import { LIMA_TZ } from "@/lib/date-format";
-import { HOLD_MINUTES } from "@shared/limits";
+import { HOLD_MINUTES, PLAYER_AGE_MAX, PLAYER_AGE_MIN } from "@shared/limits";
 
 // Tipos y textos de las pichangas. Los valores (futbol_7, recreativo...) son los del servidor (shared/schema.ts).
 
@@ -39,8 +39,7 @@ export const SEX_OPTIONS = [
 ] as const;
 export type PlayerGender = (typeof SEX_OPTIONS)[number]["value"];
 export type PlayerPosition = (typeof POSITION_OPTIONS)[number]["value"];
-export const PLAYER_AGE_MIN = 10;
-export const PLAYER_AGE_MAX = 80;
+export { PLAYER_AGE_MAX, PLAYER_AGE_MIN };
 
 /** Fechas de nacimiento aceptadas ("YYYY-MM-DD"): jugadores de PLAYER_AGE_MIN a PLAYER_AGE_MAX anos. */
 export const birthDateRange = () => {

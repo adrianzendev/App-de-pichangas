@@ -1,3 +1,4 @@
+import { PASSWORD_MIN } from "@shared/limits";
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -17,7 +18,7 @@ import { PitchButton } from '@/components/pichangas/night-ui';
 import { Spinner } from '@/components/ui/spinner';
 
 const resetSchema = z.object({
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
+  password: z.string().min(PASSWORD_MIN, `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres`),
   confirmPassword: z.string().min(1, 'Confirma tu contraseña'),
 }).refine(d => d.password === d.confirmPassword, {
   message: 'Las contraseñas no coinciden',
