@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useLocation } from "wouter";
-import { Globe, MessageSquare } from "lucide-react";
+import { ChatsIcon, GeneralChatAvatar } from "@/components/pichangas/no-matches-icon";
 import { GeneralChat, MatchChat } from "@/components/pichangas/match-chat";
 import { NightListRow } from "@/components/pichangas/night-controls";
 import { NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
@@ -60,7 +60,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   const list = (
     <ul className="flex flex-1 flex-col space-y-1" aria-label="Chats">
       <li>
-        <NightListRow active={showGeneral} icon={<Globe className="size-icon-lg" />} title="Chat general" subtitle={previewText(previews?.general, me.id, "Todos los jugadores")} metaBottom={previewTime(previews?.general)} onClick={() => setLocation(PLAY_ROUTES.chatGeneral)} />
+        <NightListRow active={showGeneral} icon={<GeneralChatAvatar />} title="Chat general" subtitle={previewText(previews?.general, me.id, "Todos los jugadores")} metaBottom={previewTime(previews?.general)} onClick={() => setLocation(PLAY_ROUTES.chatGeneral)} />
       </li>
       {chats.map((m: MatchSummary) => {
         const on = selected?.id === m.id;
@@ -73,7 +73,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
       {chats.length === 0 && !isLoading && (
         <li className="flex flex-1 flex-col">
           <NightEmpty
-            icon={<MessageSquare className="size-icon-empty" />}
+            icon={<ChatsIcon />}
             title="Aún no tienes chats de pichangas"
             description="Cuando pagues tu entrada de un partido, su chat del equipo aparece aquí."
             action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton>}
@@ -84,7 +84,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   );
 
   const chat = notAvailable
-    ? <NightEmpty icon={<MessageSquare className="size-icon-empty" />} title="Ese chat no está disponible" description="Solo ves los chats de las pichangas en las que estás inscrito." action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.chats)}>Ver mis chats</PitchButton>} />
+    ? <NightEmpty icon={<ChatsIcon />} title="Ese chat no está disponible" description="Solo ves los chats de las pichangas en las que estás inscrito." action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.chats)}>Ver mis chats</PitchButton>} />
     : showGeneral
       ? <GeneralChat me={me} fill />
       : selected && <MatchChat key={selected.id} matchId={selected.id} me={me} fill />;
@@ -98,7 +98,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
       </div>
     );
   } else if (isError && !generalOpen) {
-    body = <LoadError icon={<MessageSquare className="size-icon-empty" />} title="No pudimos cargar tus chats" onRetry={() => void refetch()} retrying={isRefetching} />;
+    body = <LoadError icon={<ChatsIcon />} title="No pudimos cargar tus chats" onRetry={() => void refetch()} retrying={isRefetching} />;
   } else if (isDesktop) {
     body = (
       <div className="flex min-h-0 flex-1 gap-6">

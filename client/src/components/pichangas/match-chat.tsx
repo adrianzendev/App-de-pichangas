@@ -1,5 +1,6 @@
 import { Link } from "wouter";
-import { Globe, Users } from "lucide-react";
+import { Users } from "lucide-react";
+import { GeneralChatAvatar } from "@/components/pichangas/no-matches-icon";
 import { ChatPanel } from "@/components/pichangas/chat-panel";
 import { NightBadge } from "@/components/pichangas/night-ui";
 import { HostAvatar } from "@/components/pichangas/host-avatar";
@@ -82,8 +83,8 @@ export function GeneralChat({ me, fill }: { me: ChatUser; fill?: boolean }) {
       placeholder="Escribe a todos los jugadores…"
       header={
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-pitch/15 text-pitch" aria-hidden>
-            <Globe className="size-icon-lg" />
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-night-high" aria-hidden>
+            <GeneralChatAvatar />
           </span>
           <div className="min-w-0">
             <h2 className="truncate text-label font-semibold text-night-text">Chat general</h2>

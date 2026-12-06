@@ -1,3 +1,13 @@
+/** Foto de perfil del chat general (el balon de la marca); va dentro del circulo de la fila o del encabezado. */
+export function GeneralChatAvatar() {
+  return <img src="/brand/chat-general.webp" alt="" width={192} height={192} className="size-6 object-contain" loading="lazy" decoding="async" />;
+}
+
+/** Icono de los chats (burbuja con balon) para sus estados vacios y de error. */
+export function ChatsIcon() {
+  return <img src="/brand/chat-icon.webp" alt="" width={256} height={256} className="size-24 object-contain" loading="lazy" decoding="async" />;
+}
+
 /** Ilustracion de un chat sin mensajes todavia (mano que saluda + globo + cancha). */
 export function NoMessagesIcon() {
   return <img src="/brand/sin-mensajes.webp" alt="" width={140} height={120} className="h-28 w-auto" loading="lazy" decoding="async" />;
