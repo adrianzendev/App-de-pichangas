@@ -141,7 +141,7 @@ export function AdminGeoView() {
             <div>
               <p className="text-caption font-bold uppercase text-night-muted">Región</p>
               <h2 className="text-heading font-bold text-night-text">{depName}</h2>
-              <p className="text-label text-night-muted">{provinces.length} provincias · {depCount.total} distritos</p>
+              <p className="text-label text-night-muted">{provinces.length} {pluralizeEs(provinces.length, "provincia")} · {depCount.total} {pluralizeEs(depCount.total, "distrito")}</p>
             </div>
             <div className="flex items-center gap-3">
               <span className="text-label font-bold text-night-text">Toda la región</span>

@@ -13,7 +13,7 @@ export function generateTimeSlots(): string[] {
     for (let m = 0; m < 60; m += 15) {
       const h12 = h % 12 || 12;
       const period = h >= 12 ? 'PM' : 'AM';
-      slots.push(`${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${period}`);
+      slots.push(formatTimeSlot(h12, m, period));
     }
   }
   return slots;
@@ -26,7 +26,7 @@ export function parseTimeSlot(slot: string) {
   return { hour: h, minute: m, period: period as 'AM' | 'PM' };
 }
 export function formatTimeSlot(h: number, m: number, p: string) {
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${p}`;
+  return `${h}:${String(m).padStart(2, '0')} ${p}`;
 }
 // Usado por los chips de duracion rapida Y por el default/auto-ajuste de
 // hora al elegir HOY — un solo lugar para "redondear al siguiente cuarto".

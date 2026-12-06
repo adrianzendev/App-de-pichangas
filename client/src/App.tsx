@@ -125,16 +125,6 @@ function PixelRouteTracker() {
     trackEvent('PageView');
   }, [location]);
 
-  // Registro con Google: auth-callback deja el flag y hace hard redirect. Este
-  // componente siempre monta, asi el evento sale aunque el usuario no vea el
-  // onboarding (perfil ya completo). Solo alumnos, igual que el registro por email.
-  const userType = currentUser?.userType;
-  useEffect(() => {
-    if (!userType || !sessionStorage.getItem('fb_new_user')) return;
-    sessionStorage.removeItem('fb_new_user');
-    if (userType === 'student') trackEvent('CompleteRegistration', { userType, method: 'google' });
-  }, [userType]);
-
   return null;
 }
 

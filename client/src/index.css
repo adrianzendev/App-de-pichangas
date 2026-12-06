@@ -494,6 +494,7 @@
   --size-dvh: 100dvh;
   --radius-full: 9999px;
   --aspect-square: 1 / 1;
+  --aspect-video: 16 / 9;
   --flex-1: 1 1 0%;
   --cols-1: repeat(1, minmax(0, 1fr));
   --cols-2: repeat(2, minmax(0, 1fr));

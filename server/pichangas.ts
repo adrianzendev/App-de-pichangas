@@ -70,6 +70,7 @@ async function ensureReceiptColumns() {
     await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS receipt_status text`);
     await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS receipt_at timestamp`);
     await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS pending_seats integer NOT NULL DEFAULT 0`);
+    await db.execute(sql`ALTER TABLE match_players ADD COLUMN IF NOT EXISTS receipt_seats integer`);
   } catch (error) {
     console.error("[Pichangas] no se pudieron crear las columnas del comprobante:", error);
   }

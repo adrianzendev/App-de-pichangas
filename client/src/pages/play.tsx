@@ -191,7 +191,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
           <NightInput shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cancha, distrito o nivel…" aria-label="Buscar partidos" className="pl-11 pr-14" />
           <NightIconButton
             size="sm"
-            aria-label={activeFilters.length > 0 ? `Filtros (${activeFilters.length} activos)` : "Filtros"}
+            aria-label={activeFilters.length > 0 ? `Filtros (${activeFilters.length} ${pluralizeEs(activeFilters.length, "activo")})` : "Filtros"}
             aria-expanded={advanced}
             aria-controls={advanced ? "feed-filters" : undefined}
             onClick={() => setAdvanced((v) => !v)}

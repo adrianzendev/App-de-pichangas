@@ -3,6 +3,7 @@ import { GoogleAuth } from 'google-auth-library';
 import { storage } from './storage';
 import { MAIN_ADMIN_EMAIL } from '@shared/admin';
 import { sideEffectsEnabled } from './side-effects';
+import { ADMIN_ROUTES } from '../client/src/lib/routes';
 
 const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
 const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
@@ -218,16 +219,16 @@ export async function sendNewUserNotification(
   userType: string,
   country?: string | null
 ): Promise<void> {
-  const ADMIN_USER_ID = 'admin-001';
-  const roleLabel = userType === 'tutor' ? 'tutor' : 'alumno';
+  const admin = await storage.getUserByEmail(MAIN_ADMIN_EMAIL);
+  if (!admin) return;
   const countryText = country ? ` · ${country}` : '';
   const payload: PushNotificationPayload = {
-    title: `🎉 Nuevo ${roleLabel} registrado`,
+    title: '🎉 Nuevo usuario registrado',
     body: `${userName} (${userEmail})${countryText} se unió a Pichanguito`,
     tag: `new-user-${Date.now()}`,
     requireInteraction: false,
     data: {
-      url: '/dashboard',
+      url: ADMIN_ROUTES.players,
       type: 'system',
     },
     actions: [
@@ -235,7 +236,7 @@ export async function sendNewUserNotification(
     ],
   };
 
-  await sendPushNotification(ADMIN_USER_ID, payload);
+  await sendPushNotification(admin.id, payload);
 }
 
 export function getVapidPublicKey(): string | undefined {

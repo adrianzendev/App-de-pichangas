@@ -569,6 +569,7 @@ export default {
     aspectRatio: {
       auto: 'auto',
       square: 'var(--aspect-square)',
+      video: 'var(--aspect-video)',
     },
     gridTemplateColumns: {
       none: 'none',

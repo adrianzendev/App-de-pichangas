@@ -77,7 +77,7 @@ function OverviewView() {
   const maxMatches = Math.max(1, ...data.byCity.map((c) => c.matches));
   const kpis: { title: string; value: string | number; icon: LucideIcon; subtitle: string; id: string }[] = [
     { id: "players", title: "Jugadores", value: data.players, icon: Users, subtitle: "Cuentas registradas" },
-    { id: "upcoming", title: "Partidos próximos", value: data.upcomingMatches, icon: CalendarDays, subtitle: `${data.totalMatches} en total, ${data.cancelledMatches} cancelados` },
+    { id: "upcoming", title: "Partidos próximos", value: data.upcomingMatches, icon: CalendarDays, subtitle: `${data.totalMatches} en total, ${data.cancelledMatches} ${pluralizeEs(data.cancelledMatches, "cancelado")}` },
     { id: "occupancy", title: "Ocupación", value: `${data.occupancy}%`, icon: Gauge, subtitle: "Entradas llenas en partidos próximos" },
     { id: "waitlist", title: "Suplentes en espera", value: data.waitlistTotal, icon: ListChecks, subtitle: "Entran si alguien se baja" },
     { id: "venues", title: "Canchas activas", value: data.activeVenues, icon: MapPin, subtitle: data.pendingVenues > 0 ? `${data.pendingVenues} por revisar` : "Todas revisadas" },
