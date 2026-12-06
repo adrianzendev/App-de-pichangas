@@ -11,6 +11,7 @@ import { errorCapture, errorHandler, installProcessErrorLogging } from "./middle
 import { logSideEffectsStatus } from "./side-effects";
 import { IS_DEV, IS_VERCEL, SESSION_COOKIE, DB_IDLE_TIMEOUT_MS } from "./runtime";
 import { attachAuthUser } from "./auth-user";
+import { SITE_HOST, SITE_URL } from "@shared/site";
 
 // Extend session data type
 declare module 'express-session' {
@@ -40,6 +41,11 @@ if (isProduction) {
 }
 
 // Marca actividad: keepWarm solo mantiene la BD tibia mientras hay trafico reciente.
+// www.pichanguito.com -> pichanguito.com (301, conserva ruta y query): un solo dominio para Google y los enlaces compartidos.
+app.use((req, res, next) => {
+  if (req.hostname === `www.${SITE_HOST}`) return res.redirect(301, `${SITE_URL}${req.originalUrl}`);
+  next();
+});
 app.use((_req, _res, next) => { markActivity(); next(); });
 app.use(compression());
 app.use(express.json());
