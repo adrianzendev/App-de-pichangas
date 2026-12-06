@@ -145,7 +145,7 @@ export default function LoginPage() {
   };
 
   // Cuentas de prueba ancladas primero en cada grupo (orden = prioridad).
-  const PINNED = [/^admin\b/i, /carlos adri[aá]n choquehuanca/i, /adri[aá]n choquehuanca/i];
+  const PINNED = [/^admin\b/i];
   const pinRank = (u: User) => {
     const i = PINNED.findIndex((re) => re.test(u.name || ''));
     return i === -1 ? PINNED.length : i;

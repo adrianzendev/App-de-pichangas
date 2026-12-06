@@ -1,4 +1,5 @@
 import { hashPassword, isHashed } from "./password";
+import { SUPPORT_PHONE } from "@shared/site";
 import { users, systemIds, countries, bankAccounts, pushSubscriptions, nativePushTokens, contactFilterRules, type User, type SystemId, type Country, type BankAccount, type PushSubscription, type InsertUser, type InsertSystemId, type InsertCountry, type InsertBankAccount, type InsertPushSubscription, type NativePushToken, type InsertNativePushToken, activityLogs, type ActivityLog, type InsertActivityLog, type ContactFilterRule, type InsertContactFilterRule, errorLogs, type ErrorLog, type InsertErrorLog } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, desc, sql, gt, getTableColumns, type SQL } from "drizzle-orm";
@@ -492,11 +493,8 @@ export class DatabaseStorage implements IStorage {
       'wa.me', 'instagram.com', 't.me',
     ];
 
-    const whitelistTerms = [
-      '935436864',
-      '+51935436864',
-      '51935436864',
-    ];
+    const localPhone = SUPPORT_PHONE.slice(2);
+    const whitelistTerms = [localPhone, `+${SUPPORT_PHONE}`, SUPPORT_PHONE];
 
     for (const value of blacklistTerms) {
       await db.insert(contactFilterRules).values({ type: 'blacklist', value, isActive: true });

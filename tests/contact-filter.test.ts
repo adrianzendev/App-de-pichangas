@@ -6,7 +6,7 @@ import { severityFor } from "../shared/alert-severity";
 
 const rules: FilterRules = {
   blacklist: ["whatsapp", "wsp", "escríbeme", "por fuera", "wa.me"].map(compileFilterRule),
-  whitelist: ["935436864", "+51935436864"].map(compileFilterRule),
+  whitelist: ["900000001", "+51900000001"].map(compileFilterRule),
 };
 
 test("telefono internacional con espacios: alta y enmascarado", () => {
@@ -41,14 +41,14 @@ test("palabra ambigua: media y sin cambios", () => {
 });
 
 test("numero de la lista blanca (Yape del admin): sin marca", () => {
-  assert.equal(scanContact("yapea al 935436864", rules).severity, null);
-  assert.equal(maskContact("yapea al 935436864", rules), "yapea al 935436864");
+  assert.equal(scanContact("yapea al 900000001", rules).severity, null);
+  assert.equal(maskContact("yapea al 900000001", rules), "yapea al 900000001");
 });
 
 test("lista blanca + telefono ajeno en el mismo mensaje: se censura solo el ajeno", () => {
-  const text = "yape 935436864 o llamame 987654321";
+  const text = "yape 900000001 o llamame 987654321";
   assert.equal(scanContact(text, rules).severity, "high");
-  assert.equal(maskContact(text, rules), "yape 935436864 o llamame *********");
+  assert.equal(maskContact(text, rules), "yape 900000001 o llamame *********");
 });
 
 test("montos, fechas y numeros cortos o largos: sin marca", () => {

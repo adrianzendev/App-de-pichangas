@@ -7,7 +7,7 @@ import path from "path";
 import fs from "fs";
 import { storage } from "./storage";
 import { verifyPassword, isHashed } from "./password";
-import { insertNativePushTokenSchema } from "@shared/schema";
+import { insertCountrySchema, insertNativePushTokenSchema } from "@shared/schema";
 import { z } from "zod";
 
 const deleteNativeTokenSchema = z.object({ token: z.string().trim().min(1).max(4096) });
@@ -23,6 +23,7 @@ import { registerPichangas, releaseExpiredHolds, invalidateChatFilterRules } fro
 import { registerAdminPichangas } from "./admin-pichangas";
 import { registerPichangaRules } from "./pichanga-rules";
 import { adminOnlyWrites } from "./auth-guards";
+import { IS_DEV } from "./runtime";
 import { IMPERSONATION_MAX_MS } from "./superadmin-rules";
 import { getAuthUser, accountBlockedMessage } from "./auth-user";
 
@@ -127,6 +128,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // System configuration endpoints (bank accounts, country settings) are admin-only.
   // Non-GET requests require admin role.
   app.use('/api/bank-accounts', adminOnlyWrites);
+  app.use('/api/countries', adminOnlyWrites);
   // In-memory session tracker: userId -> timestamp (ms) of last logged visit
   // A new "visit" is recorded when the user is inactive for >= SESSION_GAP_MS
   const visitSessionTracker = new Map<string, number>();
@@ -167,7 +169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Dev-only: previsualizar plantillas de correo sin enviar nada — disabled in production
   app.get("/dev/email-preview", (req, res) => {
-    if (process.env.NODE_ENV === "production") {
+    if (!IS_DEV) {
       return res.status(404).send("Not found");
     }
     const links = Object.entries(EMAIL_PREVIEWS)
@@ -178,7 +180,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.get("/dev/email-preview/:type", (req, res) => {
-    if (process.env.NODE_ENV === "production") {
+    if (!IS_DEV) {
       return res.status(404).send("Not found");
     }
     const preview = EMAIL_PREVIEWS[req.params.type];
@@ -188,7 +190,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Dev-only quick login (no password required) — disabled in production
   app.post("/api/auth/dev-login", async (req, res) => {
-    if (process.env.NODE_ENV === "production") {
+    if (!IS_DEV) {
       return res.status(404).json({ message: "Not found" });
     }
     try {
@@ -920,7 +922,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!code || !name) {
         return res.status(400).json({ message: "Código y nombre son requeridos" });
       }
-      const country = await storage.createCountry({ code: code.toUpperCase(), name, flag, phoneCode, isActive: true });
+      const parsed = insertCountrySchema.safeParse({ code: String(code).toUpperCase(), name, flag, phoneCode, isActive: true });
+      if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
+      const country = await storage.createCountry(parsed.data);
       res.status(201).json(country);
     } catch (error) {
       console.error("[POST /api/countries] error:", error);
@@ -931,7 +935,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.patch("/api/countries/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const country = await storage.updateCountry(id, req.body);
+      const parsed = insertCountrySchema.partial().strict().safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ message: "Datos inválidos" });
+      const country = await storage.updateCountry(id, parsed.data);
       if (!country) {
         return res.status(404).json({ message: "País no encontrado" });
       }
@@ -1028,8 +1034,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/users", async (req, res) => {
     try {
       const caller = getAuthUser(req);
-      const isDev = process.env.NODE_ENV === 'development';
-      if (!isDev && (!caller || caller.userType !== 'admin')) {
+      if (!IS_DEV && (!caller || caller.userType !== 'admin')) {
         return res.status(403).json({ message: "Acceso restringido al administrador" });
       }
       const users = await storage.getUsers();

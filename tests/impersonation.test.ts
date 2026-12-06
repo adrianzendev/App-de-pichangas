@@ -5,7 +5,7 @@ import { isSuperAdmin, MAIN_ADMIN_EMAIL } from "../shared/admin";
 import { IMPERSONATION_MAX_MS, createOnceEvery, impersonationExpired, impersonationRule, isSameOrigin, shouldAudit, shouldAuditRead } from "../server/superadmin-rules";
 
 test("lecturas auditadas: chats y pagos al impersonar; sin impersonar, solo el chat de un pedido", () => {
-  for (const u of ["/api/chat/threads", "/api/chat/threads/t1/messages?limit=5", "/api/CHAT/last-messages", "/api/payment-verifications", "/api/admin/tasks/t1/chat"]) {
+  for (const u of ["/api/chat/threads", "/api/chat/threads/t1/messages?limit=5", "/api/CHAT/last-messages", "/api/payment-verifications", "/api/admin/tasks/t1/chat", "/api/chats/previews", "/api/matches/m1/messages", "/api/admin/pichangas/receipts?status=pending"]) {
     assert.equal(shouldAuditRead("GET", u, true), true, u);
   }
   assert.equal(shouldAuditRead("GET", "/api/tutors", true), false);

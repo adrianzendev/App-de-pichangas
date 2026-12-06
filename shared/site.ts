@@ -2,4 +2,6 @@
 // en el servidor).
 export const SITE_HOST = "pichanguito.com";
 export const SITE_URL = `https://${SITE_HOST}`;
+// WhatsApp de soporte (y Yape del admin), con codigo de pais y sin signos.
+export const SUPPORT_PHONE = "51935436864";
 export const NOREPLY_EMAIL = `noreply@${SITE_HOST}`;

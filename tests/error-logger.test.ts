@@ -5,7 +5,7 @@ import { redact, routeOf, ROUTE_MAX } from "../server/middleware/redact";
 
 test("redact: correos, telefonos y numeros largos", () => {
   assert.equal(redact("fallo al enviar a juan.perez@gmail.com"), "fallo al enviar a [email]");
-  assert.equal(redact("whatsapp 51935436864 no valido"), "whatsapp [num] no valido");
+  assert.equal(redact("whatsapp 51900000001 no valido"), "whatsapp [num] no valido");
   assert.equal(redact("pedido 12345678 ok"), "pedido 12345678 ok"); // 8 digitos: no es un telefono
 });
 

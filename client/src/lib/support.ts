@@ -1,3 +1,5 @@
 // Canal de soporte (WhatsApp). Un solo origen: lo usan el menu de cuenta y las paginas legales.
-export const SUPPORT_URL = "https://wa.me/51935436864?text=Hola%20necesito%20ayuda";
-export const SUPPORT_PHONE_LABEL = "+51 935 436 864";
+import { SUPPORT_PHONE } from "@shared/site";
+
+export const SUPPORT_URL = `https://wa.me/${SUPPORT_PHONE}?text=${encodeURIComponent("Hola necesito ayuda")}`;
+export const SUPPORT_PHONE_LABEL = `+${SUPPORT_PHONE.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3 $4")}`;

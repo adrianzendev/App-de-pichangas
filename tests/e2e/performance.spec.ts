@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 // Presupuesto por flujo critico (ms). Ajustable: PERF_BUDGET_MS=3000 npm run test:e2e:perf
 const BUDGET_MS = Number(process.env.PERF_BUDGET_MS ?? 2000);
 const USER = {
-  email: process.env.PERF_EMAIL ?? "miltareaslatam@gmail.com",
+  email: process.env.PERF_EMAIL ?? "",
   // Mide el login POR FORMULARIO, asi que necesita una clave real: la 123456 ya no inicia sesion (ver CLAUDE.md).
   password: process.env.PERF_PASSWORD ?? "",
 };
@@ -30,7 +30,7 @@ async function messagesReady(page: Page) {
 test.describe.configure({ mode: "serial", retries: 0 }); // sin reintentos: ocultarian lentitud
 
 test("rendimiento: login, dashboard y mensajes", async ({ page }) => {
-  test.skip(!USER.password, "Define PERF_PASSWORD (clave real de PERF_EMAIL): el login por formulario no admite 123456.");
+  test.skip(!USER.email || !USER.password, "Define PERF_EMAIL y PERF_PASSWORD (clave real): el login por formulario no admite 123456.");
   // Registra latencia de las APIs para el informe (no entra en las aserciones).
   const api: { url: string; ms: number }[] = [];
   page.on("requestfinished", async (req) => {

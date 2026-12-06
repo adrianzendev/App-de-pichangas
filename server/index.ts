@@ -8,7 +8,7 @@ import { retryOnDeadConnection, queryTimeoutContext, DB_TIMEOUTS, keepWarm, mark
 import { CachedPgStore } from "./session-store";
 import { errorCapture, errorHandler, installProcessErrorLogging } from "./middleware/error-logger";
 import { logSideEffectsStatus } from "./side-effects";
-import { IS_VERCEL } from "./runtime";
+import { IS_DEV, IS_VERCEL } from "./runtime";
 import { attachAuthUser } from "./auth-user";
 
 // Extend session data type
@@ -67,8 +67,8 @@ app.use('/api/chat', (_req, _res, next) => queryTimeoutContext.run(DB_TIMEOUTS.C
 
 // Se comparte con el upgrade de /ws (presence-system.ts) para autenticar el
 // WebSocket con la misma cookie de sesion.
-// Sin valor por defecto en produccion: un secreto escrito en el codigo permitiria falsificar sesiones.
-const sessionSecret = process.env.SESSION_SECRET || (isProduction ? '' : 'dev-only-session-secret');
+// Solo hay valor por defecto en desarrollo: un secreto escrito en el codigo permitiria falsificar sesiones.
+const sessionSecret = process.env.SESSION_SECRET || (IS_DEV ? 'dev-only-session-secret' : '');
 if (!sessionSecret) throw new Error('SESSION_SECRET no esta configurado');
 const sessionMiddleware = session({
   secret: sessionSecret,

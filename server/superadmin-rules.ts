@@ -76,7 +76,13 @@ export function isSameOrigin(origin: string | undefined, hosts: Array<string | u
 }
 
 // Datos privados de otra persona: chats y pagos al impersonar; sin impersonar, el chat de un pedido visto desde el panel.
-const SENSITIVE_READS_IMPERSONATING = [/^\/api\/chat\//, /^\/api\/payment/];
+const SENSITIVE_READS_IMPERSONATING = [
+  /^\/api\/chat\//,
+  /^\/api\/payment/,
+  /^\/api\/chats\/previews$/,
+  /^\/api\/matches\/[^/]+\/messages$/,
+  /^\/api\/admin\/pichangas\/receipts$/,
+];
 const SENSITIVE_READS_ADMIN = [/^\/api\/admin\/tasks\/[^/]+\/chat$/];
 
 export function shouldAuditRead(method: string, url: string, impersonating: boolean): boolean {
