@@ -366,7 +366,7 @@ export function Combobox({
       {/* Dropdown de recientes y todas las opciones */}
       {showRecents && !isOpen && (
         <ul
-          className={cn("absolute z-toast w-full top-full mt-1 bg-white border border-field rounded-md shadow-float overflow-y-auto", dropdownClassName ?? "max-h-dropdown")}
+          className={cn("absolute z-toast w-full top-full mt-1 bg-white border border-field rounded-lg shadow-float overflow-y-auto", dropdownClassName ?? "max-h-dropdown")}
         >
           {isLoading ? (
             <li className="px-4 py-2 text-gray-700 text-body">
@@ -441,7 +441,7 @@ export function Combobox({
       {isOpen && searchTerm.length >= 1 && (
         <ul
           ref={listRef}
-          className={cn("absolute z-toast w-full top-full mt-1 bg-white border border-field rounded-md shadow-float overflow-y-auto", dropdownClassName ?? "max-h-dropdown")}
+          className={cn("absolute z-toast w-full top-full mt-1 bg-white border border-field rounded-lg shadow-float overflow-y-auto", dropdownClassName ?? "max-h-dropdown")}
         >
           {isLoading ? (
             <li className="px-4 py-2 text-gray-700 text-body">

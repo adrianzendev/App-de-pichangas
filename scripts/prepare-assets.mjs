@@ -2,13 +2,13 @@
 //   assets/icon-master.png  (cuadrado, minimo 1024x1024; o assets/icon-master.svg)
 //   assets/icon-foreground-master.png  (opcional: solo la marca con fondo transparente, para el icono adaptativo de Android)
 // Genera en assets/: icon-only.png, icon-foreground.png, icon-background.png, splash.png.
-// Despues: npx @capacitor/assets generate --iconBackgroundColor "#8B2FE0" --splashBackgroundColor "#F5F5F5"
+// Despues: npx @capacitor/assets generate --iconBackgroundColor "#1C1C1C" --splashBackgroundColor "#F5F5F5"
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 
 const dir = path.resolve("assets");
-const BRAND_GREEN = "#8B2FE0"; // theme_color de la app (solo si el icono maestro tiene transparencia en la esquina)
+const BRAND_DARK = "#1C1C1C"; // theme_color de la app (solo si el icono maestro tiene transparencia en la esquina)
 const SPLASH_BG = "#F5F5F5"; // background_color de la app
 const ICON = 1024;
 const SPLASH = 2732;
@@ -32,7 +32,7 @@ const square = () => sharp(master, { density: 300 }).resize(ICON, ICON);
 // mezclen sin costura (el verde del icono real no es exactamente el theme_color).
 const [r, g, b, a] = await square().extract({ left: 8, top: 8, width: 1, height: 1 }).ensureAlpha().raw().toBuffer();
 const hex = (v) => v.toString(16).padStart(2, "0");
-const BACKGROUND = a === 255 ? `#${hex(r)}${hex(g)}${hex(b)}` : BRAND_GREEN;
+const BACKGROUND = a === 255 ? `#${hex(r)}${hex(g)}${hex(b)}` : BRAND_DARK;
 
 // iOS rechaza iconos con transparencia: se aplana sobre el verde de marca.
 await square().flatten({ background: BACKGROUND }).png().toFile(path.join(dir, "icon-only.png"));

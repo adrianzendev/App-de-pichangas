@@ -170,7 +170,7 @@ export function AdminGeoView() {
             </div>
           </div>
 
-          <div className="space-y-3 border-t border-night-outline pt-5">
+          <div className="space-y-3 border-t border-night-border pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-label font-bold text-night-text">Distritos de la provincia de {provName} <span className="font-medium text-night-muted">({provCount.on}/{provCount.total})</span></p>
               <div className="flex gap-2">
@@ -185,7 +185,7 @@ export function AdminGeoView() {
                   <AdminButton
                     key={c}
                     aria-pressed={on}
-                    className={cn("justify-between border px-3 text-left font-medium", on ? "border-pitch bg-pitch/10 text-night-text" : "border-night-outline bg-night-lowest text-night-text")}
+                    className={cn("justify-between border px-3 text-left font-medium", on ? "border-pitch bg-pitch/10 text-night-text" : "border-night-border bg-night-lowest text-night-text")}
                     onClick={() => toggle(c, !on)}
                   >
                     <span className="truncate">{n}</span>

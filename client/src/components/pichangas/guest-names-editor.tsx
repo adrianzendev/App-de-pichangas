@@ -30,7 +30,7 @@ export function GuestNamesEditor({ count, saved, saving, onSave }: GuestNamesEdi
       as="form"
       aria-label={title}
       label={title}
-      className="space-y-3"
+      className="space-y-field-gap"
       onSubmit={(e) => { e.preventDefault(); if (complete && dirty) onSave(cleanGuestNames(names)); }}
     >
       {names.map((name, i) => (

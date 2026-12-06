@@ -160,11 +160,11 @@ export function HostView() {
                 <span className="font-bold text-night-text">{priceLabel(m.revenue)}</span> cobrado
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <PitchButton variant="secondary" className="h-10 px-4 text-label" onClick={() => setLocation(PLAY_ROUTES.match(m))}>Ver plantilla</PitchButton>
-                <PitchButton variant="secondary" className="h-10 px-4 text-label" onClick={() => openDescription(m)}>
+                <PitchButton variant="secondary" size="sm" onClick={() => setLocation(PLAY_ROUTES.match(m))}>Ver plantilla</PitchButton>
+                <PitchButton variant="secondary" size="sm" onClick={() => openDescription(m)}>
                   {m.description ? "Editar descripción" : "Agregar descripción"}
                 </PitchButton>
-                {tab === "upcoming" && <PitchButton variant="danger" className="h-10 px-4 text-label" onClick={() => setToCancel(m)}>Cancelar partido</PitchButton>}
+                {tab === "upcoming" && <PitchButton variant="danger" size="sm" onClick={() => setToCancel(m)}>Cancelar partido</PitchButton>}
               </div>
             </div>
           ))}

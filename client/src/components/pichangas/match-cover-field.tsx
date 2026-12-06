@@ -40,8 +40,8 @@ export function MatchCoverField({ id, value, onChange }: { /** Id del selector d
                 {i === 0 && <NightBadge tone="accent" size="sm" className="absolute left-2 top-2">Principal</NightBadge>}
               </div>
               <div className="flex gap-2">
-                {i > 0 && <PitchButton variant="secondary" className="h-10 px-4 text-label" aria-label={`Usar la portada ${i + 1} como principal`} onClick={() => makeMain(i)}>Principal</PitchButton>}
-                <PitchButton variant="danger" className="h-10 px-4 text-label" aria-label={`Quitar la portada ${i + 1}`} onClick={() => onChange(value.filter((_, k) => k !== i))}>Quitar</PitchButton>
+                {i > 0 && <PitchButton variant="secondary" size="sm" aria-label={`Usar la portada ${i + 1} como principal`} onClick={() => makeMain(i)}>Principal</PitchButton>}
+                <PitchButton variant="danger" size="sm" aria-label={`Quitar la portada ${i + 1}`} onClick={() => onChange(value.filter((_, k) => k !== i))}>Quitar</PitchButton>
               </div>
             </li>
           ))}

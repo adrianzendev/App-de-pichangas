@@ -523,7 +523,6 @@
   --ease-standard: ease;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --transition-fast: var(--duration-fast) var(--ease-standard);
-  --overlay-backdrop: rgba(0, 0, 0, 0.5);
 
   /* === 1.8b ESCALA DE CAPAS — z-index === */
   --z-base:     0;
@@ -715,33 +714,6 @@ html, body {
 }
 
 /* ============================================================
-   3. MODAL ESTÁNDAR - Sistema unificado de modales
-   Ancho: 90% móvil, 400px desktop
-   Alto máximo: 85vh con scroll
-   ============================================================ */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background-color: var(--overlay-backdrop);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: var(--z-overlay);
-  padding: var(--space-4);
-}
-
-.modal-content {
-  background-color: var(--card);
-  border-radius: var(--radius-modal);
-  box-shadow: var(--shadow-modal);
-  width: var(--dialog-width-fluid);
-  max-width: var(--modal-width);
-  max-height: var(--sheet-max-height);
-  overflow-y: auto;
-  padding: var(--space-6);
-}
-
-/* ============================================================
    4. COMPONENTES - INPUTS
    ============================================================ */
 
@@ -811,14 +783,6 @@ html, body {
 
 /* Utilidades de color (text-primary, bg-primary, bg-surface, text-muted...): ver colors/textColor en tailwind.config.ts.
    .line-clamp-1/2/3 los trae Tailwind 3.4 de serie; .truncate-title no tenia usos. */
-
-/* ============================================================
-   5. UTILIDADES - TEXTO Y WRAP
-   ============================================================ */
-
-.wrap-anywhere {
-  overflow-wrap: anywhere;
-}
 
 /* ============================================================
    6. UTILIDADES - SCROLL
@@ -896,40 +860,6 @@ html, body {
 
 .scrollbar-none::-webkit-scrollbar {
   display: none;
-}
-
-/* ============================================================
-   7. PROTECCIÓN DE PRECIOS
-   ============================================================ */
-
-.price-element,
-.price-element span,
-.price-element * {
-  white-space: nowrap !important;
-  word-break: keep-all !important;
-  overflow: visible !important;
-  flex-shrink: 0 !important;
-}
-
-/* ============================================================
-   8. DATETIME INPUT FIX
-   ============================================================ */
-
-input[type="datetime-local"] {
-  position: relative;   /* ancla el indicador absoluto de abajo al propio input */
-  appearance: none;
-  -webkit-appearance: none;
-}
-
-input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-  position: absolute;
-  right: 12px;
-  cursor: pointer;
-  opacity: 0.6;
-}
-
-input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
 }
 
 /* ============================================================

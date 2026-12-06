@@ -11,7 +11,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-night font-satoshi text-night-text pt-safe-top md:flex md:items-center md:justify-center md:p-4">
       <div className="mx-auto flex min-h-screen w-full max-w-form flex-col justify-center overflow-hidden bg-night-container md:min-h-0 md:rounded-sheet">
         <BrandLogo size="md" className="mt-6 self-center md:mt-8" />
-        <div className="flex flex-col gap-6 px-4 pb-6 pt-7 sm:px-6 md:px-8 md:pb-8 md:pt-8">
+        <div className="flex flex-col gap-6 px-page-h pb-6 pt-7 md:pb-8 md:pt-8">
           {children}
         </div>
       </div>

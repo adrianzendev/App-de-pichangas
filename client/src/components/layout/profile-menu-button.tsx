@@ -69,7 +69,7 @@ export function ProfileMenuButton({ className = "", align = "right", placement =
             role="menu"
             aria-label="Cuenta"
             className={cn(
-              "absolute z-toast rounded-card border border-border bg-white p-2 shadow-float",
+              "absolute z-toast rounded-lg border border-border bg-white p-2 shadow-float",
               align === "left" ? (placement === "above" ? "bottom-full left-0 right-0 mb-2 min-w-popover-menu" : "top-full left-0 right-0 mt-2 min-w-popover-menu") : "right-0 top-full mt-2 w-popover-menu"
             )}
           >

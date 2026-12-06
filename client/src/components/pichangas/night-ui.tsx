@@ -155,12 +155,14 @@ const BUTTON_VARIANT: Record<ButtonVariant, string> = {
 
 interface PitchButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
+  /** "sm": 40px y texto de etiqueta, para acciones secundarias dentro de una fila o tarjeta. */
+  size?: "md" | "sm";
   /** Muestra un spinner, anuncia aria-busy y bloquea el clic (el texto se mantiene: p. ej. "Guardando…"). */
   isLoading?: boolean;
 }
 
-/** Boton del tema: UNA altura (48px) y UN texto (16px negrita). variant: primary (amarillo), secondary (gris) o danger (contorno rojo). */
-export const PitchButton = forwardRef<HTMLButtonElement, PitchButtonProps>(function PitchButton({ variant = "primary", isLoading, disabled, className, children, ...props }, ref) {
+/** Boton del tema: 48px y 16px negrita (size "sm": 40px). variant: primary (amarillo), secondary (gris) o danger (contorno rojo). */
+export const PitchButton = forwardRef<HTMLButtonElement, PitchButtonProps>(function PitchButton({ variant = "primary", size = "md", isLoading, disabled, className, children, ...props }, ref) {
   return (
     <button
       ref={ref}
@@ -171,6 +173,7 @@ export const PitchButton = forwardRef<HTMLButtonElement, PitchButtonProps>(funct
         "inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-body font-bold transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
         RING,
         BUTTON_VARIANT[variant],
+        size === "sm" && "h-10 px-4 text-label",
         className,
       )}
       {...props}

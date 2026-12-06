@@ -1096,7 +1096,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(500).json({ message: "Error al subir la foto. Por favor intenta de nuevo." });
         }
       } else {
-        profilePhotoUrl = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(currentUser.name)}&backgroundColor=8b2fe0`;
+        profilePhotoUrl = `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(currentUser.name)}&backgroundColor=1c1c1c`;
       }
       
       console.log(`[PHOTO_UPLOAD] 💾 Saving avatar URL to database: ${profilePhotoUrl}`);
