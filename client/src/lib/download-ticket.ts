@@ -29,79 +29,133 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
   return lines;
 }
 
-/** Dibuja la entrada (partido + QR) y la descarga como PDF: sirve sin conexion el dia del partido. */
-export async function downloadTicketImage(t: TicketImage): Promise<void> {
-  const W = 720, PAD = 48;
+/** Dibuja la entrada (partido + QR) como PDF: sirve sin conexion el dia del partido. */
+async function ticketPdf(t: TicketImage): Promise<Blob> {
+  const W = 720, CARD_X = 28, CARD_W = W - 2 * CARD_X, PAD = 40, X = CARD_X + PAD, INNER = CARD_W - 2 * PAD;
+  const SCALE = 2; // el doble de pixeles: el QR y el texto se ven nitidos al ampliar o imprimir
   const font = getComputedStyle(document.body).fontFamily || "sans-serif";
-  const ink = cssColor("--gray-900", "black"), muted = cssColor("--gray-700", "dimgray"), brand = cssColor("--brand", "gold");
+  const ink = cssColor("--gray-900", "black"), muted = cssColor("--gray-700", "dimgray");
+  const brand = cssColor("--brand", "gold"), line = cssColor("--gray-300", "silver"), canvasBg = cssColor("--gray-100", "whitesmoke");
+  const okBg = cssColor("--success-bg", "honeydew"), okFg = cssColor("--success-fg", "darkgreen");
   const logo = new Image();
   logo.src = "/logo-pichanguito.webp";
   await logo.decode().catch(() => undefined);
 
   const { modules } = QRCode.create(t.qrValue, { errorCorrectionLevel: "M" });
-  const quietZone = 4;
-  const moduleSize = Math.max(2, Math.floor(420 / (modules.size + 2 * quietZone)));
+  const quietZone = 2;
+  const moduleSize = Math.max(2, Math.floor(400 / (modules.size + 2 * quietZone)));
   const qrSize = (modules.size + 2 * quietZone) * moduleSize;
 
   const c = document.createElement("canvas");
   const ctx = c.getContext("2d")!;
-  const details = [
-    { text: t.title, font: "800 46px", step: 54, gap: 24, color: ink },
-    { text: t.role.toUpperCase(), font: "700 21px", step: 30, gap: 0, color: muted },
-    { text: t.name, font: "800 36px", step: 44, gap: 24, color: ink },
-    { text: t.date, font: "700 28px", step: 38, gap: 0, color: ink },
-    { text: t.time, font: "500 26px", step: 34, gap: 16, color: muted },
-    { text: t.venue, font: "700 28px", step: 36, gap: 0, color: ink },
-    { text: t.address, font: "500 26px", step: 34, gap: 0, color: muted },
-  ].map((block) => {
-    ctx.font = block.font + " " + font;
-    return { ...block, lines: wrap(ctx, block.text, W - 2 * PAD) };
-  });
-  const detailsTop = 152;
-  const dividerY = detailsTop + details.reduce((height, block) => height + block.lines.length * block.step + block.gap, 0) + 24;
-  const qrY = dividerY + 16;
-  const H = qrY + qrSize + 78;
-  c.width = W;
-  c.height = H;
+  const lines = (text: string, spec: string, max: number) => { ctx.font = spec + " " + font; return wrap(ctx, text, max); };
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-  ctx.fillStyle = "white";
+  // Medidas: se calcula todo antes de dibujar para saber el alto del lienzo.
+  const HEADER = 112, TOP = HEADER + 36;
+  const titleLines = lines(t.title, "800 48px", INNER);
+  const COL = INNER / 2, COL_GAP = 16;
+  const cells = [
+    { label: "FECHA", text: cap(t.date) }, { label: "HORA", text: t.time },
+    { label: "SEDE", text: t.venue }, { label: "DIRECCIÓN", text: t.address },
+  ].map((cell) => ({ ...cell, lines: lines(cell.text, "700 26px", COL - COL_GAP) }));
+  const rowH = [Math.max(cells[0].lines.length, cells[1].lines.length), Math.max(cells[2].lines.length, cells[3].lines.length)].map((n) => 22 + 32 * n + 22);
+
+  let y = TOP;
+  const pillY = y; y += 40 + 18;
+  const titleY = y; y += titleLines.length * 56 + 8;
+  const nameLabelY = y; y += 26;
+  const nameY = y; y += 44 + 28;
+  const gridY = y; y += rowH[0] + rowH[1] + 12;
+  const perfY = y + 8; y = perfY + 28;
+  const qrBoxY = y, qrBoxPad = 20, qrBoxSize = qrSize + 2 * qrBoxPad; y += qrBoxSize + 24;
+  const captionY = y; y += 30 + 30;
+  const numberY = y; y += 28 + 36;
+  const cardH = y;
+  const H = CARD_X + cardH + CARD_X;
+
+  c.width = W * SCALE;
+  c.height = H * SCALE;
+  ctx.scale(SCALE, SCALE);
+  const card = { x: CARD_X, y: CARD_X, w: CARD_W, h: cardH };
+  const Y = (v: number) => card.y + v; // las medidas de arriba son relativas a la tarjeta
+
+  ctx.fillStyle = canvasBg;
   ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(card.x, card.y, card.w, card.h, 32);
+  ctx.clip();
+  ctx.fillStyle = "white";
+  ctx.fillRect(card.x, card.y, card.w, card.h);
+
+  // Cabecera de marca
   ctx.fillStyle = brand;
-  ctx.fillRect(0, 0, W, 112);
-  ctx.fillStyle = ink;
-  ctx.font = "800 27px " + font;
+  ctx.fillRect(card.x, card.y, card.w, HEADER);
   ctx.textBaseline = "middle";
   if (logo.naturalWidth) {
-    const scale = Math.min(212 / logo.naturalWidth, 68 / logo.naturalHeight);
-    const height = logo.naturalHeight * scale;
-    ctx.drawImage(logo, PAD, (112 - height) / 2, logo.naturalWidth * scale, height);
+    const scale = Math.min(212 / logo.naturalWidth, 64 / logo.naturalHeight);
+    const h = logo.naturalHeight * scale;
+    ctx.drawImage(logo, X, Y((HEADER - h) / 2), logo.naturalWidth * scale, h);
   } else {
-    ctx.fillText("Pichanguito.com", PAD, 56);
+    ctx.fillStyle = ink; ctx.font = "800 27px " + font; ctx.textAlign = "left";
+    ctx.fillText("Pichanguito.com", X, Y(HEADER / 2));
   }
+  ctx.fillStyle = ink;
   ctx.textAlign = "right";
-  ctx.fillText("Entrada #" + t.number, W - PAD, 56);
+  ctx.font = "600 18px " + font;
+  ctx.fillText("ENTRADA", card.x + card.w - PAD, Y(HEADER / 2 - 16));
+  ctx.font = "800 34px " + font;
+  ctx.fillText("N.° " + t.number, card.x + card.w - PAD, Y(HEADER / 2 + 14));
 
+  // Estado (pastilla)
   ctx.textAlign = "left";
+  ctx.font = "700 20px " + font;
+  const pillText = t.role.toUpperCase();
+  const pillW = ctx.measureText(pillText).width + 36;
+  ctx.fillStyle = okBg;
+  ctx.beginPath(); ctx.roundRect(X, Y(pillY), pillW, 40, 20); ctx.fill();
+  ctx.fillStyle = okFg;
+  ctx.fillText(pillText, X + 18, Y(pillY + 21));
+
+  // Titulo y jugador
   ctx.textBaseline = "top";
-  let y = detailsTop;
-  for (const block of details) {
-    ctx.font = block.font + " " + font;
-    ctx.fillStyle = block.color;
-    for (const line of block.lines) {
-      ctx.fillText(line, PAD, y, W - 2 * PAD);
-      y += block.step;
-    }
-    y += block.gap;
-  }
+  ctx.fillStyle = ink;
+  ctx.font = "800 48px " + font;
+  titleLines.forEach((l, i) => ctx.fillText(l, X, Y(titleY + i * 56), INNER));
+  ctx.fillStyle = muted;
+  ctx.font = "600 18px " + font;
+  ctx.fillText("JUGADOR", X, Y(nameLabelY));
+  ctx.fillStyle = ink;
+  ctx.font = "700 36px " + font;
+  ctx.fillText(t.name, X, Y(nameY), INNER);
 
-  ctx.strokeStyle = cssColor("--gray-300", "silver");
+  // Datos en dos columnas
+  cells.forEach((cell, i) => {
+    const row = Math.floor(i / 2), col = i % 2;
+    const cx = X + col * COL, cy = gridY + (row ? rowH[0] : 0);
+    ctx.fillStyle = muted;
+    ctx.font = "600 18px " + font;
+    ctx.fillText(cell.label, cx, Y(cy));
+    ctx.fillStyle = ink;
+    ctx.font = "700 26px " + font;
+    cell.lines.forEach((l, n) => ctx.fillText(l, cx, Y(cy + 26 + n * 32), COL - COL_GAP));
+  });
+
+  // Corte de la entrada: linea punteada con muescas a los lados
+  ctx.strokeStyle = line;
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(PAD, dividerY);
-  ctx.lineTo(W - PAD, dividerY);
-  ctx.stroke();
+  ctx.setLineDash([10, 8]);
+  ctx.beginPath(); ctx.moveTo(card.x + 28, Y(perfY)); ctx.lineTo(card.x + card.w - 28, Y(perfY)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = canvasBg;
+  for (const nx of [card.x, card.x + card.w]) { ctx.beginPath(); ctx.arc(nx, Y(perfY), 16, 0, Math.PI * 2); ctx.fill(); }
 
-  const qrX = Math.floor((W - qrSize) / 2);
+  // QR dentro de una caja con borde
+  const boxX = Math.floor((W - qrBoxSize) / 2);
+  ctx.strokeStyle = line;
+  ctx.beginPath(); ctx.roundRect(boxX, Y(qrBoxY), qrBoxSize, qrBoxSize, 20); ctx.stroke();
+  const qrX = boxX + qrBoxPad, qrY = Y(qrBoxY) + qrBoxPad;
   ctx.fillStyle = "black";
   for (let row = 0; row < modules.size; row++) {
     for (let col = 0; col < modules.size; col++) {
@@ -110,19 +164,43 @@ export async function downloadTicketImage(t: TicketImage): Promise<void> {
       }
     }
   }
+
   ctx.textAlign = "center";
+  ctx.fillStyle = ink;
+  ctx.font = "700 26px " + font;
+  ctx.fillText("Presenta este QR al ingresar", W / 2, Y(captionY));
   ctx.fillStyle = muted;
-  ctx.font = "500 24px " + font;
-  ctx.fillText("Presenta este QR al ingresar · " + t.people, W / 2, qrY + qrSize + 16);
+  ctx.font = "500 22px " + font;
+  ctx.fillText(t.people + " · N.° " + t.number, W / 2, Y(numberY));
+  ctx.restore();
 
   const jpeg = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.95));
   if (!jpeg) throw new Error("No se pudo generar la imagen");
-  const blob = new Blob([buildPdf(new Uint8Array(await jpeg.arrayBuffer()), W, H)], { type: "application/pdf" });
+  return new Blob([buildPdf(new Uint8Array(await jpeg.arrayBuffer()), c.width, c.height)], { type: "application/pdf" });
+}
+
+function saveBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = t.fileName;
+  a.href = url; a.download = fileName;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Descarga la entrada como PDF. */
+export async function downloadTicketImage(t: TicketImage): Promise<void> {
+  saveBlob(await ticketPdf(t), t.fileName);
+}
+
+/** Comparte la entrada como archivo (WhatsApp, etc.); si el aparato no puede compartir archivos, la descarga. */
+export async function shareTicketImage(t: TicketImage): Promise<void> {
+  const blob = await ticketPdf(t);
+  const file = new File([blob], t.fileName, { type: "application/pdf" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: t.title }); } catch { /* el usuario cerro la hoja */ }
+    return;
+  }
+  saveBlob(blob, t.fileName);
 }
 
 /** PDF de una sola pagina con la imagen JPEG a pagina completa (sin librerias: cabecera, 5 objetos, xref). */

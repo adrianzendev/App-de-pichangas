@@ -753,13 +753,13 @@ export function registerPichangas(app: Express) {
     }
   });
 
-  // Nombres de los acompañantes (se completan despues de pagar). Solo el dueño de la inscripcion y uno por cada acompañante.
+  // Nombres de los acompañantes (opcionales; "" = sin nombre). Solo el dueño de la inscripcion y una posicion por cada acompañante.
   app.put("/api/matches/:id/guest-names", async (req, res) => {
     const userId = requireUser(req, res);
     if (!userId) return;
     try {
-      const parsed = z.object({ guestNames: z.array(z.string().trim().min(1).max(GUEST_NAME_MAX)).max(GUESTS_MAX) }).safeParse(req.body ?? {});
-      if (!parsed.success) return res.status(400).json({ message: "Escribe el nombre de cada acompañante" });
+      const parsed = z.object({ guestNames: z.array(z.string().trim().max(GUEST_NAME_MAX)).max(GUESTS_MAX) }).safeParse(req.body ?? {});
+      if (!parsed.success) return res.status(400).json({ message: "Nombres no válidos" });
       const [row] = await db.select({ id: matchPlayers.id, guests: matchPlayers.guests, paid: matchPlayers.paid, pendingSeats: matchPlayers.pendingSeats }).from(matchPlayers).where(and(eq(matchPlayers.matchId, req.params.id), eq(matchPlayers.userId, userId)));
       if (!row) return res.status(404).json({ message: "No estás inscrito en este partido" });
       // Los entradas extra aun sin pagar (compra adicional) no llevan nombre hasta que se paguen.

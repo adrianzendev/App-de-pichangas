@@ -1,8 +1,8 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { TicketBox } from "@/components/pichangas/ticket-box";
 import { NightField, NightInput } from "@/components/pichangas/night-controls";
 import { PitchButton } from "@/components/pichangas/night-ui";
-import { GUEST_NAME_MAX, cleanGuestNames, guestNamesComplete } from "@/lib/guest-names";
+import { GUEST_NAME_MAX, cleanGuestNames } from "@/lib/guest-names";
 import { pluralizeEs } from "@/lib/pluralize";
 
 interface GuestNamesEditorProps {
@@ -19,10 +19,8 @@ export function GuestNamesEditor({ count, saved, saving, onSave }: GuestNamesEdi
   const fromSaved = () => Array.from({ length: count }, (_, i) => saved?.[i] ?? "");
   const [names, setNames] = useState<string[]>(fromSaved);
   useEffect(() => { setNames(fromSaved()); }, [count, saved?.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
-  const reasonId = useId();
 
   const dirty = names.some((n, i) => n.trim() !== (saved?.[i] ?? "").trim());
-  const complete = guestNamesComplete(names, count);
   const title = pluralizeEs(count, "Acompañante");
 
   return (
@@ -31,10 +29,10 @@ export function GuestNamesEditor({ count, saved, saving, onSave }: GuestNamesEdi
       aria-label={title}
       label={title}
       className="space-y-field-gap"
-      onSubmit={(e) => { e.preventDefault(); if (complete && dirty) onSave(cleanGuestNames(names)); }}
+      onSubmit={(e) => { e.preventDefault(); if (dirty) onSave(cleanGuestNames(names)); }}
     >
       {names.map((name, i) => (
-        <NightField key={i} label={pluralizeEs(count, "Nombre del acompañante", `Acompañante ${i + 1}`)} required>
+        <NightField key={i} label={pluralizeEs(count, "Nombre del acompañante", `Acompañante ${i + 1}`)} optional>
           {(control) => (
             <NightInput
               {...control}
@@ -48,11 +46,10 @@ export function GuestNamesEditor({ count, saved, saving, onSave }: GuestNamesEdi
         </NightField>
       ))}
       {dirty && (
-        <PitchButton type="submit" className="w-full" disabled={!complete} isLoading={saving} aria-describedby={!complete ? reasonId : undefined}>
+        <PitchButton type="submit" className="w-full" isLoading={saving}>
           {saving ? "Guardando…" : "Guardar nombres"}
         </PitchButton>
       )}
-      {dirty && !complete && <p id={reasonId} className="text-caption text-night-muted">Escribe el nombre de todos tus acompañantes para guardar.</p>}
     </TicketBox>
   );
 }
