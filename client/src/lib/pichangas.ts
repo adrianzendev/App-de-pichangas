@@ -421,6 +421,32 @@ export function citiesOf(venues: Venue[]): string[] {
   return Array.from(set).sort((a, b) => (a === DEFAULT_CITY ? -1 : b === DEFAULT_CITY ? 1 : a.localeCompare(b, "es")));
 }
 
+/** Centro de las ciudades donde opera la app: sirve cuando sus canchas aun no tienen coordenadas. */
+const CITY_CENTERS: Record<string, [number, number]> = {
+  Cusco: [-13.5320, -71.9675], Lima: [-12.0464, -77.0428], Arequipa: [-16.4090, -71.5375], Trujillo: [-8.1116, -79.0288],
+  Chiclayo: [-6.7714, -79.8409], Piura: [-5.1945, -80.6328], Huancayo: [-12.0651, -75.2049], Puno: [-15.8402, -70.0219],
+};
+
+/** Ciudad con canchas mas cercana a unas coordenadas (promedio de las coordenadas de sus canchas). null si ninguna tiene coordenadas. */
+export function nearestCity(venues: Venue[], lat: number, lng: number): string | null {
+  const acc = new Map<string, { la: number; ln: number; n: number }>();
+  for (const v of venues) {
+    const la = Number(v.latitude), ln = Number(v.longitude);
+    if (v.latitude == null || v.longitude == null || !Number.isFinite(la) || !Number.isFinite(ln)) continue;
+    const c = acc.get(v.city) ?? { la: 0, ln: 0, n: 0 };
+    acc.set(v.city, { la: c.la + la, ln: c.ln + ln, n: c.n + 1 });
+  }
+  let best: string | null = null;
+  let bestD = Infinity;
+  acc.forEach((c, city) => {
+    const dLa = c.la / c.n - lat;
+    const dLn = (c.ln / c.n - lng) * Math.cos((lat * Math.PI) / 180);
+    const d = dLa * dLa + dLn * dLn;
+    if (d < bestD) { bestD = d; best = city; }
+  });
+  return best;
+}
+
 export type MatchSort = "time" | "price" | "spots";
 export const SORT_OPTIONS: readonly { id: MatchSort; label: string }[] = [
   { id: "time", label: "Más próximas" },

@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MatchCard, MatchCardSkeleton } from "@/components/pichangas/match-card";
 import { CollapsibleCard } from "@/components/pichangas/detail-cards";
-import { CitySelect, NightHeading } from "@/components/pichangas/night-ui";
+import { CitySelect, NightHeading, NightMenu } from "@/components/pichangas/night-ui";
 import { LANDING_FAQ, LANDING_HERO_PHOTOS, LANDING_IMAGES, LANDING_NAV, LANDING_SOCIAL, LANDING_STEPS } from "@/lib/landing-content";
 import { PLAY_ROUTES, ROUTES } from "@/lib/routes";
 import { PhotoDots } from "@/components/ui/photo-dots";
-import { citiesOf, useMatches, useVenues } from "@/lib/pichangas";
+import { citiesOf, nearestCity, useMatches, useVenues } from "@/lib/pichangas";
 
 // Pagina principal publica (/): presenta la app, muestra las proximas pichangas reales y lleva a /play. Sin sesion obligatoria.
 
@@ -32,23 +32,32 @@ function SectionTitle({ id, children, aside }: { id?: string; children: ReactNod
   );
 }
 
-function Header() {
-  const linkClass = "text-label font-semibold text-night-text underline-offset-4 hover:underline focus-visible:underline";
+function Header({ c }: { c: LandingCity }) {
+  // Transparente sobre la foto del hero; al bajar de ella, barra de color solido (como Volo).
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setSolid(window.scrollY > window.innerHeight * 0.7 - 96);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  const linkClass = "text-label font-semibold text-white underline-offset-4 hover:underline focus-visible:underline";
 
   return (
     // Barra normal de ancho completo: logo y enlaces a la izquierda, acciones a la derecha.
-    <header className="sticky top-0 z-sticky border-b border-gray-200 bg-white">
+    <header className={`fixed inset-x-0 top-0 z-sticky transition-colors duration-200 ${solid ? "bg-night-text" : "bg-gradient-to-b from-black/50 to-transparent"}`}>
       <div className={SHELL}>
         <div className="flex h-16 items-center gap-8 md:h-20">
-          <Link href={ROUTES.root} aria-label="Pichanguito, inicio" className="shrink-0"><img src={LANDING_IMAGES.logo} alt="Pichanguito" width={480} height={154} className="h-10 w-auto" /></Link>
+          <Link href={ROUTES.root} aria-label="Pichanguito, inicio" className="shrink-0"><img src={LANDING_IMAGES.logo} alt="Pichanguito" width={480} height={154} className="h-10 w-auto brightness-0 invert" /></Link>
+          <CityChip c={c} />
           <nav aria-label="Secciones" className="hidden items-center gap-6 md:flex">
             {LANDING_NAV.map((item) => (
               <a key={item.href} href={item.href} className={linkClass}>{item.label}</a>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Button asChild variant="outline" size="sm"><Link href={ROUTES.login}>Ingresar</Link></Button>
-            <Button asChild size="sm" className="hidden sm:inline-flex"><Link href={ROUTES.register}>Crear cuenta</Link></Button>
+            <Button asChild variant="outline" size="sm" className="border-white/70 bg-transparent text-white hover:bg-white/15"><Link href={ROUTES.login}>Ingresar</Link></Button>
+            <Button asChild size="sm" className="hidden bg-white text-night-text hover:bg-gray-50 sm:inline-flex"><Link href={ROUTES.register}>Crear cuenta</Link></Button>
           </div>
         </div>
       </div>
@@ -56,7 +65,33 @@ function Header() {
   );
 }
 
-function Hero() {
+const PILL = "inline-flex h-14 w-full max-w-sm items-center justify-between gap-3 rounded-full bg-white px-5 text-body font-semibold text-night-text hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2";
+
+// Selector de ciudad del hero: abre la lista de ciudades con canchas; con una sola, lleva a sus pichangas.
+const CHIP = "hidden h-9 items-center gap-2 rounded-full bg-white/15 px-3 text-label font-semibold text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:inline-flex";
+
+// Version chica del selector para la cabecera, junto al logo (como el "Elegir ciudad" de Volo).
+function CityChip({ c }: { c: LandingCity }) {
+  const { city, setCity, cities } = c;
+  if (!city) return null;
+  const inner = <><MapPin className="size-icon-md shrink-0" aria-hidden />{city}<ChevronDown className="size-icon-md shrink-0" aria-hidden /></>;
+  if (cities.length < 2) return <a href="#pichangas" className={CHIP}>{inner}</a>;
+  return <NightMenu value={city} options={cities.map((x) => ({ id: x, label: x }))} onSelect={setCity} align="start" ariaLabel={`Ciudad: ${city}`} testId="header-city" className={CHIP} trigger={inner} />;
+}
+
+function CityPill({ c }: { c: LandingCity }) {
+  const { city, setCity, cities } = c;
+  const inner = (
+    <>
+      <span className="flex min-w-0 items-center gap-3"><MapPin className="size-icon-lg shrink-0" aria-hidden /><span className="truncate">{city || "Elige tu ciudad"}</span></span>
+      <ChevronDown className="size-icon-md shrink-0 text-night-muted" aria-hidden />
+    </>
+  );
+  if (cities.length < 2) return <a href="#pichangas" className={PILL} aria-label={`Ver pichangas en ${city || "tu ciudad"}`}>{inner}</a>;
+  return <NightMenu value={city} options={cities.map((x) => ({ id: x, label: x }))} onSelect={setCity} align="start" ariaLabel={`Ciudad: ${city}`} testId="hero-city" className={PILL} trigger={inner} />;
+}
+
+function Hero({ c }: { c: LandingCity }) {
   const [activePhoto, setActivePhoto] = useState(0);
   const photo = LANDING_HERO_PHOTOS[activePhoto];
 
@@ -76,12 +111,10 @@ function Hero() {
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="absolute inset-0 bg-scrim/60" aria-hidden />
-      <div className={`${SHELL} relative flex min-h-80 flex-col items-start justify-center gap-6 py-16 text-white md:min-h-96 md:py-24`}>
+      <div className={`${SHELL} relative flex flex-col items-center justify-center gap-6 pb-20 pt-32 text-center text-white md:pb-28 md:pt-36`} style={{ minHeight: "70dvh" }}>
         <h1 id="landing-title" className="max-w-2xl text-h1">Tu próxima pichanga empieza aquí</h1>
-        <p className="max-w-sm text-body">Encuentra un partido en tu ciudad y reserva tu cupo.</p>
-        <Button asChild variant="pitch" size="lg" className="bg-white text-night-text hover:bg-gray-50">
-          <a href="#pichangas">Ver próximas pichangas <ArrowRight aria-hidden /></a>
-        </Button>
+        <p className="max-w-md text-body">Encuentra un partido cerca de ti y reserva tu cupo.</p>
+        <CityPill c={c} />
       </div>
       <PhotoDots
         count={LANDING_HERO_PHOTOS.length} active={activePhoto} onSelect={setActivePhoto} groupLabel="Fotos de la portada"
@@ -91,22 +124,42 @@ function Hero() {
   );
 }
 
-function UpcomingMatches() {
-  const [, setLocation] = useLocation();
+// Ciudad de la landing: la del jugador segun su ubicacion (el navegador pide permiso). Sin permiso o sin respuesta: Cusco si existe
+// (la primera plaza de la app); si no, la primera con canchas. Si el jugador elige otra a mano, no se pisa.
+function useLandingCity() {
   const { data: venues = [], isLoading: venuesLoading } = useVenues();
   const cities = useMemo(() => citiesOf(venues), [venues]);
   const [city, setCity] = useState("");
-  // Ciudad inicial: Cusco si existe (la primera plaza de la app); si no, la primera con canchas.
+  const [geoDone, setGeoDone] = useState(false);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   useEffect(() => {
-    if (city || cities.length === 0) return;
-    setCity(cities.includes("Cusco") ? "Cusco" : cities[0]);
-  }, [cities, city]);
+    if (!("geolocation" in navigator)) { setGeoDone(true); return; }
+    const timer = window.setTimeout(() => setGeoDone(true), 15000);
+    navigator.geolocation.getCurrentPosition(
+      (p) => { window.clearTimeout(timer); setCoords({ lat: p.coords.latitude, lng: p.coords.longitude }); setGeoDone(true); },
+      () => { window.clearTimeout(timer); setGeoDone(true); },
+      { maximumAge: 600000, timeout: 14000 },
+    );
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (city || !geoDone || cities.length === 0) return;
+    const near = coords ? nearestCity(venues, coords.lat, coords.lng) : null;
+    setCity(near && cities.includes(near) ? near : cities.includes("Cusco") ? "Cusco" : cities[0]);
+  }, [cities, city, geoDone, coords, venues]);
+  return { city, setCity, cities, venuesLoading };
+}
+type LandingCity = ReturnType<typeof useLandingCity>;
+
+function UpcomingMatches({ c }: { c: LandingCity }) {
+  const [, setLocation] = useLocation();
+  const { city, setCity, cities, venuesLoading } = c;
   const { data: matches = [], isLoading } = useMatches({ city }, !!city);
   const next = matches.slice(0, 3);
 
   return (
     <section className="space-y-6" aria-label="Próximas pichangas">
-      <SectionTitle id="pichangas" aside={city ? <CitySelect value={city} cities={cities} onChange={setCity} /> : undefined}>Próximas pichangas</SectionTitle>
+      <SectionTitle id="pichangas" aside={city ? <CitySelect value={city} cities={cities} onChange={setCity} /> : undefined}>{city ? `Próximas pichangas en ${city}` : "Próximas pichangas"}</SectionTitle>
       {venuesLoading || isLoading || (!city && cities.length > 0) ? (
         <div className="grid grid-cols-1 gap-3" role="status" aria-label="Cargando pichangas">
           {[0, 1, 2].map((i) => <MatchCardSkeleton key={i} row />)}
@@ -226,13 +279,14 @@ function Footer() {
 }
 
 export default function Landing() {
+  const city = useLandingCity();
   useEffect(() => { document.title = "Pichanguito - Encuentra tu pichanga"; }, []);
   return (
-    <div className="landing-page min-h-dvh bg-white font-sans text-night-text">
-      <Header />
+    <div className="landing-page relative min-h-dvh bg-white font-sans text-night-text">
+      <Header c={city} />
       <main>
-        <Hero />
-        <Band><UpcomingMatches /></Band>
+        <Hero c={city} />
+        <Band><UpcomingMatches c={city} /></Band>
         <Band tone="soft"><HowItWorks /></Band>
         <Band><Friends /></Band>
         <Band tone="soft"><Faq /></Band>
