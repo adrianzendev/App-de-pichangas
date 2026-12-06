@@ -13,7 +13,8 @@ import { AUTH_ROUTES, ROUTES } from '@/lib/routes';
 
 export default function ForgotPassword() {
   const [, setLocation] = useLocation();
-  const [email, setEmail] = useState('');
+  // Llega relleno con lo escrito en el login (estado del historial).
+  const [email, setEmail] = useState(() => String(window.history.state?.email ?? ''));
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');

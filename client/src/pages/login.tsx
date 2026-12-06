@@ -217,7 +217,8 @@ export default function LoginPage() {
               </NightField>
             </div>
 
-            <NightLinkButton className="self-end" onClick={() => setLocation(AUTH_ROUTES.forgotPassword)}>
+            {/* El correo viaja en el estado del historial, no en la URL: no queda en analitica ni en registros. */}
+            <NightLinkButton className="self-end" onClick={() => setLocation(AUTH_ROUTES.forgotPassword, { state: { email: form.getValues('email').trim() } })}>
               ¿Olvidaste tu contraseña?
             </NightLinkButton>
 
