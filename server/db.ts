@@ -6,7 +6,16 @@ import * as schema from "@shared/schema";
 import { sideEffectsEnabled } from "./side-effects";
 import { IS_VERCEL, DB_IDLE_TIMEOUT_MS } from "./runtime";
 
-neonConfig.webSocketConstructor = ws;
+// Si el WebSocket falla al conectar despues del connectionTimeoutMillis, el driver (0.10.x) hace `err.message = ...`
+// sobre el ErrorEvent de `ws`, cuyo `message` es solo lectura: TypeError "Cannot set property message of #<ErrorEvent>"
+// como uncaughtException. Se entrega el Error real (escribible) a los listeners de 'error'.
+class SafeWebSocket extends ws {
+  addEventListener(type: any, listener: any, options?: any) {
+    if (type !== "error" || typeof listener !== "function") return super.addEventListener(type, listener, options);
+    return super.addEventListener("error", (e: any) => listener(e?.error instanceof Error ? e.error : new Error(e?.message || "WebSocket error")), options);
+  }
+}
+neonConfig.webSocketConstructor = SafeWebSocket;
 
 if (!process.env.DATABASE_URL) {
   throw new Error(

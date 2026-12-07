@@ -18,7 +18,7 @@ const time = (d: Date) => d.toLocaleTimeString("en-US", { timeZone: LIMA_TZ, hou
 /** "Sáb 13 dic, 8:00 PM - 9:00 PM": fecha absoluta (la vista previa queda guardada en el chat, "Hoy" quedaria viejo). */
 export function shareWhen(startsAt: Date, durationMinutes: number): string {
   const wd = fmt(startsAt, { weekday: "short" }).replace(".", "");
-  const day = `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${fmt(startsAt, { day: "numeric" })} ${fmt(startsAt, { month: "short" }).replace(".", "")}`;
+  const day = `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${fmt(startsAt, { day: "numeric" })} ${fmt(startsAt, { month: "short" }).replace(".", "").toLowerCase()}`;
   const end = new Date(startsAt.getTime() + durationMinutes * MINUTE_MS);
   return `${day}, ${time(startsAt)} - ${time(end)}`;
 }
