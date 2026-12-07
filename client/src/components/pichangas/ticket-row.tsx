@@ -1,3 +1,4 @@
+import { ItemTitle } from "@/components/ui/item-title";
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { MINUTE_MS } from "@shared/time";
 import { useEffect, useState } from "react";
@@ -75,7 +76,7 @@ export function TicketRow({ match, onOpen, className }: { match: MatchSummary; o
       </div>
       {/* Datos de la entrada */}
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
-        <p className={cn("truncate text-subheading font-bold", over ? "text-night-muted" : "text-night-text")}>{match.title}</p>
+        <ItemTitle as="p" truncate muted={over}>{match.title}</ItemTitle>
         <p className="flex items-center gap-1 text-label text-night-muted">
           <MapPin className="size-icon-sm shrink-0" aria-hidden />
           <span className="truncate">{match.venue.name}</span>
