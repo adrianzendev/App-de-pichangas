@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { CURRENT_USER_KEY, invalidateMatches } from "@/lib/query-keys";
 import { SEATS_PER_PERSON_MAX } from "@shared/limits";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -16,7 +17,7 @@ import { HoldCountdown, useSecondsLeft } from "@/components/pichangas/hold-count
 import { UnpaidLeaveGuard } from "@/components/pichangas/unpaid-leave-guard";
 import { SquadList } from "@/components/pichangas/squad-list";
 import { InfoRow, MatchInfo } from "@/components/pichangas/match-info";
-import { NightBadge, PAGE_NARROW } from "@/components/pichangas/night-ui";
+import { PAGE_NARROW } from "@/components/pichangas/night-ui";
 import { DetailSkeleton, LoadError, NightScreen } from "@/components/pichangas/night-states";
 import { toast } from "@/hooks/use-toast";
 import { MatchScreen } from "@/components/pichangas/split-layout";
@@ -376,12 +377,12 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         titleAs={Title}
         badges={(
           <>
-            {started && !hasEnded(match) && !cancelled && <NightBadge tone="accent">En juego</NightBadge>}
-            {(hasEnded(match) || match.status === "finished") && match.status !== "cancelled" && <NightBadge tone="muted">Finalizado</NightBadge>}
-            {match.status === "cancelled" && <NightBadge tone="crimson">Cancelado</NightBadge>}
-            {left === 1 && !cancelled && !started && <NightBadge tone="crimson">Última entrada</NightBadge>}
-            {me?.paid && me.status === "confirmed" && !cancelled && <NightBadge tone="success">Inscrito</NightBadge>}
-            {me?.status === "waitlist" && <NightBadge tone="pitch">Suplente</NightBadge>}
+            {started && !hasEnded(match) && !cancelled && <Badge variant="neutral">En juego</Badge>}
+            {(hasEnded(match) || match.status === "finished") && match.status !== "cancelled" && <Badge variant="muted">Finalizado</Badge>}
+            {match.status === "cancelled" && <Badge variant="danger">Cancelado</Badge>}
+            {left === 1 && !cancelled && !started && <Badge variant="danger">Última entrada</Badge>}
+            {me?.paid && me.status === "confirmed" && !cancelled && <Badge variant="success">Inscrito</Badge>}
+            {me?.status === "waitlist" && <Badge variant="neutral">Suplente</Badge>}
           </>
         )}
         aside={isDesktop ? reservation : null}

@@ -1,8 +1,9 @@
+import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { Users } from "lucide-react";
 import { GeneralChatAvatar } from "@/components/pichangas/no-matches-icon";
 import { ChatPanel } from "@/components/pichangas/chat-panel";
-import { NightBadge } from "@/components/pichangas/night-ui";
+
 import { HostAvatar } from "@/components/pichangas/host-avatar";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { RING } from "@/components/pichangas/night-controls";
@@ -60,9 +61,9 @@ export function MatchChat({ matchId, me, fill }: MatchChatProps) {
             </div>
           </Link>
           {!fill && (
-            <NightBadge tone="muted" size="sm" className="shrink-0">
+            <Badge variant="muted" size="sm" className="shrink-0">
               {left === 0 ? "Completo" : pluralizeEs(left, "Falta 1 entrada", `Faltan ${left} entradas`)}
-            </NightBadge>
+            </Badge>
           )}
         </>
       }

@@ -1,9 +1,10 @@
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Send } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
 
-import { NightEmpty, NightBadge } from "@/components/pichangas/night-ui";
+import { NightEmpty } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { NoMessagesIcon } from "@/components/pichangas/no-matches-icon";
 import { surfaceClass } from "@/components/pichangas/surface";
@@ -108,7 +109,7 @@ export function ChatPanel({
                   <div className="mb-1 flex flex-wrap items-baseline gap-2">
                     <span className="text-caption font-bold text-night-text">{message.name}</span>
                     {organizerId && message.userId === organizerId && (
-                      <NightBadge tone="pitch" size="sm" className="uppercase">Anfitrión</NightBadge>
+                      <Badge variant="neutral" size="sm" className="uppercase">Anfitrión</Badge>
                     )}
                     <span className="text-caption text-night-muted">{time12Label(message.createdAt)}</span>
                   </div>

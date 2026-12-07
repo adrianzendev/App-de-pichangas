@@ -1,6 +1,8 @@
+import { ChipGroup } from "@/components/ui/chip";
+import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { Link } from "wouter";
-import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminPills, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from "@/components/pichangas/admin-ui";
+import { AdminActionsTd, AdminActionsTh, AdminConfirm, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from "@/components/pichangas/admin-ui";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { reviewReceiptRequest, useAdminAction, useAdminReceipts, type AdminReceipt } from "@/lib/admin-pichangas";
@@ -44,7 +46,7 @@ export function AdminPaymentsView() {
           Administrar cuentas de pago (Perú)
         </Link>
       </div>
-      <AdminPills ariaLabel="Filtrar comprobantes" options={FILTERS.map((f) => (f.id === "pending" ? { ...f, label: `Por revisar (${pending})` } : f))} value={filter} onChange={setFilter} />
+      <ChipGroup ariaLabel="Filtrar comprobantes" options={FILTERS.map((f) => (f.id === "pending" ? { ...f, label: `Por revisar (${pending})` } : f))} value={filter} onChange={setFilter} />
       <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={6} onRetry={() => refetch()} retrying={isRefetching}
         emptyTitle={filter === "pending" ? "No hay comprobantes por revisar" : "Aún no hay comprobantes"}
         emptyDescription="Aparecen aquí cuando un jugador envía su pago por transferencia."
@@ -64,7 +66,7 @@ export function AdminPaymentsView() {
                     <img src={r.receiptUrl} alt="" loading="lazy" className="h-16 w-12 rounded-thumb border border-night-border bg-night-high object-contain" />
                   </a>
                 </AdminTd>
-                <AdminTd><AdminBadge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</AdminBadge></AdminTd>
+                <AdminTd><Badge size="sm" variant={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></AdminTd>
                 <AdminActionsTd>
                   {r.status === "pending" && (
                     <>

@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { invalidateMatches } from "@/lib/query-keys";
 import { useEffect, useState } from "react";
 import { MatchWhen } from "@/components/pichangas/match-bits";
@@ -10,7 +11,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NightListRow, NightTile } from "@/components/pichangas/night-controls";
-import { NightBadge, NightEmpty } from "@/components/pichangas/night-ui";
+import { NightEmpty } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton, NightScreen } from "@/components/pichangas/night-states";
 import { ticketStatus } from "@/components/pichangas/ticket-row";
 import { RuleList } from "@/components/pichangas/rule-list";
@@ -219,9 +220,9 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   // Etiqueta de estado: el mismo mapa que la fila de Mis entradas (ticketStatus). El anfitrion se identifica como tal mientras el partido sigue vigente.
   const st = ticketStatus(match, minePlayer);
   const showQr = !cancelled && !finished && !waitlist;
-  const stateChip = <NightBadge tone={!showQr || (st.label === "Inscrito" && !isOrganizer) ? st.tone : "brand"}>
+  const stateChip = <Badge variant={!showQr || (st.label === "Inscrito" && !isOrganizer) ? st.tone : "brand"}>
     {isOrganizer && st.label === "Inscrito" ? "Anfitrión" : st.label}
-  </NightBadge>;
+  </Badge>;
 
   // Nombres de los acompañantes: opcionales. Nunca se piden solos; se agregan desde el boton del final.
   const guestsBlock = !!minePlayer && paidGuests > 0 && (
@@ -234,7 +235,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     <section className="grid overflow-hidden rounded-lg border border-night-border bg-night-lowest lg:grid-cols-7" aria-label={guestSeat ? `Entrada de ${name}` : "Tu entrada"}>
       <div className="min-w-0 space-y-5 bg-night-low p-5 lg:col-span-4 lg:p-8 xl:space-y-6 xl:p-10">
         <div className="space-y-2">
-          <div>{guestSeat ? <NightBadge tone="success">Inscrito</NightBadge> : stateChip}</div>
+          <div>{guestSeat ? <Badge variant="success">Inscrito</Badge> : stateChip}</div>
           <h2 className="break-words text-heading font-bold text-night-text">{match.title}</h2>
           <p className="break-words text-subheading font-bold text-night-muted">{name}</p>
         </div>

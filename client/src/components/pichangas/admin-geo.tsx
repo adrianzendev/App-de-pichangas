@@ -1,8 +1,9 @@
+import { ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { AdminPanel, AdminPills } from "@/components/pichangas/admin-ui";
+import { AdminPanel } from "@/components/pichangas/admin-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { toast } from "@/hooks/use-toast";
@@ -110,7 +111,7 @@ export function AdminGeoView() {
         {/* Lista de regiones */}
         <AdminPanel className="w-full space-y-3 p-4 lg:w-80 lg:shrink-0">
           <Input type="search" aria-label="Buscar región, provincia o distrito" placeholder="Buscar región, provincia o distrito" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <AdminPills ariaLabel="Filtrar regiones" options={FILTERS} value={filter} onChange={setFilter} />
+          <ChipGroup ariaLabel="Filtrar regiones" options={FILTERS} value={filter} onChange={setFilter} />
           <div className="flex gap-2">
             <Button variant="secondary" size="xs" disabled={active.size === PERU_DISTRICTS.length} onClick={() => toggle("", true)}>Activar todo</Button>
             <Button variant="secondary" size="xs" disabled={active.size === 0} onClick={() => toggle("", false)}>Desactivar todo</Button>

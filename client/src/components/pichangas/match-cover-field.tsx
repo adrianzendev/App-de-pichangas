@@ -1,6 +1,7 @@
+import { Badge } from "@/components/ui/badge";
 import { useRef, useState } from "react";
 import { AttachField } from "@/components/ui/attach-field";
-import { NightBadge } from "@/components/pichangas/night-ui";
+
 import { toast } from "@/hooks/use-toast";
 import { uploadMatchCover } from "@/lib/admin-pichangas";
 import { IMAGE_ACCEPT, MATCH_COVERS_MAX } from "@shared/limits";
@@ -38,7 +39,7 @@ export function MatchCoverField({ id, value, onChange }: { /** Id del selector d
             <li key={url} className="space-y-2">
               <div className="relative aspect-video overflow-hidden rounded-thumb bg-night-high">
                 <img src={url} alt={`Portada ${i + 1}`} className="h-full w-full object-cover" loading="lazy" />
-                {i === 0 && <NightBadge tone="accent" size="sm" className="absolute left-2 top-2">Principal</NightBadge>}
+                {i === 0 && <Badge variant="neutral" size="sm" className="absolute left-2 top-2">Principal</Badge>}
               </div>
               <div className="flex gap-2">
                 {i > 0 && <Button variant="secondary" size="sm" aria-label={`Usar la portada ${i + 1} como principal`} onClick={() => makeMain(i)}>Principal</Button>}

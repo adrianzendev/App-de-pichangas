@@ -1,3 +1,5 @@
+import { ChipGroup } from "@/components/ui/chip";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { type AdminSettableStatus } from "@shared/status";
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
@@ -7,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, CircleDollarSign, Receipt, Search, Wallet, Gauge, Globe2, LayoutDashboard, SlidersHorizontal, ListChecks, MapPin, ScrollText, Users, type LucideIcon, Settings } from "lucide-react";
 import { ListScreen } from "@/components/ui/list-screen";
 import { PageLoader } from "@/components/ui/spinner";
-import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminHeader, AdminMetric, AdminPanel, AdminPills, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
+import { AdminActionsTd, AdminActionsTh, AdminConfirm, AdminHeader, AdminMetric, AdminPanel, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { NightHeading } from "@/components/pichangas/night-ui";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -139,10 +141,10 @@ const MATCH_FILTERS = [
 ] as const;
 
 function MatchStatusBadge({ m }: { m: AdminMatch }) {
-  if (m.status === "cancelled") return <AdminBadge tone="danger">Cancelado</AdminBadge>;
-  if (m.status === "finished") return <AdminBadge tone="neutral">Terminado</AdminBadge>;
-  if (m.status === "full") return <AdminBadge tone="info">Completo</AdminBadge>;
-  return <AdminBadge tone="success">Abierto</AdminBadge>;
+  if (m.status === "cancelled") return <Badge size="sm" variant="danger">Cancelado</Badge>;
+  if (m.status === "finished") return <Badge size="sm" variant="muted">Terminado</Badge>;
+  if (m.status === "full") return <Badge size="sm" variant="info">Completo</Badge>;
+  return <Badge size="sm" variant="success">Abierto</Badge>;
 }
 
 /** Enlace publico del partido (el de /play, no el del panel) para pegarlo en redes, WhatsApp o Telegram. */
@@ -214,7 +216,7 @@ function MatchesView() {
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <AdminPills ariaLabel="Filtrar partidos" options={MATCH_FILTERS} value={filter} onChange={setFilter} />
+        <ChipGroup ariaLabel="Filtrar partidos" options={MATCH_FILTERS} value={filter} onChange={setFilter} />
         <div className="relative w-full lg:ml-auto lg:w-80">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-icon-lg -translate-y-1/2 text-night-muted" aria-hidden />
           <Input shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por id, título o cancha" aria-label="Buscar partidos" className="pl-11" data-testid="admin-match-search" />
@@ -333,7 +335,7 @@ function VenuesView() {
                 <AdminTd tone="secondary">{SURFACE_LABEL[v.surface] ?? v.surface}</AdminTd>
                 <AdminTd align="right" tone="secondary">{v.pricePerHour ? priceLabel(v.pricePerHour) : "—"}</AdminTd>
                 <AdminTd align="center" tone="secondary">{v.matchCount}</AdminTd>
-                <AdminTd>{v.isActive ? <AdminBadge tone="success">Activa</AdminBadge> : <AdminBadge tone="info">En revisión</AdminBadge>}</AdminTd>
+                <AdminTd>{v.isActive ? <Badge size="sm" variant="success">Activa</Badge> : <Badge size="sm" variant="info">En revisión</Badge>}</AdminTd>
                 <AdminActionsTd>
                   <Button variant="secondary" size="xs" onClick={() => setForm(v)}>Editar</Button>
                   {v.isActive
@@ -485,7 +487,7 @@ function PlayersView({ scope = "players" }: { scope?: UserScope }) {
                 {showOrganized && <AdminTd align="center" tone="secondary">{p.organized}</AdminTd>}
                 <AdminTd tone="secondary">{p.createdAt ? fmtDateShort(p.createdAt, LIMA_TZ) : "—"}</AdminTd>
                 <AdminTd tone="secondary">{p.lastSeen ? getTimeAgo(p.lastSeen) : "Nunca"}</AdminTd>
-                <AdminTd>{p.status === "suspended" ? <AdminBadge tone="danger">Suspendido</AdminBadge> : <AdminBadge tone="success">Activo</AdminBadge>}</AdminTd>
+                <AdminTd>{p.status === "suspended" ? <Badge size="sm" variant="danger">Suspendido</Badge> : <Badge size="sm" variant="success">Activo</Badge>}</AdminTd>
               </AdminTr>
             ))}
           </AdminTbody>

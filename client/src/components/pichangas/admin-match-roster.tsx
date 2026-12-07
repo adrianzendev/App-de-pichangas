@@ -11,10 +11,10 @@ import { pluralizeEs } from "@/lib/pluralize";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-const statusBadge = (p: AdminMatchPlayer) => p.status === "waitlist" ? <Badge variant="neutral">Suplente</Badge>
+const statusBadge = (p: AdminMatchPlayer) => p.status === "waitlist" ? <Badge variant="muted">Suplente</Badge>
   : p.receiptStatus === "pending" ? <Badge variant="outline">En verificación</Badge>
   : p.paid ? <Badge variant="success">Inscrito</Badge>
-  : p.receiptStatus === "rejected" ? <Badge variant="outline" className="border-error text-error-fg">Pago rechazado</Badge>
+  : p.receiptStatus === "rejected" ? <Badge variant="danger">Pago rechazado</Badge>
   : <Badge variant="outline">Reservado</Badge>;
 
 /** Un puesto por acompañante: su nombre, o null si el jugador aun no lo nombró. */

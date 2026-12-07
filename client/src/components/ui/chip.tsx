@@ -1,36 +1,54 @@
 import * as React from "react";
+import { MapPin } from "lucide-react";
+import { PRESS, RING } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 
-interface ChipProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
-  /** Seleccionable (fechas, montos): lleva `aria-pressed`. Sin `active` es un atajo (accion) y no es un interruptor. */
+// Chip UNICO: filtros, opciones y atajos (jugador, host y admin). El activo va relleno en negro; el inactivo en gris.
+
+const SIZE = {
+  md: "h-10 gap-2 px-4 text-label",
+  /** Filtros rapidos y formularios densos: se ve de 32px y su zona tactil mide 40px. */
+  sm: "relative h-8 gap-1 px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0",
+} as const;
+
+export interface ChipProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "type"> {
+  /** Seleccionable: lleva `aria-pressed`. Sin `active` es un atajo (accion) y no es un interruptor. */
   active?: boolean;
-  /** Solo formulario de Publicar: 28px visibles, radio 6 y texto de 12px, con zona tactil de 40px. Va en una fila `COMPACT_CHIP_ROW`. */
-  compact?: boolean;
+  size?: keyof typeof SIZE;
+  /** Muestra el pin de ubicacion cuando esta activo (chips de distrito). */
+  pin?: boolean;
 }
 
-// Fila de chips compactos: con `gap-y-3` cada fila ocupa 40px, asi las zonas tactiles no se pisan.
-export const COMPACT_CHIP_ROW = "flex flex-wrap gap-x-1 gap-y-3";
-
-// Pastilla de atajo (`rounded-full`, h-10). `compact`: solo fechas y montos de Publicar.
-// Los filtros de estado usan este mismo chip a traves de `FilterPills`.
-export function Chip({ active, compact, className, children, ...props }: ChipProps) {
+export function Chip({ active, size = "md", pin, className, children, ...props }: ChipProps) {
   return (
     <button
       type="button"
       aria-pressed={active}
       className={cn(
-        "inline-flex items-center justify-center font-medium whitespace-nowrap border transition-all duration-fast active:scale-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-40",
-        compact
-          ? "relative gap-1 h-7 px-2 rounded-chip before:absolute before:inset-x-0 before:-inset-y-chip-touch text-caption"
-          : "gap-2 h-10 px-4 rounded-full text-label",
-        // Borde de 2px al estar activo: 1px de borde + 1px de anillo interior, asi el chip no cambia de tamano.
-        active ? "bg-white text-gray-900 font-semibold border-primary-600 ring-1 ring-inset ring-primary-600" : "bg-white text-gray-700 border-gray-200 hover:bg-gray-50",
-        className
+        "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full font-medium transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
+        RING,
+        PRESS,
+        SIZE[size],
+        active ? "bg-pitch text-pitch-on" : "bg-night-high text-night-text hover:bg-night-highest",
+        className,
       )}
       data-ui="Chip"
       {...props}
     >
+      {active && pin && (size === "md" ? <MapPin className="size-icon-md text-brand" aria-hidden /> : <span className="size-2 rounded-full bg-brand" aria-hidden />)}
       {children}
     </button>
+  );
+}
+
+/** Fila de chips de una sola opcion (filtros de estado del panel, "Por revisar / Todos"). Se desplaza en horizontal si no entra. */
+export function ChipGroup<T extends string>({ options, value, onChange, ariaLabel, size }: { options: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void; ariaLabel?: string; size?: ChipProps["size"] }) {
+  return (
+    // p-1 -m-1: el anillo de foco de los chips (con separacion) no se recorta por el overflow.
+    <div role="group" aria-label={ariaLabel} className="-m-1 flex items-center gap-2 overflow-x-auto p-1 scrollbar-none" data-ui="ChipGroup">
+      {options.map((o) => (
+        <Chip key={o.id} size={size} active={value === o.id} onClick={() => onChange(o.id)}>{o.label}</Chip>
+      ))}
+    </div>
   );
 }

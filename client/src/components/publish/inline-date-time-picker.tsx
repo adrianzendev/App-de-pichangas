@@ -163,7 +163,7 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
       </Card>
       {!hideQuick && <div className="grid grid-cols-3 gap-x-1 gap-y-3">
         {QUICK.map((qd) => (
-          <Chip compact key={qd.hours} active={activeQuickDuration === qd.hours} onClick={() => handleQuickDuration(qd.hours)}>
+          <Chip size="sm" key={qd.hours} active={activeQuickDuration === qd.hours} onClick={() => handleQuickDuration(qd.hours)}>
             {qd.label}
           </Chip>
         ))}

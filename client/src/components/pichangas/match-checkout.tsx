@@ -1,10 +1,11 @@
+import { Chip } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { CalendarDays, Check, Clock, Copy, Info, MapPin, Smartphone, Ticket, User, Wallet, X } from "lucide-react";
 import { MatchWhen } from "@/components/pichangas/match-bits";
 import { AttachField } from "@/components/ui/attach-field";
-import { NightChip, NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
+import { NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
 import { NightLinkButton } from "@/components/pichangas/night-controls";
 import { DetailSkeleton, LoadError, NightSkeleton, NightScreen } from "@/components/pichangas/night-states";
 import { SectionCard } from "@/components/pichangas/detail-cards";
@@ -187,7 +188,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
             {accounts.length > 1 && (
               <div role="group" aria-label="Cuenta donde transferir" className="flex flex-wrap gap-2">
                 {accounts.map((a) => (
-                  <NightChip key={a.id} active={a.id === account?.id} onClick={() => setAccountId(a.id)}>{a.bankName}</NightChip>
+                  <Chip key={a.id} active={a.id === account?.id} onClick={() => setAccountId(a.id)}>{a.bankName}</Chip>
                 ))}
               </div>
             )}

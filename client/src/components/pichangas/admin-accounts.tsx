@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { SelectField } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -5,7 +6,7 @@ import { DEFAULT_COUNTRY, DEFAULT_CURRENCY } from "@shared/site";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BankAccount } from "@shared/schema";
-import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminFormDialog, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
+import { AdminActionsTd, AdminActionsTh, AdminConfirm, AdminFormDialog, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { BANK_ACCOUNT_TYPES } from "@/lib/options";
@@ -125,7 +126,7 @@ export function AdminAccountsView() {
                 <AdminTd tone="primary">{a.bankName}<AdminSub>{TYPE_LABEL[a.accountType] ?? a.accountType} · {a.currency}</AdminSub></AdminTd>
                 <AdminTd>{a.accountHolder}</AdminTd>
                 <AdminTd tone="primary">{a.accountNumber}</AdminTd>
-                <AdminTd>{a.isActive ? <AdminBadge tone="success">Activa</AdminBadge> : <AdminBadge tone="neutral">Oculta</AdminBadge>}</AdminTd>
+                <AdminTd>{a.isActive ? <Badge size="sm" variant="success">Activa</Badge> : <Badge size="sm" variant="muted">Oculta</Badge>}</AdminTd>
                 <AdminActionsTd>
                   <Button variant="secondary" size="xs" onClick={() => setForm(a)}>Editar</Button>
                   <Button variant="secondary" size="xs" isLoading={toggle.isPending && toggle.variables?.id === a.id} onClick={() => toggle.mutate(a, { onError: (e) => toast({ variant: "destructive", title: "No pudimos cambiar el estado", description: errorText(e) }) })}>{a.isActive ? "Ocultar" : "Mostrar"}</Button>

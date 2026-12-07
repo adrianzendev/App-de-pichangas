@@ -1,3 +1,5 @@
+import { Chip } from "@/components/ui/chip";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { DEFAULT_CITY } from "@/lib/pichangas";
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
@@ -15,7 +17,7 @@ import { MatchDetailView } from "@/components/pichangas/match-detail";
 import { MatchCheckoutView } from "@/components/pichangas/match-checkout";
 import { ChatsView } from "@/components/pichangas/chats-view";
 import { MatchPassView } from "@/components/pichangas/match-pass";
-import { CitySelect, NightBadge, NightEmpty, NightHeading, NightMenu, QuickPill } from "@/components/pichangas/night-ui";
+import { CitySelect, NightEmpty, NightHeading, NightMenu } from "@/components/pichangas/night-ui";
 import { DetailSkeleton, LoadError, NightScreen, NightSkeleton, TicketRowSkeleton } from "@/components/pichangas/night-states";
 import { pluralizeEs } from "@/lib/pluralize";
 import { NightBackLink, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
@@ -205,7 +207,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
           >
             <SlidersHorizontal className="size-icon-lg" aria-hidden />
             {activeFilters.length > 0 && (
-              <NightBadge tone="brand" size="sm" className="absolute -right-2 -top-2 min-w-badge-sm text-center" aria-hidden>{activeFilters.length}</NightBadge>
+              <Badge variant="brand" size="sm" className="absolute -right-2 -top-2 min-w-badge-sm text-center" aria-hidden>{activeFilters.length}</Badge>
             )}
           </IconButton>
         </div>
@@ -213,10 +215,10 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
         {activeFilters.length > 0 && (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros activos">
             {activeFilters.map((f) => (
-              <QuickPill key={f.id} active onClick={f.clear} aria-pressed={undefined} aria-label={`Quitar filtro ${f.label}`}>
+              <Chip size="sm" key={f.id} active onClick={f.clear} aria-pressed={undefined} aria-label={`Quitar filtro ${f.label}`}>
                 {f.label}
                 <X className="size-icon-sm" aria-hidden />
-              </QuickPill>
+              </Chip>
             ))}
             <NightLinkButton className="px-1 text-caption hover:text-night-text" onClick={clearAll}>Limpiar filtros</NightLinkButton>
           </div>
@@ -225,22 +227,22 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
         {advanced && (
           <div id="feed-filters" className={cn(surfaceClass(), "space-y-3 p-3")} role="group" aria-label="Filtros">
             <FilterGroup label="Distrito">
-              <QuickPill active={!filters.district} onClick={() => update({ ...filters, district: undefined })}>Todos</QuickPill>
-              {districts.map((d) => <QuickPill pin key={d} active={filters.district === d} onClick={() => toggle("district", d)}>{d}</QuickPill>)}
+              <Chip size="sm" active={!filters.district} onClick={() => update({ ...filters, district: undefined })}>Todos</Chip>
+              {districts.map((d) => <Chip size="sm" pin key={d} active={filters.district === d} onClick={() => toggle("district", d)}>{d}</Chip>)}
             </FilterGroup>
             {shown("when", WHEN_OPTIONS).length > 0 && (
               <FilterGroup label="Cuándo">
-                {shown("when", WHEN_OPTIONS).map((o) => <QuickPill key={o.id} active={day === o.id} onClick={() => setDay(day === o.id ? undefined : (o.id as DayFilter))}>{o.label}</QuickPill>)}
+                {shown("when", WHEN_OPTIONS).map((o) => <Chip size="sm" key={o.id} active={day === o.id} onClick={() => setDay(day === o.id ? undefined : (o.id as DayFilter))}>{o.label}</Chip>)}
               </FilterGroup>
             )}
             {shown("format", FORMAT_OPTIONS).length > 0 && <FilterGroup label="Formato">
-              {shown("format", FORMAT_OPTIONS).map((o) => <QuickPill key={o.id} active={filters.format === o.id} onClick={() => toggle("format", o.id)}>{o.label}</QuickPill>)}
+              {shown("format", FORMAT_OPTIONS).map((o) => <Chip size="sm" key={o.id} active={filters.format === o.id} onClick={() => toggle("format", o.id)}>{o.label}</Chip>)}
             </FilterGroup>}
             {shown("level", LEVEL_OPTIONS).length > 0 && <FilterGroup label="Nivel">
-              {shown("level", LEVEL_OPTIONS).map((o) => <QuickPill key={o.id} active={filters.level === o.id} onClick={() => toggle("level", o.id)}>{o.label}</QuickPill>)}
+              {shown("level", LEVEL_OPTIONS).map((o) => <Chip size="sm" key={o.id} active={filters.level === o.id} onClick={() => toggle("level", o.id)}>{o.label}</Chip>)}
             </FilterGroup>}
             {shown("gender", GENDER_OPTIONS).length > 0 && <FilterGroup label="Quién juega">
-              {shown("gender", GENDER_OPTIONS).map((o) => <QuickPill key={o.id} active={filters.gender === o.id} onClick={() => toggle("gender", o.id)}>{o.label}</QuickPill>)}
+              {shown("gender", GENDER_OPTIONS).map((o) => <Chip size="sm" key={o.id} active={filters.gender === o.id} onClick={() => toggle("gender", o.id)}>{o.label}</Chip>)}
             </FilterGroup>}
           </div>
         )}

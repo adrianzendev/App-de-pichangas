@@ -1,7 +1,8 @@
+import { Badge } from "@/components/ui/badge";
 import { MapPin, Users } from "lucide-react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
-import { NightBadge } from "@/components/pichangas/night-ui";
+
 import { RING } from "@/components/pichangas/night-controls";
 import { NightSkeleton } from "@/components/pichangas/night-states";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
@@ -60,10 +61,10 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
       <div className={cn("relative h-32 bg-night-high", row && "lg:h-auto lg:min-h-36 lg:w-56 lg:shrink-0")}>
         <VenueGallery venue={{ photos: coverPhotos(match) }} alt={`Cancha ${match.venue.name}`} className={cn("h-full w-full", row && "lg:absolute lg:inset-0")} />
         {lowLeft && (
-          <NightBadge tone="crimson" size="sm" className="pointer-events-none absolute left-3 top-3" data-testid="badge-low">{pluralizeEs(left, "Última entrada", `Quedan ${left} entradas`)}</NightBadge>
+          <Badge variant="danger" size="sm" className="pointer-events-none absolute left-3 top-3" data-testid="badge-low">{pluralizeEs(left, "Última entrada", `Quedan ${left} entradas`)}</Badge>
         )}
         {isNew && (
-          <NightBadge tone="white" size="sm" className="pointer-events-none absolute right-3 top-3 uppercase" data-testid="badge-new">Nuevo</NightBadge>
+          <Badge variant="white" size="sm" className="pointer-events-none absolute right-3 top-3 uppercase" data-testid="badge-new">Nuevo</Badge>
         )}
       </div>
 
@@ -73,10 +74,10 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
             <p className="text-label text-night-muted">
               <MatchWhen match={match} />
             </p>
-            {paid && <NightBadge tone="success" size="sm">Inscrito</NightBadge>}
-            {live && <NightBadge tone="accent" size="sm">En juego</NightBadge>}
-            {ended && !cancelled && <NightBadge tone="muted" size="sm">Finalizado</NightBadge>}
-            {cancelled && <NightBadge tone="crimson" size="sm">Cancelado</NightBadge>}
+            {paid && <Badge variant="success" size="sm">Inscrito</Badge>}
+            {live && <Badge variant="neutral" size="sm">En juego</Badge>}
+            {ended && !cancelled && <Badge variant="muted" size="sm">Finalizado</Badge>}
+            {cancelled && <Badge variant="danger" size="sm">Cancelado</Badge>}
           </div>
           <h3 className="break-words text-subheading font-semibold text-night-text">{match.title}</h3>
           <p className="flex items-start gap-1 text-label text-night-muted">

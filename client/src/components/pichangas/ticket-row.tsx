@@ -1,22 +1,23 @@
+import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { MINUTE_MS } from "@shared/time";
 import { useEffect, useState } from "react";
 import { ChevronRight, MapPin } from "lucide-react";
-import { NightBadge } from "@/components/pichangas/night-ui";
+
 import { cn } from "@/lib/utils";
 import { pluralizeEs } from "@/lib/pluralize";
 import { dayLabel, hasEnded, hasStarted, timeRange12, type MatchSummary } from "@/lib/pichangas";
 
-type BadgeTone = Parameters<typeof NightBadge>[0]["tone"];
+type BadgeTone = BadgeVariant;
 
 /**
  * Estado de una entrada: UN solo mapa de etiqueta y tono para la fila de Mis entradas, el pase y la plantilla.
  * "En juego" va en acento (no en rojo): rojo = cancelado.
  */
 export function ticketStatus(match: { status: string; startsAt: string; durationMinutes: number }, player?: { status?: string } | null): { label: string; tone: BadgeTone } {
-  if (match.status === "cancelled") return { label: "Cancelado", tone: "crimson" };
+  if (match.status === "cancelled") return { label: "Cancelado", tone: "danger" };
   if (hasEnded(match) || match.status === "finished") return { label: "Finalizado", tone: "muted" };
-  if (player?.status === "waitlist") return { label: "Suplente", tone: "accent" };
-  if (hasStarted(match)) return { label: "En juego", tone: "accent" };
+  if (player?.status === "waitlist") return { label: "Suplente", tone: "neutral" };
+  if (hasStarted(match)) return { label: "En juego", tone: "neutral" };
   return { label: "Inscrito", tone: "success" };
 }
 
@@ -81,7 +82,7 @@ export function TicketRow({ match, onOpen, className }: { match: MatchSummary; o
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <span className="text-label font-bold text-night-text">{seatsText}</span>
-          <NightBadge tone={status.tone} size="sm">{status.label}</NightBadge>
+          <Badge variant={status.tone} size="sm">{status.label}</Badge>
           {status.label === "Inscrito" && <span className="text-caption text-night-muted">{startsIn(match.startsAt, now)}</span>}
         </div>
       </div>

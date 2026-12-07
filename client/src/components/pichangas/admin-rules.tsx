@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { SelectField } from "@/components/ui/select";
 import { CheckboxField } from "@/components/ui/checkbox";
 import { Field } from "@/components/ui/field";
@@ -6,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { RULE_LIMITS } from "@shared/limits";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminFormDialog, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
+import { AdminActionsTd, AdminActionsTh, AdminConfirm, AdminFormDialog, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
 
 import { toast } from "@/hooks/use-toast";
 import { errorText } from "@/lib/mutation-toasts";
@@ -96,7 +97,7 @@ export function AdminRulesView() {
             {data.map((r, i) => (
               <AdminTr key={r.id} onOpen={() => setForm(r)}>
                 <AdminTd tone="primary">{r.title}<AdminSub>{r.description}</AdminSub></AdminTd>
-                <AdminTd>{r.isActive ? <AdminBadge tone="success">Activa</AdminBadge> : <AdminBadge tone="neutral">Oculta</AdminBadge>}</AdminTd>
+                <AdminTd>{r.isActive ? <Badge size="sm" variant="success">Activa</Badge> : <Badge size="sm" variant="muted">Oculta</Badge>}</AdminTd>
                 <AdminTd align="center" onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-center gap-1">
                     <Button variant="secondary" size="xs" aria-label={`Subir ${r.title}`} disabled={i === 0 || move.isPending} onClick={() => move.mutate({ id: r.id, direction: "up" })}><ArrowUp className="size-icon-md" /></Button>

@@ -7,7 +7,7 @@ import { NightBackLink } from "@/components/pichangas/night-controls";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { NightBadge, NightChip, NightEmpty, NightHeading, PAGE_NARROW } from "@/components/pichangas/night-ui";
+import { NightEmpty, NightHeading, PAGE_NARROW } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 
 // Piezas del panel de administracion en el tema "Pichanga Black": mismas superficies night-* y verde pitch del jugador.
@@ -36,34 +36,6 @@ export function AdminMetric({ title, value, icon: Icon, subtitle, testId }: { ti
       </div>
       <p className="text-heading font-bold text-night-text" data-testid={`${testId}-value`}>{value}</p>
       <p className="text-caption text-night-muted">{subtitle}</p>
-    </div>
-  );
-}
-
-// ───────────── Badges ─────────────
-
-type BadgeTone = "success" | "info" | "neutral" | "danger";
-const BADGE_TONE: Record<BadgeTone, string> = {
-  success: "bg-pitch/15 text-pitch",
-  info: "bg-aqua/15 text-aqua",
-  neutral: "bg-night-highest text-night-muted",
-  danger: "bg-crimson/15 text-crimson",
-};
-
-/** Estado de una fila: la misma pastilla `NightBadge` del jugador con los tonos del panel. */
-export function AdminBadge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
-  return <NightBadge size="sm" className={cn("inline-flex items-center px-3", BADGE_TONE[tone])}>{children}</NightBadge>;
-}
-
-// ───────────── Filtros ─────────────
-
-export function AdminPills<T extends string>({ options, value, onChange, ariaLabel }: { options: readonly { id: T; label: string }[]; value: T; onChange: (id: T) => void; ariaLabel?: string }) {
-  return (
-    // p-1 -m-1: el anillo de foco de los chips (con separacion) no se recorta por el overflow.
-    <div role="group" aria-label={ariaLabel} className="-m-1 flex items-center gap-2 overflow-x-auto p-1 scrollbar-none">
-      {options.map((o) => (
-        <NightChip key={o.id} pin={false} active={value === o.id} onClick={() => onChange(o.id)}>{o.label}</NightChip>
-      ))}
     </div>
   );
 }

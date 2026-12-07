@@ -1,4 +1,5 @@
-import { AdminBadge, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from "@/components/pichangas/admin-ui";
+import { Badge } from "@/components/ui/badge";
+import { AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from "@/components/pichangas/admin-ui";
 import { getTimeAgo } from "@/lib/connection-utils";
 import { useAdminAdmins } from "@/lib/admin-pichangas";
 
@@ -20,7 +21,7 @@ export function AdminAdminsView() {
                 <AdminTd tone="primary">{a.name}<AdminSub>{a.email}</AdminSub></AdminTd>
                 <AdminTd>{a.role ? (ROLE[a.role] ?? a.role) : "Administrador principal"}</AdminTd>
                 <AdminTd tone="secondary">{a.lastSeen ? getTimeAgo(a.lastSeen) : "Nunca"}</AdminTd>
-                <AdminTd>{a.status === "suspended" ? <AdminBadge tone="danger">Suspendido</AdminBadge> : <AdminBadge tone="success">Activo</AdminBadge>}</AdminTd>
+                <AdminTd>{a.status === "suspended" ? <Badge size="sm" variant="danger">Suspendido</Badge> : <Badge size="sm" variant="success">Activo</Badge>}</AdminTd>
               </AdminTr>
             ))}
           </AdminTbody>

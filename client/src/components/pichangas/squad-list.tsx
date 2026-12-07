@@ -1,4 +1,5 @@
-import { NightBadge } from "@/components/pichangas/night-ui";
+import { Badge } from "@/components/ui/badge";
+
 import { InfoTitle } from "@/components/pichangas/detail-cards";
 import { isGoalkeeper } from "@/components/pichangas/goalkeeper-icon";
 import { HoldCountdown } from "@/components/pichangas/hold-countdown";
@@ -68,12 +69,12 @@ export function SquadList({
           const mine = !!mineHeld && isMe && !p.paid;
           // Estado de pago de la fila (y de sus acompañantes: pagan juntos): Pagado, o Reservado con la cuenta regresiva del plazo.
           const payBadge = p.paid
-            ? <NightBadge tone="success" size="sm">Inscrito</NightBadge>
-            : p.receiptStatus === "pending" ? <NightBadge tone="muted" size="sm">En verificación</NightBadge>
-            : p.holdExpiresAt ? <NightBadge tone="muted" size="sm" className="text-crimson">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
+            ? <Badge variant="success" size="sm">Inscrito</Badge>
+            : p.receiptStatus === "pending" ? <Badge variant="muted" size="sm">En verificación</Badge>
+            : p.holdExpiresAt ? <Badge variant="danger" size="sm">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></Badge> : undefined;
           // Entradas reservadas sin pagar (mias o de mis acompañantes): vuelven a mostrar el plazo al regresar del pago.
           const heldIso = p.holdExpiresAt ?? selectionDeadline ?? null;
-          const heldBadge = heldIso ? <NightBadge tone="muted" size="sm" className="text-crimson">Reservado · <HoldCountdown iso={heldIso} /></NightBadge> : undefined;
+          const heldBadge = heldIso ? <Badge variant="danger" size="sm">Reservado · <HoldCountdown iso={heldIso} /></Badge> : undefined;
           return [
             <PlayerRow
               key={p.userId}
@@ -107,7 +108,7 @@ export function SquadList({
                 title={held && onRemoveGuest ? "Quitar invitado" : undefined}
                 number={seatOf[i] + g + 1}
                 index={rowIndex(i) + g + 1}
-                action={verifyingExtra ? <NightBadge tone="muted" size="sm">Por pagar</NightBadge> : held ? heldBadge : payBadge}
+                action={verifyingExtra ? <Badge variant="muted" size="sm">Por pagar</Badge> : held ? heldBadge : payBadge}
               />
               );
             }),
@@ -119,7 +120,7 @@ export function SquadList({
           if (n === 0) return [];
           const held = !!mineHeld && p.userId === currentUserId;
           const before = players.slice(0, players.indexOf(p)).reduce((t, q) => t + pendingExtra(q), 0);
-          const badge = p.holdExpiresAt ? <NightBadge tone="muted" size="sm" className="text-crimson">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></NightBadge> : undefined;
+          const badge = p.holdExpiresAt ? <Badge variant="danger" size="sm">Reservado · <HoldCountdown iso={p.holdExpiresAt} /></Badge> : undefined;
           return Array.from({ length: n }, (_, g) => (
             <PlayerRow
               key={`${p.userId}-extra-${g}`}
@@ -163,7 +164,7 @@ export function SquadList({
               disabled={busy || blocked}
               title={blocked ? "Máximo de entradas por persona" : undefined}
               selected={picked}
-              action={picked && selectionDeadline ? <NightBadge tone="muted" size="sm" className="text-crimson">Reservado · <HoldCountdown iso={selectionDeadline} /></NightBadge> : undefined}
+              action={picked && selectionDeadline ? <Badge variant="danger" size="sm">Reservado · <HoldCountdown iso={selectionDeadline} /></Badge> : undefined}
               // Sin boton ni etiqueta: la fila entera es el control (role=button, aria-pressed, Enter/Espacio). Al marcarla aparece con mi foto (la primera) o como "Invitado" (las demas).
             />
           );
