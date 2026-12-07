@@ -169,5 +169,27 @@ for (const root of ["client/src", "tests"]) for (const p of files(root)) {
   });
 }
 
+// Tipografia (CLAUDE.md, "Cinco niveles"): bold solo en el titulo de pagina (text-heading) y en montos (PriceTag); sin
+// extrabold/black ni tracking; texto con night-text/night-muted (gray-900/700 solo en components/ui); titulos con su componente.
+// Fuera: components/dev (herramienta) y la landing (escala propia text-h1/text-h2).
+const TYPO_SKIP = (n) => n.includes("/components/dev/") || n.endsWith("pages/landing.tsx");
+const BOLD_ALLOWED = ["components/pichangas/match-bits.tsx"]; // PriceTag
+// Encabezados a mano permitidos: los componentes de titulo y las excepciones documentadas (ticket, departamento, cabecera movil, h1 sr-only del feed).
+const HEADING_ALLOWED = ["components/pichangas/night-ui.tsx", "components/auth/auth-header.tsx", "components/pichangas/match-pass.tsx", "components/pichangas/admin-geo.tsx", "components/pichangas/mobile-sub-header.tsx", "pages/play.tsx"];
+for (const p of files("client/src")) {
+  const name = p.replace(/\\/g, "/");
+  if (!name.endsWith(".tsx") || TYPO_SKIP(name)) continue;
+  const inUi = name.includes("/components/ui/");
+  readFileSync(p, "utf8").split("\n").forEach((line, i) => {
+    if (/^\s*(\/\/|\{?\/\*|\*)/.test(line)) return;
+    const at = `${p}:${i + 1}`;
+    if (/\bfont-bold\b/.test(line) && !/\btext-heading\b/.test(line) && !BOLD_ALLOWED.some((x) => name.endsWith(x))) { console.error(`${at}: font-bold solo en el titulo de pagina (NightHeading) o en montos (PriceTag); usar font-semibold`); bad++; }
+    if (/\bfont-(extrabold|black)\b/.test(line)) { console.error(`${at}: font-extrabold/font-black no existen en la escala`); bad++; }
+    if (/\btracking-(tighter|tight|normal|wide|wider|widest)\b/.test(line)) { console.error(`${at}: sin tracking-*: la tipografia usa su espaciado de fabrica`); bad++; }
+    if (!inUi && /\btext-gray-(900|700)\b/.test(line)) { console.error(`${at}: texto con text-night-text / text-night-muted, no text-gray-900/700`); bad++; }
+    if (!inUi && /<h[1-3](?=[\s>])/.test(line) && !HEADING_ALLOWED.some((x) => name.endsWith(x))) { console.error(`${at}: titulo a mano: usar NightHeading (pagina/seccion), ItemTitle (item) o DialogTitle`); bad++; }
+  });
+}
+
 if (bad) { console.error(`\n${bad} violacion(es) de reglas de campos`); process.exit(1); }
 console.log("check:field-rules OK");

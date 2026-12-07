@@ -73,7 +73,7 @@ son solo base de layout (canvas gris + tarjetas blancas sin sombra) y no compite
 #### Consistencia (ronda 3, 2026-11-30)
 
 - **Hora y fecha**: la hora va sin cero a la izquierda ("8:00 PM", nunca "08:00 PM"); el dia se escribe con `dayLabel` (Hoy, Mañana, "Mié 2") y la hora con `time12Label`/`timeRange12` (`lib/pichangas.ts`). Entre dia y hora va un espacio, no un punto. Los selectores de fecha usan `DateTimeField`, no `datetime-local`.
-- **Encabezados**: titulo de pantalla = `NightHeading` (h1, `text-heading` negrita); titulo de seccion = h2 `text-subheading` semibold. Excepcion: el titulo del ticket (`match-pass.tsx`) y el nombre del departamento en `admin-geo.tsx` usan h2 `text-heading` a proposito.
+- **Encabezados**: titulo de pantalla = `NightHeading` (h1, `text-heading` negrita); titulo de seccion = `NightHeading level={2}` (h2 `text-subheading` semibold); titulo de item = `ItemTitle`. Nada de `<h1>`..`<h3>` a mano (`check:field-rules`). Excepcion: el titulo del ticket (`match-pass.tsx`) y el nombre del departamento en `admin-geo.tsx` usan h2 `text-heading` a proposito.
 - **Estados duplicados**: en pichangas se usan los de `night-states.tsx` / `night-ui.tsx` (`NightEmpty`, `NightSkeleton`, `DetailSkeleton`, `LoadError`); no usar `Skeleton`/`Spinner` de `components/ui` dentro de superficies night.
 - **Espaciado**: `section-gap` y `card-pad` son responsivos (16→24 px y 12→16 px). Un `gap-4`/`p-4` suelto es valido cuando se quiere 16 px fijos en todos los anchos; no se sustituye a ciegas por el token.
 - **Tamanos**: `size-N`/`h-N w-N` en contenedores, avatares, esqueletos y puntos es normal; los iconos de lucide llevan siempre `size-icon-*`.
@@ -231,19 +231,22 @@ cambia de tamano (breakpoint 768px):
 - `text-nav` (18px / linea 24px) — SOLO las filas del menu lateral de escritorio (menu lateral de `PlayerShell` y `night-controls.tsx`); no usarlo en otra parte.
 - `text-label` (14px / linea 20px, `font-medium`) — botones, chips, estados (`Badge`), plazos, etiquetas de campo y descripciones de modal u hoja (son metadatos de apoyo, no lectura larga). Ya lo traen `Chip` y `Badge` (medium) y `Button` (`size="sm"`, semibold).
 - Mensajes de error y ayuda de un campo: `text-caption` (12px), igual en todos los formularios. El error se pinta SOLO con `FieldError` (`components/ui/field-error.tsx`: icono + rojo, sin caja ni negrita); `Field` y `AuthAlert` ya lo usan.
-- **Montos destacados** (precio del partido, monto a pagar en el checkout): `text-heading font-bold`. Un solo token, no `text-xl`/`text-3xl`.
+- **Montos destacados**: `PriceTag` (`pichangas/match-bits.tsx`, bold): `size="md"` (`text-subheading`) en tarjetas y totales, `size="lg"` (`text-heading`) en el monto a pagar del checkout. No `text-xl`/`text-3xl`.
 
 **Cinco niveles en una pantalla** (el feed de `/play` es el ejemplo vivo; no inventar un sexto tamano):
 
-| Nivel | Token | Peso | Ejemplo |
-|---|---|---|---|
-| Titulo de pagina | `text-heading` | bold | "Pichangas" |
-| Titulo de seccion | `text-subheading` | semibold | "Mis partidos", "Chats" |
-| Titulo de item / cuerpo | `text-body` | semibold / normal | titulo del partido, nombre del host |
-| Accion y estado | `text-label` | medium | `Button`, `Chip`, `Badge` ("Lleno", "Pagado") |
-| Metadata | `text-caption` | normal | hora, sede, cupos |
+| Nivel | Componente | Token | Peso | Ejemplo |
+|---|---|---|---|---|
+| Titulo de pagina | `NightHeading` (h1), `AuthHeader` | `text-heading` | bold | "Pichangas" |
+| Titulo de seccion | `NightHeading level={2}` | `text-subheading` | semibold | "Reserva tu cupo", "Chats" |
+| Titulo de item | `ItemTitle` (`ui/item-title.tsx`; `muted`, `truncate`, `lines`) | `text-body` | semibold | partido del feed, entrada, fila de chat, regla |
+| Rotulo de dato | `InfoTitle` (`detail-cards.tsx`) | `text-label` | semibold | "Fecha", "Total" |
+| Sobretitulo | `Overline` (`ui/overline.tsx`, mayusculas), `AdminTh` | `text-caption` | semibold | "Región", cabecera de tabla |
+| Monto | `PriceTag` (`match-bits.tsx`) | `text-subheading` / `text-heading` | bold | "S/ 7" |
+| Accion y estado | `Button`, `Chip`, `Badge` | `text-label` | semibold / medium | "Lleno", "Pagado" |
+| Metadata | — | `text-caption` | normal | hora, sede, cupos |
 
-Pesos permitidos: bold (titulo de pagina), semibold (secciones, items y enlaces), medium (botones, chips, estados y navegacion), normal. Un componente que ya trae su tamano (`Chip`, `Badge`, `Button`) no se pisa con `text-sm`/`text-xs`/`text-label`.
+Pesos permitidos: **bold solo en el titulo de pagina y en `PriceTag`**; semibold (secciones, items, rotulos, enfasis en linea y enlaces); medium (chips, estados y navegacion); normal. La navegacion activa NO cambia de peso (el texto no debe cambiar de ancho): se marca con fondo (`bg-night-high` en el menu lateral) o color (barra inferior). Color de texto: `text-night-text` / `text-night-muted` (`gray-900/700` solo dentro de `components/ui`); sin `tracking-*`. `check:field-rules` vigila bold, extrabold/black, tracking, gray-900/700 y titulos `<h1>`..`<h3>` a mano en todo `client/src` (salvo `components/dev` y la landing). Un componente que ya trae su tamano (`Chip`, `Badge`, `Button`) no se pisa con `text-sm`/`text-xs`/`text-label`.
 
 **Escala fija** (`tailwind.config.ts`, toda en la rejilla): `text-xs` 12, `text-sm` 14, `text-base` 16, `text-xl` 20, `text-2xl` 24,
 `text-3xl` 28, `text-4xl` 36, `text-5xl` 48 (sin `clamp()` fluidos). En la interfaz se usan los ALIAS, no estos: `text-sm`, `text-xs`,
