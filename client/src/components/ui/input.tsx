@@ -2,14 +2,8 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-// Texto que hace de placeholder en un boton o caja que imita un campo: mismo tamano y color que `placeholder:text-placeholder` de Input y Textarea.
-export const FIELD_PLACEHOLDER = "text-base text-placeholder"
-
-// Campo completo: borde verde de 2px (1px de borde + 1px de anillo interior), asi el campo no cambia de tamano. Pasarlo por cn.
-export const FIELD_COMPLETE = "border-primary-600 ring-1 ring-inset ring-primary-600 focus-visible:ring-1 focus-visible:ring-primary-600"
-
-// Campo con error: borde rojo de 2px, con la misma tecnica que FIELD_COMPLETE. Pasarlo por cn.
-export const FIELD_ERROR = "border-error ring-1 ring-inset ring-error focus-visible:border-error focus-visible:ring-1 focus-visible:ring-error aria-[invalid=true]:focus-visible:ring-1 aria-[invalid=true]:focus-visible:ring-error"
+// Las clases de estado de campo viven en control-styles (fuente unica); se re-exportan aqui por compatibilidad.
+export { FIELD_PLACEHOLDER, FIELD_COMPLETE, FIELD_ERROR } from "./control-styles"
 
 const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
   ({ className, type, ...props }, ref) => {

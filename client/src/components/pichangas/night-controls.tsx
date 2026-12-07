@@ -2,13 +2,14 @@ import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes,
 import { ArrowLeft, type LucideIcon } from "lucide-react";
 import { Slot } from "@radix-ui/react-slot";
 import { FieldError } from "@/components/ui/field-error";
+import { RING } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 
 // Controles del tema "Pichanga Black" (jugador y host). Son la UNICA fuente de botones y campos de /play: las pantallas no
 // escriben <button> ni <input> a mano (check:field-rules lo vigila). Colores: tokens night/pitch/crimson de index.css.
 
-/** Foco de botones, chips y enlaces: anillo con separacion (no se confunde con un fondo `bg-pitch`). Los campos usan FIELD_RING. */
-export const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch focus-visible:ring-offset-2 focus-visible:ring-offset-night";
+// El foco de botones, chips y enlaces vive en components/ui/control-styles (fuente unica).
+export { RING };
 
 export function NightCompactOutlineButton({ asChild, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) {
   const Component = asChild ? Slot : "button";

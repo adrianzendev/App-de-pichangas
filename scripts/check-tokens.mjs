@@ -35,9 +35,7 @@ const TYPE_RULES = [
 // Reglas extra solo para las pantallas ya migradas (archivo o carpeta): al migrar otra, agregarla aqui.
 const STRICT_SCOPE = [
   "components/ui/presence-indicator.tsx",
-  "components/ui/search-field.tsx",
   "components/ui/back-button.tsx",
-  "components/ui/form-dialog.tsx",
   "components/publish/inline-date-time-picker.tsx",
   "components/ui/combobox.tsx",
   "components/ui/spinner.tsx",
