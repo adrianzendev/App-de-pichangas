@@ -38,7 +38,7 @@ type Tab = (typeof TABS)[number]["id"];
 function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className={cn(surfaceClass(), "p-card-pad")}>
-      <p className="text-caption font-bold text-night-text">{label}</p>
+      <p className="text-caption font-semibold text-night-text">{label}</p>
       <p className="mt-1 text-heading font-bold text-night-text">{value}</p>
       {hint && <p className="text-caption text-night-muted">{hint}</p>}
     </div>
@@ -158,9 +158,9 @@ export function HostView() {
             <div key={m.id} className="space-y-2" data-testid={`host-match-${m.id}`}>
               <MatchCard match={m} onOpen={(id) => setLocation(PLAY_ROUTES.match(id))} />
               <p className="px-1 text-label text-night-muted">
-                <span className="font-bold text-night-text">{m.paidSeats}</span> {pluralizeEs(m.paidSeats, "pagada")} ·{" "}
-                <span className="font-bold text-night-text">{m.unpaidSeats}</span> por pagar
-                {m.waitlistSeats > 0 && <> · <span className="font-bold text-night-text">{m.waitlistSeats}</span> {pluralizeEs(m.waitlistSeats, "suplente")}</>} ·{" "}
+                <span className="font-semibold text-night-text">{m.paidSeats}</span> {pluralizeEs(m.paidSeats, "pagada")} ·{" "}
+                <span className="font-semibold text-night-text">{m.unpaidSeats}</span> por pagar
+                {m.waitlistSeats > 0 && <> · <span className="font-semibold text-night-text">{m.waitlistSeats}</span> {pluralizeEs(m.waitlistSeats, "suplente")}</>} ·{" "}
                 <span className="font-semibold text-night-text">{priceLabel(m.revenue)}</span> cobrado
               </p>
               <div className="flex flex-wrap items-center gap-2">

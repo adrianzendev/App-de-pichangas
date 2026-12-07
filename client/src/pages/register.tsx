@@ -116,12 +116,12 @@ export default function Register() {
           title="Revisa tu email"
           pageTitle
           hint={<>
-            <p className="font-bold">¿No recibiste el email?</p>
+            <p className="font-semibold">¿No recibiste el email?</p>
             <p>Revisa tu carpeta de spam. Puede tardar unos minutos.</p>
           </>}
           actions={<Button className="w-full" onClick={() => setLocation(ROUTES.login)}>Ir a iniciar sesión</Button>}
         >
-          Te enviamos un enlace de confirmación a <span className="font-bold text-night-text">{registeredEmail}</span>.
+          Te enviamos un enlace de confirmación a <span className="font-semibold text-night-text">{registeredEmail}</span>.
           Haz clic en el enlace para confirmar tu cuenta y luego inicia sesión.
         </AuthNotice>
       </AuthShell>

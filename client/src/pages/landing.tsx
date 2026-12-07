@@ -292,7 +292,7 @@ function Footer() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <nav aria-label="Explorar el sitio">
-              <h2 className="mb-2 text-label font-bold text-white">Explora</h2>
+              <h2 className="mb-2 text-label font-semibold text-white">Explora</h2>
               <ul>
                 {LANDING_NAV.map((item) => (
                   <li key={item.href}><a href={item.href} className={linkClass}>{item.label}</a></li>
@@ -300,7 +300,7 @@ function Footer() {
               </ul>
             </nav>
             <nav aria-label="Información legal">
-              <h2 className="mb-2 text-label font-bold text-white">Legal</h2>
+              <h2 className="mb-2 text-label font-semibold text-white">Legal</h2>
               <ul>
                 <li><Link href={ROUTES.privacy} className={linkClass}>Privacidad</Link></li>
                 <li><Link href={ROUTES.terms} className={linkClass}>Términos de uso</Link></li>

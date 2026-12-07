@@ -60,7 +60,7 @@ export default function ForgotPassword() {
 
       {sentTo ? (
         <AuthNotice pageTitle icon={MailCheck} title="Revisa tu email" actions={backToLogin}>
-          Si <span className="font-bold text-night-text">{sentTo}</span> está registrado, recibirás un enlace. Mira también en spam.
+          Si <span className="font-semibold text-night-text">{sentTo}</span> está registrado, recibirás un enlace. Mira también en spam.
         </AuthNotice>
       ) : (
         <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>

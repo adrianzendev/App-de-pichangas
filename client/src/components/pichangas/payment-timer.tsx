@@ -12,7 +12,7 @@ export function PaymentTimer({ seconds, className }: PaymentTimerProps) {
     <div className={cn("flex items-center gap-3 rounded-lg bg-night-lowest px-4 py-3 text-label text-crimson", className)}>
       <span className="flex-1">Tiempo para completar el pago</span>
       <span className="h-5 w-px bg-gray-300" aria-hidden />
-      <CountdownTime seconds={seconds} className="px-3 font-bold" />
+      <CountdownTime seconds={seconds} className="px-3 font-semibold" />
     </div>
   );
 }

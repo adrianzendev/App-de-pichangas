@@ -129,7 +129,7 @@ export function AdminGeoView() {
                   onClick={() => pickRegion(dc)}
                 >
                   <span className={cn("size-3 shrink-0 rounded-full", c.on === c.total ? "bg-pitch" : c.on > 0 ? "bg-pitch/40" : "bg-night-highest")} aria-hidden />
-                  <span className={cn("min-w-0 flex-1 truncate text-left", dc === dep ? "font-bold" : "font-medium")}>{dn}</span>
+                  <span className={cn("min-w-0 flex-1 truncate text-left", dc === dep ? "font-semibold" : "font-medium")}>{dn}</span>
                   <span className="shrink-0 text-caption text-night-muted tabular-nums">{c.on}/{c.total}</span>
                 </Button>
               );
@@ -147,7 +147,7 @@ export function AdminGeoView() {
               <p className="text-label text-night-muted">{provinces.length} {pluralizeEs(provinces.length, "provincia")} · {depCount.total} {pluralizeEs(depCount.total, "distrito")}</p>
             </div>
             <div className="flex items-center gap-3">
-              <span className="text-label font-bold text-night-text">Toda la región</span>
+              <span className="text-label font-semibold text-night-text">Toda la región</span>
               <ToggleSwitch size="lg" checked={depCount.on === depCount.total} aria-label={`Activar toda la región ${depName}`} onChange={() => toggle(dep, depCount.on !== depCount.total)} />
             </div>
           </div>
@@ -156,11 +156,11 @@ export function AdminGeoView() {
             <span className="h-3 flex-1 overflow-hidden rounded-full bg-night-high">
               <span className="block h-full rounded-full bg-pitch" style={{ width: `${Math.round((depCount.on / Math.max(1, depCount.total)) * 100)}%` }} />
             </span>
-            <span className="text-label font-bold text-night-text tabular-nums">{depCount.on} de {depCount.total}</span>
+            <span className="text-label font-semibold text-night-text tabular-nums">{depCount.on} de {depCount.total}</span>
           </div>
 
           <div className="space-y-2">
-            <p className="text-label font-bold text-night-text">Provincias</p>
+            <p className="text-label font-semibold text-night-text">Provincias</p>
             <div className="flex flex-wrap gap-2">
               {provinces.map(([pc, pn]) => {
                 const c = count(pc);
@@ -175,7 +175,7 @@ export function AdminGeoView() {
 
           <div className="space-y-3 border-t border-night-border pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-label font-bold text-night-text">Distritos de la provincia de {provName} <span className="font-medium text-night-muted">({provCount.on}/{provCount.total})</span></p>
+              <p className="text-label font-semibold text-night-text">Distritos de la provincia de {provName} <span className="font-medium text-night-muted">({provCount.on}/{provCount.total})</span></p>
               <div className="flex gap-2">
                 <Button variant="secondary" size="xs" disabled={provCount.on === provCount.total} onClick={() => toggle(prov, true)}>Marcar todos</Button>
                 <Button variant="secondary" size="xs" disabled={provCount.on === 0} onClick={() => toggle(prov, false)}>Quitar todos</Button>

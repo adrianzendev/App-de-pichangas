@@ -41,7 +41,7 @@ export function NightMenu<T extends string>({ value, options, onSelect, trigger,
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align}>
         {options.map((o) => (
-          <DropdownMenuItem key={o.id} role="menuitemradio" aria-checked={value === o.id} onSelect={() => onSelect(o.id)} className={cn(value === o.id && "font-bold")}>{o.label}</DropdownMenuItem>
+          <DropdownMenuItem key={o.id} role="menuitemradio" aria-checked={value === o.id} onSelect={() => onSelect(o.id)} className={cn(value === o.id && "font-semibold")}>{o.label}</DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

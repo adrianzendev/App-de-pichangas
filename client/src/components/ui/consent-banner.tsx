@@ -27,7 +27,7 @@ export function ConsentBanner() {
       <div className="rounded-lg border border-night-border bg-night p-4 shadow-modal">
         <p className="text-label text-night-text">
           Usamos cookies de analítica y publicidad (Meta, Clarity) para mejorar la app. Solo se activan si aceptas.{" "}
-          <Link href={ROUTES.privacy} className="font-bold underline">Política de privacidad</Link>
+          <Link href={ROUTES.privacy} className="font-semibold underline">Política de privacidad</Link>
         </p>
         <div className="mt-3 flex gap-2">
           <Button variant="secondary" className="flex-1" onClick={() => choose("denied")}>Rechazar</Button>

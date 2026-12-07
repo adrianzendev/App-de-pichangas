@@ -19,7 +19,7 @@ export function DevQuickLogin({ groups, onLogin, disabled }: DevQuickLoginProps)
     <div className="space-y-4">
       {groups.filter((g) => g.users.length > 0).map((g) => (
         <div key={g.title} className="space-y-2">
-          <p className="text-caption font-bold uppercase text-night-muted">{g.title}</p>
+          <p className="text-caption font-semibold uppercase text-night-muted">{g.title}</p>
           <div className="grid grid-cols-2 gap-2">
             {g.users.map((user) => (
               <Button

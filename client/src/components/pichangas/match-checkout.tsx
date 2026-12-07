@@ -31,7 +31,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="space-y-3" aria-label={`Paso ${n}: ${title}`}>
       <div className="flex items-center gap-2">
-        <span aria-hidden className="flex size-icon-lg items-center justify-center rounded-full bg-night-text text-caption font-bold text-night-lowest">{n}</span>
+        <span aria-hidden className="flex size-icon-lg items-center justify-center rounded-full bg-night-text text-caption font-semibold text-night-lowest">{n}</span>
         <NightHeading level={2}>{title}</NightHeading>
       </div>
       {children}
@@ -174,7 +174,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
 
   const timer = <PaymentTimer seconds={lockLeft} />;
   const rejected = mine?.receiptStatus === "rejected" && (
-    <p role="alert" className="rounded-lg bg-error-bg p-3 text-label font-bold text-error-strong">Tu comprobante fue rechazado. Envía otro antes de que termine el tiempo.</p>
+    <p role="alert" className="rounded-lg bg-error-bg p-3 text-label font-semibold text-error-strong">Tu comprobante fue rechazado. Envía otro antes de que termine el tiempo.</p>
   );
 
   const steps = (
@@ -226,7 +226,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
           <div className={cn(surfaceClass(), "flex items-center gap-3 p-3")}>
             <img src={preview} alt="Vista previa del comprobante" className="h-20 w-16 shrink-0 rounded-thumb bg-night-high object-contain" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-label font-bold text-night-text">{file.name}</p>
+              <p className="truncate text-label font-semibold text-night-text">{file.name}</p>
               <LinkButton onClick={() => receiptInput.current?.click()}>Cambiar imagen</LinkButton>
             </div>
             <IconButton aria-label="Quitar comprobante" onClick={() => setFile(null)}><X className="size-icon-md" aria-hidden /></IconButton>

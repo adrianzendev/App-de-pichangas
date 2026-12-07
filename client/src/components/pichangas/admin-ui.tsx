@@ -97,7 +97,7 @@ export function AdminActionsTh() {
   );
 }
 
-const TD_TONE = { primary: "font-bold text-night-text", secondary: "text-night-muted", plain: "text-night-text" } as const;
+const TD_TONE = { primary: "font-semibold text-night-text", secondary: "text-night-muted", plain: "text-night-text" } as const;
 
 export function AdminTd({ align = "left", tone = "plain", className, ...props }: TdHTMLAttributes<HTMLTableCellElement> & { align?: Align; tone?: keyof typeof TD_TONE }) {
   return <td className={cn("px-4 py-3 text-label", TD_TONE[tone], ALIGN[align], className)} {...props} />;

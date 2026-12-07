@@ -63,7 +63,7 @@ function PassQr({ value, onDownload }: { value: string; onDownload?: () => void 
   if (failed) {
     return (
       <div role="alert" className="flex min-h-56 w-56 flex-col items-center justify-center gap-3 rounded-lg border border-night-border bg-night-lowest p-3 text-center">
-        <p className="text-label font-bold text-night-text">No pudimos generar el código QR</p>
+        <p className="text-label font-semibold text-night-text">No pudimos generar el código QR</p>
         <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Reintentar</Button>
         {onDownload && <Button variant="secondary" onClick={onDownload}>Descargar entrada</Button>}
       </div>
@@ -238,7 +238,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
         <div className="space-y-2">
           <div>{guestSeat ? <Badge variant="success">Inscrito</Badge> : stateChip}</div>
           <h2 className="break-words text-heading font-bold text-night-text">{match.title}</h2>
-          <p className="break-words text-subheading font-bold text-night-muted">{name}</p>
+          <p className="break-words text-subheading font-semibold text-night-muted">{name}</p>
         </div>
         <MatchInfo layout="pass" match={match} organizer={{ name: match.organizerName, avatar: match.organizerAvatar, bio: match.organizerBio, isMe: isOrganizer }} />
       </div>
@@ -249,7 +249,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
             <span className={cn("flex size-14 items-center justify-center rounded-full", toneClass)} aria-hidden>{status.icon}</span>
             <ItemTitle as="p">{status.title}</ItemTitle>
             <p className="max-w-xs text-label text-night-muted">{status.copy}</p>
-            {waitlist && <p className="text-label font-bold text-night-text">Puesto {Math.max(1, confirmedPlayers.length)} en la fila</p>}
+            {waitlist && <p className="text-label font-semibold text-night-text">Puesto {Math.max(1, confirmedPlayers.length)} en la fila</p>}
           </div>
         ) : (
           <PassQr value={qrValue} onDownload={onDownload} />
@@ -313,7 +313,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   );
   const seatHead = (s: (typeof seats)[number]) => (
     <>
-      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-night-high text-label font-bold text-night-text">
+      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-night-high text-label font-semibold text-night-text">
         {s.guestSeat ? s.guestSeat : "Tú"}
       </span>
       <span className="min-w-0 flex-1 text-left">
@@ -343,7 +343,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
               <div key={s.key}>
                 <NightListRow
                   expanded={open}
-                  icon={<span className="text-label font-bold text-night-text">{s.guestSeat ?? "Tú"}</span>}
+                  icon={<span className="text-label font-semibold text-night-text">{s.guestSeat ?? "Tú"}</span>}
                   title={s.label}
                   subtitle={`${s.hint} · N.° ${s.ticketNumber}`}
                   meta={<ChevronDown className={cn("size-icon-md text-night-muted transition-transform duration-fast", open && "rotate-180")} aria-hidden />}

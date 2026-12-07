@@ -24,7 +24,7 @@ export function CollapsibleCard({ title, className, lazy, children }: { title: s
   const [opened, setOpened] = useState(false);
   return (
     <details className={cn(surfaceClass(), "group px-card-pad py-1", className)} onToggle={(e) => setOpened(e.currentTarget.open)}>
-      <summary className={cn("flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-label font-bold text-night-muted transition-colors duration-fast hover:text-night-text [&::-webkit-details-marker]:hidden", RING)}>
+      <summary className={cn("flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-sm text-label font-semibold text-night-muted transition-colors duration-fast hover:text-night-text [&::-webkit-details-marker]:hidden", RING)}>
         {title}
         <ChevronDown className="size-icon-md transition-transform duration-fast group-open:rotate-180" aria-hidden />
       </summary>

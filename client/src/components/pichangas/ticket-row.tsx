@@ -71,8 +71,8 @@ export function TicketRow({ match, onOpen, className }: { match: MatchSummary; o
       <span aria-hidden className="pointer-events-none absolute inset-1 rounded-lg opacity-0 ring-2 ring-inset ring-pitch group-focus-visible:opacity-100" />
       {/* Talon: cuando se juega */}
       <div className="flex w-28 shrink-0 flex-col items-center justify-center gap-1 border-r-2 border-dashed border-night-border px-3 py-4 text-center">
-        <p className={cn("text-label font-bold uppercase", over ? "text-night-muted" : "text-night-text")}>{dayLabel(match.startsAt)}</p>
-        <p className="text-caption font-bold text-night-muted">{time}</p>
+        <p className={cn("text-label font-semibold uppercase", over ? "text-night-muted" : "text-night-text")}>{dayLabel(match.startsAt)}</p>
+        <p className="text-caption font-semibold text-night-muted">{time}</p>
       </div>
       {/* Datos de la entrada */}
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
@@ -82,7 +82,7 @@ export function TicketRow({ match, onOpen, className }: { match: MatchSummary; o
           <span className="truncate">{match.venue.name}</span>
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <span className="text-label font-bold text-night-text">{seatsText}</span>
+          <span className="text-label font-semibold text-night-text">{seatsText}</span>
           <Badge variant={status.tone} size="sm">{status.label}</Badge>
           {status.label === "Inscrito" && <span className="text-caption text-night-muted">{startsIn(match.startsAt, now)}</span>}
         </div>

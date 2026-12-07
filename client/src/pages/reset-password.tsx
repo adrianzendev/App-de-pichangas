@@ -113,7 +113,7 @@ export default function ResetPassword() {
         <form onSubmit={form.handleSubmit(onSubmit)} onChange={() => error && setError('')} className="flex flex-col gap-6" noValidate>
           {userEmail && (
             <p className="text-caption text-night-muted">
-              Cambiando contraseña para <span className="font-bold text-night-text">{userEmail}</span>
+              Cambiando contraseña para <span className="font-semibold text-night-text">{userEmail}</span>
             </p>
           )}
 

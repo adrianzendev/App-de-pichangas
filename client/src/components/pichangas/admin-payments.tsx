@@ -42,7 +42,7 @@ export function AdminPaymentsView() {
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Las cuentas donde transfieren los jugadores se gestionan en el administrador de cuentas bancarias que ya existia. */}
-        <Link href={ADMIN_ROUTES.accounts} className={cn("rounded-sm text-label font-bold text-night-muted underline hover:text-night-text", RING)} data-testid="admin-payment-accounts-link">
+        <Link href={ADMIN_ROUTES.accounts} className={cn("rounded-sm text-label font-semibold text-night-muted underline hover:text-night-text", RING)} data-testid="admin-payment-accounts-link">
           Administrar cuentas de pago (Perú)
         </Link>
       </div>

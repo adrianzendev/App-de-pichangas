@@ -94,7 +94,7 @@ export function ChatPanel({
                 <div className="flex max-w-bubble-system flex-col items-end">
                   <div className="mb-1 flex items-baseline gap-2">
                     <span className="text-caption text-night-muted">{time12Label(message.createdAt)}</span>
-                    <span className="text-caption font-bold text-pitch">Tú</span>
+                    <span className="text-caption font-semibold text-pitch">Tú</span>
                   </div>
                   <p className={cn(
                     "whitespace-pre-wrap break-words rounded-lg rounded-tr-xs bg-bubble-own px-4 py-3 text-body text-night-text",
@@ -109,7 +109,7 @@ export function ChatPanel({
                 <UserAvatar name={message.name} avatar={message.avatar ?? undefined} size="sm" />
                 <div className="flex min-w-0 max-w-bubble-system flex-col">
                   <div className="mb-1 flex flex-wrap items-baseline gap-2">
-                    <span className="text-caption font-bold text-night-text">{message.name}</span>
+                    <span className="text-caption font-semibold text-night-text">{message.name}</span>
                     {organizerId && message.userId === organizerId && (
                       <Badge variant="neutral" size="sm" className="uppercase">Anfitrión</Badge>
                     )}

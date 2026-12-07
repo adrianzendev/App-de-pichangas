@@ -45,7 +45,7 @@ interface MatchDetailViewProps {
 /** Estado del partido en lugar del boton de accion (cancelado, pago en verificacion...): texto con role=status, no un boton deshabilitado. */
 function StatusBlock({ children }: { children: ReactNode }) {
   return (
-    <p role="status" className="flex min-h-12 w-full items-center justify-center rounded-full bg-night-high px-5 py-2 text-center text-label font-bold text-night-text lg:basis-full">
+    <p role="status" className="flex min-h-12 w-full items-center justify-center rounded-full bg-night-high px-5 py-2 text-center text-label font-semibold text-night-text lg:basis-full">
       {children}
     </p>
   );
@@ -360,13 +360,13 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         )}
         {cta}
         {(lockedSeats !== undefined || verifying) && (
-          <p className="order-3 border-t border-night-border pt-3 text-center text-label font-bold text-night-muted" role="status">
+          <p className="order-3 border-t border-night-border pt-3 text-center text-label font-semibold text-night-muted" role="status">
             {verifying && baseSeats > covered
               ? `Pago en verificación. Tienes ${baseSeats - covered} ${pluralizeEs(baseSeats - covered, "entrada extra reservada", "entradas extra reservadas")}: las pagas apenas se confirme.`
               : "Pago en verificación: te avisamos apenas se confirme."}
           </p>
         )}
-        {holdNote && <p className="order-3 border-t border-night-border pt-3 text-center text-label font-bold text-crimson">{holdNote}</p>}
+        {holdNote && <p className="order-3 border-t border-night-border pt-3 text-center text-label font-semibold text-crimson">{holdNote}</p>}
       </div>
       {!isDesktop && <div className="h-safe-bottom" aria-hidden />}
     </section>

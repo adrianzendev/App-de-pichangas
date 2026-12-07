@@ -91,7 +91,7 @@ export function AdminMatchRoster({ matchId }: { matchId: string }) {
                   {p.receiptStatus === "pending" && (
                     <>
                       {p.receiptUrl && (
-                        <a href={p.receiptUrl} target="_blank" rel="noreferrer" className={cn("rounded-sm text-caption font-bold text-night-text underline", RING)}>
+                        <a href={p.receiptUrl} target="_blank" rel="noreferrer" className={cn("rounded-sm text-caption font-semibold text-night-text underline", RING)}>
                           Ver comprobante
                         </a>
                       )}
