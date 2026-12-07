@@ -153,7 +153,7 @@ const RAW_CONTROL = /<(?:button|input|textarea|select)(?=[\s>]|$)/; // $: el tag
 // Nombres de la familia vieja (night/admin): se unificaron en components/ui. No reintroducirlos.
 const REMOVED = /\b(PitchButton|AdminButton|NightCompactOutlineButton|NightIconButton|NightInput|NightTextarea|NightField|NightCheckbox|AdminField|AdminInput|AdminTextarea|AdminSelect|NightBadge|AdminBadge|NightChip|QuickPill|AdminPills|NightTabs|NightLinkButton|NightBackLink|OutlinedControl|OutlinedField)\b/;
 // Primitivas de control: cada una lleva data-ui (el panel "Componentes" del grid overlay las cuenta).
-const NEEDS_DATA_UI = ["button", "icon-button", "link-button", "back-button", "input", "textarea", "select", "checkbox", "field", "chip", "badge", "tabs", "toggle-switch"].map((n) => `client/src/components/ui/${n}.tsx`);
+const NEEDS_DATA_UI = ["button", "icon-button", "link-button", "back-button", "input", "textarea", "select", "checkbox", "field", "chip", "badge", "tabs", "toggle-switch", "item-title", "overline"].map((n) => `client/src/components/ui/${n}.tsx`);
 for (const root of ["client/src", "tests"]) for (const p of files(root)) {
   if (!/\.tsx?$/.test(p)) continue;
   const name = p.replace(/\\/g, "/");

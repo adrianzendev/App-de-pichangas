@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  */
 export function ItemTitle({ as: Tag = "h3", muted, truncate, className, children }: { as?: "h2" | "h3" | "p"; muted?: boolean; truncate?: boolean; className?: string; children: ReactNode }) {
   return (
-    <Tag className={cn("text-subheading font-semibold", muted ? "text-night-muted" : "text-night-text", truncate ? "truncate" : "break-words", className)} data-ui="ItemTitle">
+    <Tag className={cn("text-body font-semibold", muted ? "text-night-muted" : "text-night-text", truncate ? "truncate" : "break-words", className)} data-ui="ItemTitle">
       {children}
     </Tag>
   );
