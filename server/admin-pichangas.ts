@@ -16,6 +16,7 @@ import sharp from "sharp";
 import { ObjectStorageService } from "./object_storage";
 import { requireAdminUser } from "./auth-guards";
 import { getAuthUser } from "./auth-user";
+import { promoteWaitlist } from "./pichangas";
 
 // Portadas de partido: se reciben en memoria (tope UPLOAD_MAX_MB), se recortan a 16:9 y se guardan en el almacenamiento de objetos
 // cuando esta configurado (R2/GCS, produccion); sin el (desarrollo local) se escriben en uploads/pichangas/.
@@ -399,6 +400,53 @@ export function registerAdminPichangas(app: Express) {
     } catch (error) {
       console.error("[POST /api/admin/pichangas/matches/:id/cancel] error:", error);
       res.status(500).json({ message: "No se pudo cancelar el partido" });
+    }
+  });
+
+  // Inscritos de un partido para el panel: con nombres de acompañantes, comprobante y el id de la inscripcion (aprobar o rechazar el pago).
+  app.get("/api/admin/pichangas/matches/:id/players", async (req, res) => {
+    if (!requireAdminUser(req, res)) return;
+    try {
+      const rows = await db
+        .select({
+          id: matchPlayers.id, userId: matchPlayers.userId, name: users.name, avatar: users.avatar, email: users.email,
+          status: matchPlayers.status, paid: matchPlayers.paid, guests: matchPlayers.guests, guestNames: matchPlayers.guestNames,
+          receiptStatus: matchPlayers.receiptStatus, receiptUrl: matchPlayers.receiptUrl, pendingSeats: matchPlayers.pendingSeats,
+          joinedAt: matchPlayers.joinedAt,
+        })
+        .from(matchPlayers)
+        .innerJoin(users, eq(matchPlayers.userId, users.id))
+        .innerJoin(matches, eq(matchPlayers.matchId, matches.id))
+        .where(and(eq(matchPlayers.matchId, req.params.id), ne(matchPlayers.userId, matches.organizerId)))
+        .orderBy(asc(matchPlayers.joinedAt));
+      res.json(rows);
+    } catch (error) {
+      console.error("[GET /api/admin/pichangas/matches/:id/players] error:", error);
+      res.status(500).json({ message: "No se pudieron cargar los inscritos" });
+    }
+  });
+
+  // Quitar a un inscrito (con sus acompañantes): libera sus cupos y asciende a los suplentes, igual que si se bajara el mismo.
+  app.delete("/api/admin/pichangas/matches/:id/players/:userId", async (req, res) => {
+    if (!requireAdminUser(req, res)) return;
+    try {
+      const result = await db.transaction(async (tx) => {
+        const [match] = await tx.select().from(matches).where(eq(matches.id, req.params.id)).for("update");
+        if (!match) return { error: 404 as const, message: "Partido no encontrado" };
+        if (match.organizerId === req.params.userId) return { error: 409 as const, message: "El organizador no ocupa cupo: no se puede quitar" };
+        const [deleted] = await tx
+          .delete(matchPlayers)
+          .where(and(eq(matchPlayers.matchId, match.id), eq(matchPlayers.userId, req.params.userId)))
+          .returning();
+        if (!deleted) return { error: 404 as const, message: "Ese jugador ya no está inscrito" };
+        if (deleted.status === "confirmed" && match.status !== "cancelled" && match.status !== "finished") await promoteWaitlist(tx, match);
+        return { ok: true as const };
+      });
+      if ("error" in result && result.error !== undefined) return res.status(result.error).json({ message: result.message });
+      res.json({ ok: true });
+    } catch (error) {
+      console.error("[DELETE /api/admin/pichangas/matches/:id/players/:userId] error:", error);
+      res.status(500).json({ message: "No se pudo quitar al jugador" });
     }
   });
 

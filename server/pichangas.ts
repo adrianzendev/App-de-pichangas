@@ -251,7 +251,7 @@ async function ensureConfirmedAtColumn() {
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /** Asciende suplentes en orden mientras sus cupos (1 + acompañantes) quepan; cada uno empieza su reserva de pago. */
-async function promoteWaitlist(tx: Tx, match: typeof matches.$inferSelect) {
+export async function promoteWaitlist(tx: Tx, match: typeof matches.$inferSelect) {
   const [{ n }] = await tx
     .select({ n: sql<number>`coalesce(sum(1 + ${matchPlayers.guests}), 0)::int` })
     .from(matchPlayers)

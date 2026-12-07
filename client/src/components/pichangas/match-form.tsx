@@ -6,11 +6,9 @@ import { AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas
 import { MatchCoverField } from "@/components/pichangas/match-cover-field";
 import { NightField, NightTextarea } from "@/components/pichangas/night-controls";
 import { PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
-import { Badge } from "@/components/ui/badge";
-import { UserAvatar } from "@/components/ui/user-avatar";
+import { AdminMatchRoster } from "@/components/pichangas/admin-match-roster";
 import { cn } from "@/lib/utils";
-import { pluralizeEs } from "@/lib/pluralize";
-import { FORMAT_LABEL, GENDER_LABEL, LEVEL_LABEL, useMatch } from "@/lib/pichangas";
+import { FORMAT_LABEL, GENDER_LABEL, LEVEL_LABEL } from "@/lib/pichangas";
 import type { AdminMatch, AdminMatchInput, AdminVenue } from "@/lib/admin-pichangas";
 import { MATCH_DESCRIPTION_MAX, MATCH_LIMITS, MATCH_MAPS_URL_MAX } from "@shared/limits";
 import { venueAddressLink } from "@/lib/pichangas";
@@ -87,37 +85,6 @@ function useMatchForm(match: AdminMatch | null, active: boolean, venues: VenueOp
 }
 
 /** Campos del partido: una sola fuente para el dialogo del admin y la pagina del host. */
-// Inscritos del partido (solo al editar uno existente): quien pagó, quien espera comprobante y los suplentes.
-function MatchRoster({ matchId }: { matchId: string }) {
-  const { data, isLoading, isError } = useMatch(matchId);
-  const players = data?.players ?? [];
-  const confirmed = players.filter((p) => p.status === "confirmed");
-  const waitlist = players.filter((p) => p.status === "waitlist");
-  const badge = (p: (typeof players)[number]) => p.status === "waitlist" ? <Badge variant="neutral">Suplente</Badge>
-    : p.paid ? <Badge variant="success">Inscrito</Badge>
-    : p.receiptStatus === "pending" ? <Badge variant="outline">En verificación</Badge>
-    : <Badge variant="outline">Reservado</Badge>;
-  return (
-    <section className="space-y-3 rounded-lg border border-border bg-card p-card-pad" aria-label="Inscritos" data-testid="match-roster">
-      <h3 className="text-body font-semibold">Inscritos{data ? ` (${confirmed.length})` : ""}</h3>
-      {isLoading ? <p className="text-label text-night-muted">Cargando…</p>
-        : isError ? <p className="text-label text-night-muted">No se pudieron cargar los inscritos.</p>
-        : players.length === 0 ? <p className="text-label text-night-muted">Todavía no hay jugadores inscritos.</p>
-        : (
-          <ul className="space-y-2">
-            {[...confirmed, ...waitlist].map((p) => (
-              <li key={p.userId} className="flex items-center gap-3">
-                <UserAvatar name={p.name} avatar={p.avatar || undefined} size="sm" />
-                <span className="min-w-0 flex-1 truncate text-body">{p.name}{p.guests > 0 && <span className="text-night-muted"> +{p.guests} {pluralizeEs(p.guests, "acompañante")}</span>}</span>
-                {badge(p)}
-              </li>
-            ))}
-          </ul>
-        )}
-    </section>
-  );
-}
-
 function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatchForm>; venues: VenueOption[]; match: AdminMatch | null }) {
   const { f, set, err, errors } = form;
   const venueOptions = venues
@@ -157,7 +124,8 @@ function MatchFields({ form, venues, match }: { form: ReturnType<typeof useMatch
       <NightField label="Descripción" optional>
         {(c) => <NightTextarea {...c} className={filled(f.description.trim())} rows={8} maxLength={MATCH_DESCRIPTION_MAX} value={f.description} onChange={(e) => set("description", e.target.value)} />}
       </NightField>
-      {match && <MatchRoster matchId={match.id} />}
+      {/* Solo el admin edita partidos existentes (el host solo crea): los inscritos y sus acciones vienen de /api/admin. */}
+      {match && <AdminMatchRoster matchId={match.id} />}
     </>
   );
 }

@@ -84,6 +84,28 @@ export const useAdminReceipts = (enabled = true) => useQuery<AdminReceipt[]>({ q
 export const reviewReceiptRequest = ({ id, action }: { id: string; action: "approve" | "reject" }) =>
   apiRequest("POST", `/api/admin/pichangas/receipts/${id}/${action}`);
 
+/** Inscrito de un partido visto desde el panel (`id` = la inscripcion, para aprobar o rechazar su comprobante). */
+export interface AdminMatchPlayer {
+  id: string;
+  userId: string;
+  name: string;
+  avatar: string | null;
+  email: string | null;
+  status: "confirmed" | "waitlist";
+  paid: boolean;
+  guests: number;
+  guestNames: string[] | null;
+  receiptStatus: "pending" | "rejected" | null;
+  receiptUrl: string | null;
+  pendingSeats: number;
+  joinedAt: string;
+}
+
+export const useAdminMatchPlayers = (matchId: string) =>
+  useQuery<AdminMatchPlayer[]>({ queryKey: ["/api/admin/pichangas/matches", matchId, "players"] });
+export const removeMatchPlayerRequest = ({ matchId, userId }: { matchId: string; userId: string }) =>
+  apiRequest("DELETE", `/api/admin/pichangas/matches/${matchId}/players/${userId}`);
+
 export const useAdminOverview = () => useQuery<AdminOverview>({ queryKey: ["/api/admin/pichangas/overview"] });
 export const useAdminMatches = () => useQuery<AdminMatch[]>({ queryKey: ["/api/admin/pichangas/matches"] });
 export const useAdminVenues = () => useQuery<AdminVenue[]>({ queryKey: ["/api/admin/pichangas/venues"] });
