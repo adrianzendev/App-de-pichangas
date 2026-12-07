@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { IconButton } from "@/components/ui/icon-button";
+import { RING } from "@/components/ui/control-styles";
 import { nowLimaWall } from "@/lib/date-format";
 import { DAYS_ES, MONTHS_ES, TIME_SLOTS, parseTimeSlot, formatTimeSlot, roundUpToQuarterHour, minAllowedNow, DEADLINE_QUICK } from "./deadline-utils";
 
@@ -119,9 +121,9 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
         <div className="flex">
           <div className="min-w-0 flex-1 py-3 pl-0 pr-3 border-r border-field">
             <div className="flex items-center justify-between mb-3">
-              <button type="button" onClick={() => { if (viewMonth === 0) { setViewMonth(11); setViewYear(viewYear - 1); } else setViewMonth(viewMonth - 1); }} aria-label="Mes anterior" disabled={atCurrentMonth} className={`${atCurrentMonth ? "invisible " : ""}flex size-touch items-center justify-center rounded-row hover:bg-gray-50 text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`}><ChevronLeft className="size-icon-md" /></button>
+              <IconButton variant="ghost" onClick={() => { if (viewMonth === 0) { setViewMonth(11); setViewYear(viewYear - 1); } else setViewMonth(viewMonth - 1); }} aria-label="Mes anterior" disabled={atCurrentMonth} className={atCurrentMonth ? "invisible" : undefined}><ChevronLeft className="size-icon-md" aria-hidden /></IconButton>
               <span className="whitespace-nowrap text-label font-semibold text-gray-900">{MONTHS_ES[viewMonth]} {viewYear}</span>
-              <button type="button" onClick={() => { if (viewMonth === 11) { setViewMonth(0); setViewYear(viewYear + 1); } else setViewMonth(viewMonth + 1); }} aria-label="Mes siguiente" className="flex size-touch items-center justify-center rounded-row hover:bg-gray-50 text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"><ChevronRight className="size-icon-md" /></button>
+              <IconButton variant="ghost" onClick={() => { if (viewMonth === 11) { setViewMonth(0); setViewYear(viewYear + 1); } else setViewMonth(viewMonth + 1); }} aria-label="Mes siguiente"><ChevronRight className="size-icon-md" aria-hidden /></IconButton>
             </div>
             <div className="grid grid-cols-7 gap-1 mb-1">
               {DAYS_ES.map((d) => <div key={d} className="text-center text-caption font-semibold text-gray-700 uppercase py-1">{d.substring(0, 2)}</div>)}
@@ -132,7 +134,7 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
                 const day = i + 1; const past = isPast(day); const sel = isSelected(day); const tod = isToday(day);
                 return (
                   <button key={day} type="button" aria-pressed={sel} disabled={past} onClick={() => handleSelectDate(day)}
-                    className={`${past ? 'line-through ' : ''}aspect-square rounded-row border text-label font-medium flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${sel ? 'border-primary-600 bg-white text-gray-900' : tod ? 'border-field bg-gray-100 text-gray-900' : past ? 'border-transparent text-gray-700 opacity-40 cursor-not-allowed' : 'border-transparent text-gray-700 hover:bg-gray-50'}`}>
+                    className={`${past ? 'line-through ' : ''}aspect-square rounded-row border text-label font-medium flex items-center justify-center transition-all ${RING} ${sel ? 'border-transparent bg-pitch text-pitch-on' : tod ? 'border-field bg-gray-100 text-gray-900' : past ? 'border-transparent text-gray-700 opacity-40 cursor-not-allowed' : 'border-transparent text-gray-700 hover:bg-gray-50'}`}>
                     {day}
                   </button>
                 );
@@ -151,7 +153,7 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
                 const disabled = selectedIsToday && !!slotDate && slotDate < minAllowed;
                 return (
                   <button key={slot} type="button" aria-pressed={active} disabled={disabled} data-selected={active} onClick={() => handleSelectTime(slot)}
-                    className={`w-full h-10 px-2 rounded-row border text-label text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${disabled ? 'border-transparent text-gray-700 opacity-40 cursor-not-allowed' : active ? 'border-primary-600 bg-white text-gray-900 font-semibold' : 'border-transparent text-gray-700 hover:bg-gray-50 font-medium'}`}>
+                    className={`w-full h-10 px-2 rounded-row border text-label text-center transition-all ${RING} ${disabled ? 'border-transparent text-gray-700 opacity-40 cursor-not-allowed' : active ? 'border-transparent bg-pitch text-pitch-on font-semibold' : 'border-transparent text-gray-700 hover:bg-gray-50 font-medium'}`}>
                     {slot.replace(/^0/, "")}
                   </button>
                 );

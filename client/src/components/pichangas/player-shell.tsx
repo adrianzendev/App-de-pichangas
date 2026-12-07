@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -34,10 +35,10 @@ export interface ShellItem {
 /** Contador del menu (p. ej. comprobantes por revisar). */
 function NavCount({ value }: { value: number }) {
   return (
-    <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-brand px-1 text-caption font-bold text-brand-on" data-testid="nav-count">
+    <Badge variant="brand" size="sm" className="min-w-5 shrink-0 justify-center px-1" data-testid="nav-count">
       {value > 99 ? "99+" : value}
       <span className="sr-only"> {pluralizeEs(value, "pendiente")}</span>
-    </span>
+    </Badge>
   );
 }
 
