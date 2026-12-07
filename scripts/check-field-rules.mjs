@@ -145,26 +145,27 @@ for (const root of GRID_FILES) for (const p of files(root)) {
   });
 }
 
-// Pichangas (/play): botones y campos SOLO desde los controles del tema (night-controls.tsx, Button) o los archivos base de abajo.
-// Escribir <button> o <input> a mano en una pantalla rompe la consistencia (alto, radio, foco, hover): usar NightInput, NightIconButton,
-// NightLinkButton, NightTabs, NightNavButton o Button.
-const RAW_ALLOWED = ["night-controls.tsx", "night-ui.tsx", "admin-ui.tsx", "venue-gallery.tsx", "match-cover-field.tsx", "match-card.tsx", "ticket-row.tsx", "player-row.tsx", "profile-photo.tsx"]; // tarjeta, fila o avatar entero clicable (acceso por teclado y lectores)
+// Botones y campos SOLO desde las primitivas de components/ui (Button, IconButton, LinkButton, Input, Textarea, SelectField,
+// Checkbox, Chip, Tabs) y las piezas de armazon de night-controls (NightNavButton, NightListRow, NightTile). Vale para TODO client/src.
+// Excepciones: tarjeta, fila, celda o avatar entero clicable con rol propio (acceso por teclado y lectores), con RING.
+const RAW_ALLOWED = ["night-controls.tsx", "venue-gallery.tsx", "match-cover-field.tsx", "match-card.tsx", "ticket-row.tsx", "player-row.tsx", "profile-photo.tsx", "inline-date-time-picker.tsx"];
 const RAW_CONTROL = /<(?:button|input|textarea|select)(?=[\s>]|$)/; // $: el tag puede cerrar la linea (con LF, como en CI, se escapaba)
-for (const root of GRID_FILES) for (const p of files(root)) {
+// Nombres de la familia vieja (night/admin): se unificaron en components/ui. No reintroducirlos.
+const REMOVED = /\b(PitchButton|AdminButton|NightCompactOutlineButton|NightIconButton|NightInput|NightTextarea|NightField|NightCheckbox|AdminField|AdminInput|AdminTextarea|AdminSelect|NightBadge|AdminBadge|NightChip|QuickPill|AdminPills|NightTabs|NightLinkButton|NightBackLink|OutlinedControl|OutlinedField)\b/;
+// Primitivas de control: cada una lleva data-ui (el panel "Componentes" del grid overlay las cuenta).
+const NEEDS_DATA_UI = ["button", "icon-button", "link-button", "back-button", "input", "textarea", "select", "checkbox", "field", "chip", "badge", "tabs", "toggle-switch"].map((n) => `client/src/components/ui/${n}.tsx`);
+for (const root of ["client/src", "tests"]) for (const p of files(root)) {
+  if (!/\.tsx?$/.test(p)) continue;
   const name = p.replace(/\\/g, "/");
-  if (!/\.tsx$/.test(name) || RAW_ALLOWED.some((a) => name.endsWith(a))) continue;
-  readFileSync(p, "utf8").split("\n").forEach((line, i) => {
+  const src = readFileSync(p, "utf8");
+  if (NEEDS_DATA_UI.includes(name) && !src.includes("data-ui=")) { console.error(`${p}: primitiva sin data-ui="Nombre"`); bad++; }
+  const raw = name.startsWith("client/src/") && name.endsWith(".tsx") && !name.includes("/components/ui/") && !name.includes("/components/dev/") && !RAW_ALLOWED.some((x) => name.endsWith(x));
+  src.split("\n").forEach((line, i) => {
     if (/^\s*(\/\/|\{?\/\*|\*)/.test(line)) return;
-    if (RAW_CONTROL.test(line)) { console.error(`${p}:${i + 1}: control a mano: usar NightInput, NightIconButton, NightLinkButton, NightTabs, NightNavButton o Button`); bad++; }
-  });
-}
-// Una sola fuente: en todo client/src, no solo en SCOPE (cubre pantallas y tablas nuevas).
-for (const p of files("client/src")) {
-  if (!/\.tsx$/.test(p)) continue;
-  const name = p.replace(/\\/g, "/");
-  readFileSync(p, "utf8").split("\n").forEach((line, i) => {
-    if (!name.endsWith("ui/delete-button.tsx") && /<Trash2\b/.test(line)) { console.error(`${p}:${i + 1}: papelera a mano: usar DeleteIconButton, DeleteButton o AdminDeleteButton`); bad++; }
-    if (!name.endsWith("ui/admin-table.tsx") && /<AdminTh\b[^>]*>\s*Acciones/.test(line)) { console.error(`${p}:${i + 1}: columna Acciones a mano: usar AdminActionsTh y AdminActionsTd`); bad++; }
+    if (raw && RAW_CONTROL.test(line)) { console.error(`${p}:${i + 1}: control a mano: usar Button, IconButton, LinkButton, Input, Textarea, SelectField, Checkbox, Chip o Tabs de components/ui`); bad++; }
+    const old = line.match(REMOVED);
+    if (old) { console.error(`${p}:${i + 1}: ${old[1]} ya no existe: usar la primitiva de components/ui`); bad++; }
+    if (name.endsWith(".tsx") && /<AdminTh\b[^>]*>\s*Acciones/.test(line)) { console.error(`${p}:${i + 1}: columna Acciones a mano: usar AdminActionsTh y AdminActionsTd`); bad++; }
   });
 }
 

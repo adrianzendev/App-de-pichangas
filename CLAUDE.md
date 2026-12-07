@@ -53,16 +53,22 @@ son solo base de layout (canvas gris + tarjetas blancas sin sombra) y no compite
   `AuthShell` en modo night, `ErrorBoundary`); no va en pantallas generales.
 - **Tema**: un solo tema, claro. No hay modo oscuro: no escribir `dark:` ni reintroducir `.dark`/`darkMode`. Los tokens
   `night-*` son legado de nombre: significan "superficie del jugador" y son claros.
-- **Controles `night-controls.tsx` vs `Button`/`Input` base**:
-  - En `/play`, `/admin/play`, `login` y `components/auth` usar SOLO las primitivas de
-    `components/pichangas/night-controls.tsx` (`NightInput`, `PitchButton`, etc.). No escribir `<button>`/`<input>` a mano
-    (`check:field-rules` lo vigila); los `<button>`/`<input>` dentro de `night-controls.tsx` SON las primitivas.
-  - En el resto de la app (secciones, perfil, admin) usar `Button`/`Input` de `components/ui`, sin pasar radio ni
-    tamano por `className`.
-  - Un elemento con rol propio (pestana, chip, opcion, `aria-pressed`/`aria-selected`) puede ser `<button>` crudo, con foco
-    visible, `aria-label` si solo lleva icono y alto tactil minimo de 40px.
-  - No mezclar: no usar `Button` base dentro de superficies `night` ni primitivas `night` fuera de ellas. Los variantes
-    `pitch*`/`night-secondary` de `Button` son por compatibilidad; en `night` la primera opcion son las primitivas.
+- **Una sola familia de controles (decidido 2026-12-07)**: todos los botones, campos, chips, estados y pestanas salen de
+  `components/ui`, en jugador, host, admin, acceso y pagina publica. Las clases compartidas (`RING`, `PRESS`, `FIELD_BASE`,
+  `FIELD_FOCUS`, `FIELD_INVALID`, `FIELD_ERROR`, `FIELD_COMPLETE`) viven en `components/ui/control-styles.ts`.
+  - `Button` (`variant` primary/secondary/outline/ghost/danger/danger-outline/link, `size` md 48 / sm 40 / xs 32 con zona
+    tactil de 40, `isLoading`, `asChild`), `IconButton` (`variant` surface/soft/primary/ghost, `size` sm/md/lg, `aria-label`
+    obligatorio), `BackButton`, `LinkButton`/`BackLink`, `Input`, `Textarea`, `SelectField` (o `Select` de Radix), `Checkbox`/
+    `CheckboxField`, `Field`, `Chip`/`ChipGroup`, `Badge`, `Tabs`, `ToggleSwitch`.
+  - API comun: `variant` para el estilo y `size` en la escala xs/sm/md/lg. No hay `tone` ni `compact`. El error de un campo se
+    marca con `aria-invalid` (lo pone `Field`). Pesos: botones y pestanas `font-semibold`; chips y badges `font-medium`.
+  - No pasar alto, radio, padding ni peso por `className`. Una primitiva nueva lleva `data-ui="Nombre"`.
+  - `components/pichangas/night-controls.tsx` conserva solo piezas de armazon (`NightNavButton`, `NightListRow`, `NightTile`).
+    Los nombres viejos (`PitchButton`, `AdminButton`, `NightInput`, `AdminField`, `NightBadge`, `QuickPill`, `NightTabs`…)
+    no existen: `check:field-rules` falla si reaparecen y tambien con un `<button>`/`<input>` a mano en cualquier archivo de
+    `client/src` fuera de `components/ui`.
+  - Un elemento con rol propio (tarjeta o fila entera clicable, celda de calendario) puede ser `<button>` crudo con `RING`,
+    `aria-label` si solo lleva icono y alto tactil minimo de 40px; se agrega a `RAW_ALLOWED` del script.
 
 #### Consistencia (ronda 3, 2026-11-30)
 
@@ -123,7 +129,7 @@ El modal ya es `bg-white`, asi que una tarjeta blanca sin borde no se distingue.
 Agrupar controles (toggles, bloques de opciones) con
 `bg-card rounded-lg border border-border p-card-pad` (tokens semanticos de `index.css`/`tailwind.config.ts`: `--card`, `--border`, `--spacing-card-padding`; no colores sueltos). No usar `bg-gray-100`
 para tarjetas (es el color del canvas) ni `border-t`/`divide-y` para separar
-bloques. Titulo del modal: `text-subheading font-semibold` y descripcion `text-label text-muted` (ya lo aplican `DialogTitle`, `AlertDialogTitle`, `SheetTitle`, y `FormDialog`: no pasar tamano/peso por modal).
+bloques. Titulo del modal: `text-subheading font-semibold` y descripcion `text-label text-muted` (ya lo aplican `DialogTitle`, `AlertDialogTitle`, `SheetTitle` y `AdminFormDialog`: no pasar tamano/peso por modal).
 
 ### Radios: tarjetas vs miniaturas
 
@@ -160,11 +166,11 @@ bloques. Titulo del modal: `text-subheading font-semibold` y descripcion `text-l
 Reglas unicas para `Input`, `Textarea`, selectores de fecha y cualquier campo nuevo. Los componentes base
 (`components/ui/input.tsx`, `textarea.tsx`) ya las traen: no se repiten ni se parchean con `!` en cada pantalla.
 
-- **Etiqueta:** sobre el borde, de una sola fuente (`OUTLINED_LABEL`): `OutlinedControl` para campos sueltos y `OutlinedFormControl` (`ui/form.tsx`) con react-hook-form. Va sobre superficies blancas. Excepciones: controles que no son un campo (foto de perfil, adjuntar comprobante).
-- **Separacion entre campos:** token `field-gap` (32px, en `index.css`), `gap-field-gap` o `space-y-field-gap`, en pantallas y modales (`FormDialog` ya lo trae). Un campo y sus chips: `space-y-2`. No escribir `gap-4`/`space-y-4` sueltos entre campos.
+- **Etiqueta:** ARRIBA del campo (decidido 2026-12-07), de una sola fuente: `Field` (`components/ui/field.tsx`), `text-label font-medium`, con asterisco si es obligatorio y "(opcional)" si no. Hijo en funcion `{(c) => <Input {...c} />}` o elemento + `htmlFor`; pone `aria-invalid`, `aria-describedby` y `aria-required`. Excepciones: controles que no son un campo (foto de perfil, adjuntar comprobante).
+- **Separacion entre campos:** token `field-gap` (32px, en `index.css`), `gap-field-gap` o `space-y-field-gap`, en pantallas y formularios (`AdminFormDialog` ya lo trae). Un campo y sus chips: `space-y-2`. No escribir `gap-4`/`space-y-4` sueltos entre campos.
 - **Alto:** `h-field` / `min-h-field` (token `--field-height`, 48px). Barra de busqueda, selector de fecha y campos
   de monto usan el mismo alto.
-- **Radio de campos:** token `rounded-control` (`--radius-control`, 12px; `Input` y `Textarea` lo traen). Excepcion con `rounded-full`: `SearchField`.
+- **Radio de campos:** token `rounded-control` (`--radius-control`, 12px; `Input` y `Textarea` lo traen). Excepcion con `rounded-full`: `Input shape="pill"` (chat y buscador).
 - **Radio de botones:** `rounded-full`, en la base de `Button` (`components/ui/button.tsx`). No pasarlo por `className` ni pisarlo por boton.
 - **Otros radios con token:** miniaturas `rounded-thumb`, filas y celdas de lista/calendario `rounded-row`, hojas `rounded-sheet` (todos 12px salvo la hoja): no escribir `rounded-md`/`rounded-xl` sueltos.
 - **Texto:** `text-base` (16px fijo, tambien en escritorio). Menos de 16px hace que iOS haga zoom al enfocar.
@@ -174,8 +180,8 @@ Reglas unicas para `Input`, `Textarea`, selectores de fecha y cualquier campo nu
 - **Borde y fondo:** `border border-field bg-white` (gray-300). Sin sombra.
 - **Placeholder:** `placeholder:text-muted` (gray-700), 16px; un boton o caja que imita un campo usa `FIELD_PLACEHOLDER` (`ui/input.tsx`). `gray-500` sobre blanco da ~2:1 y no se lee; no usarlo
   en texto (ni en placeholders ni en estados vacios).
-- **Foco de campos:** borde `primary-600` + halo `ring-2 ring-primary-100`. **Foco de botones, chips y enlaces:**
-  `focus-visible:ring-2 ring-ring ring-offset-2`. Nunca `outline` del navegador.
+- **Foco de campos:** borde `pitch` (negro) + halo `ring-2 ring-gray-200` (`FIELD_FOCUS`). **Foco de botones, chips, pestanas y enlaces:**
+  `RING` de `control-styles.ts` (anillo negro con separacion). Nunca `outline` del navegador.
 - **Hover de superficies clicables blancas**: **todas** (chips, selector de fecha y campos que se abren al tocarlos) `hover:bg-gray-50`: el color de marca se reserva para estados (seleccionado, campo completo con borde de marca). `gray-50` y no `gray-100`, que es el color del canvas.
   `gray-100` solo sobre fondos de color o botones `ghost`.
 - **Error:** un solo rojo (crimson, tokens `--error` / `--error-fg`): borde `border-error` y mensaje `text-error-fg`; en formularios, borde de 2px con `FIELD_ERROR` de `ui/input.tsx`, que manda sobre `FIELD_COMPLETE`. Texto sobre `bg-error-bg`: `text-error-strong`. No hay `coral-*`.
@@ -223,8 +229,8 @@ cambia de tamano (breakpoint 768px):
 - `text-body` — parrafo e inputs: 16px / 24px.
 - `text-caption` — metadata, etiquetas de la barra inferior y notas: 12px / 16px.
 - `text-nav` (18px / linea 24px) — SOLO las filas del menu lateral de escritorio (menu lateral de `PlayerShell` y `night-controls.tsx`); no usarlo en otra parte.
-- `text-label` (14px / linea 20px, `font-medium`) — botones, chips, estados (`Badge`), plazos, etiquetas de campo y descripciones de modal u hoja (son metadatos de apoyo, no lectura larga). Ya lo traen `Button`, `Chip` y `Badge` (`NightBadge` tambien va en medium).
-- Mensajes de error y ayuda de un campo: `text-caption` (12px), igual en todos los formularios. El error se pinta SOLO con `FieldError` (`components/ui/field-error.tsx`: icono + rojo, sin caja ni negrita); `NightField`, `AdminField`, `FormMessage` y `AuthAlert` ya lo usan.
+- `text-label` (14px / linea 20px, `font-medium`) — botones, chips, estados (`Badge`), plazos, etiquetas de campo y descripciones de modal u hoja (son metadatos de apoyo, no lectura larga). Ya lo traen `Chip` y `Badge` (medium) y `Button` (`size="sm"`, semibold).
+- Mensajes de error y ayuda de un campo: `text-caption` (12px), igual en todos los formularios. El error se pinta SOLO con `FieldError` (`components/ui/field-error.tsx`: icono + rojo, sin caja ni negrita); `Field` y `AuthAlert` ya lo usan.
 - **Montos destacados** (precio del partido, monto a pagar en el checkout): `text-heading font-bold`. Un solo token, no `text-xl`/`text-3xl`.
 
 **Cinco niveles en una pantalla** (el feed de `/play` es el ejemplo vivo; no inventar un sexto tamano):
@@ -261,14 +267,14 @@ No armar a mano lo que ya tiene componente:
   `isOnline`, `lastSeen`. El calculo del "hace cuanto" es `getTimeAgo` en `lib/connection-utils.ts`.
 - **Adjuntar archivos**: `AttachField` (`components/ui/attach-field.tsx`): borde punteado, icono y texto centrados. `onClick` abre el selector de la pantalla; `htmlFor` enlaza un `<input type="file">`.
 - **Avatares**: `UserAvatar` (`components/ui/user-avatar.tsx`) con tokens de tamano `size="2xs"` (20, celdas de tabla densas), `"xs"` (24, inline con el nombre), `"sm"` (32), `"md"` (40, default), `"mdl"` (48, filas de lista), `"lg"` (64), `"xl"` (100). Solo tokens (el tipo no acepta px sueltos); para un tamano nuevo, agregarlo a `AVATAR_SIZES`.
-- **Pildoras / chips** (estados, roles): `Badge` (`components/ui/badge.tsx`):
-  `rounded-full`, `text-label font-medium`, variantes `outline` (blanca con borde), `success`, `neutral`, `info`, `secondary`, `default`, `destructive`.
-  Nada de `<span className="rounded-… px-… py-…">` sueltos ni overrides de tamano/peso.
-  Estados con color usan `Badge variant="outline"` + clases de borde/texto.
-- **Chips / atajos**: `Chip` (`components/ui/chip.tsx`, `rounded-full` h-10; `compact` para formularios densos: `rounded-chip` 6px, h-7, `text-caption`). Con `active` es seleccionable (`aria-pressed`); sin `active` es una accion.
-  Los filtros de estado son chips sueltos (`Chip active`, tambien en formularios: borde de marca y texto en negrita sobre blanco). No armar `<button className="rounded-full border …">` sueltos.
+- **Pildoras de estado** (estados, roles, conteos): `Badge` (`components/ui/badge.tsx`), `rounded-full font-medium`, `size` md/sm,
+  variantes `neutral`, `muted`, `dark`, `brand`, `success` (`success-bg`), `danger` (`error-bg`), `info`, `outline`, `white`.
+  Nada de `<span className="rounded-… px-… py-…">` sueltos ni overrides de tamano, peso o color.
+  No es clicable: un filtro o atajo es un `Chip`.
+- **Chips / filtros / atajos**: `Chip` (`components/ui/chip.tsx`, `rounded-full`, `size` md 40 / sm 32 con zona tactil de 40). Activo = relleno negro (`bg-pitch`), inactivo = gris (`bg-night-high`). Con `active` es seleccionable (`aria-pressed`); sin `active` es una accion.
+  Una fila de opciones unicas va en `ChipGroup`. Las pestanas NO son chips: usar `Tabs` (`components/ui/tabs.tsx`, subrayadas). No armar `<button className="rounded-full …">` sueltos.
 - **Pantallas de acceso**: `AuthShell`, `AuthHeader`, `AuthMethodOptions` (paso correo/Google), `AuthEmailField`, `AuthPasswordInput`, `AuthBackLink`, `AuthAlert`, `AuthNotice` y `AuthLoading` (`components/auth`); validaciones en `lib/auth-schemas.ts`. `check:field-rules` falla si una pantalla arma la suya.
-- **Papelera**: `DeleteIconButton` (solo icono) y `DeleteButton` (con texto, modales) en `components/ui/delete-button.tsx`; rojo fijo (`text-error-fg`). `check:field-rules` falla con un `<Trash2>` fuera de ese archivo, en todo `client/src`.
+- **Papelera**: `IconButton` con `<Trash2>` (solo icono) o `Button variant="danger-outline"` (con texto). Confirmar con `ConfirmDialog destructive`.
 - **Avisos (toast y push)**: un solo componente, `toast()` de `hooks/use-toast.ts` (se pinta en `<Toaster />`; piezas en
   `components/ui/toast.tsx`). No armar tarjetas flotantes propias con `fixed`/`z-toast`. Tarjeta blanca `rounded-lg` con `shadow-modal`
   y circulo de icono segun el estado: `variant` omitido = informativo (`primary-50`), `"success"` = exito, `"destructive"` = error.
