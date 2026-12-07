@@ -1,3 +1,4 @@
+import { NightHeading } from "@/components/pichangas/night-ui";
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { Field } from "@/components/ui/field";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +26,7 @@ export default function DeleteAccountPage() {
       <Container className="space-y-6 py-page-top">
         <div className="flex items-center gap-2">
           <BackButton onClick={goBack} />
-          <h1 className="text-heading font-bold text-gray-900">Eliminar cuenta</h1>
+          <NightHeading>Eliminar cuenta</NightHeading>
         </div>
 
         <div className="space-y-2 text-body text-gray-700">

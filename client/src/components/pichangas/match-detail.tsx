@@ -1,3 +1,4 @@
+import { NightHeading } from "@/components/pichangas/night-ui";
 import { Badge } from "@/components/ui/badge";
 import { CURRENT_USER_KEY, invalidateMatches } from "@/lib/query-keys";
 import { SEATS_PER_PERSON_MAX } from "@shared/limits";
@@ -348,7 +349,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     )}>
       <div className="flex flex-col gap-3 lg:gap-4">
         {isDesktop && buying && (
-          <h2 className="text-subheading font-semibold text-night-text">Reserva tu cupo</h2>
+          <NightHeading level={2}>Reserva tu cupo</NightHeading>
         )}
         {(isDesktop ? buying : !statusOnly) && (
           <div className="order-first flex items-baseline justify-between lg:order-1 lg:border-t lg:border-night-border lg:pt-3">

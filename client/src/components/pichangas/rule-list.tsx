@@ -1,3 +1,4 @@
+import { ItemTitle } from "@/components/ui/item-title";
 import { Clock, Footprints, Info, ShieldCheck, type LucideIcon } from "lucide-react";
 import { ruleText, usePichangaRules } from "@/lib/pichangas";
 
@@ -15,7 +16,7 @@ export function RuleList({ startsAt }: { startsAt: string }) {
           <li key={rule.id} className="flex gap-3">
             <Icon className="mt-1 size-icon-md shrink-0 text-pitch" aria-hidden />
             <div className="min-w-0">
-              <p className="text-body font-bold text-night-text">{rule.title}</p>
+              <ItemTitle as="p">{rule.title}</ItemTitle>
               <p className="text-label text-night-muted">{ruleText(rule, startsAt)}</p>
             </div>
           </li>

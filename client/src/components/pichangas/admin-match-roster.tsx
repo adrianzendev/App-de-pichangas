@@ -1,3 +1,4 @@
+import { ItemTitle } from "@/components/ui/item-title";
 import { useState } from "react";
 import { AdminConfirm } from "@/components/pichangas/admin-ui";
 import { RING } from "@/components/pichangas/night-controls";
@@ -50,9 +51,9 @@ export function AdminMatchRoster({ matchId }: { matchId: string }) {
 
   return (
     <section className="space-y-3 rounded-lg border border-border bg-card p-card-pad" aria-label="Inscritos" data-testid="match-roster">
-      <h3 className="text-body font-semibold">
+      <ItemTitle>
         Inscritos{!isLoading && !isError ? ` (${seats} ${pluralizeEs(seats, "entrada")})` : ""}
-      </h3>
+      </ItemTitle>
       {isLoading ? <p className="text-label text-night-muted">Cargando…</p>
         : isError ? (
           <div className="flex items-center gap-3">

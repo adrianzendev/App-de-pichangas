@@ -1,3 +1,4 @@
+import { ItemTitle } from "@/components/ui/item-title";
 import { Badge } from "@/components/ui/badge";
 import { invalidateMatches } from "@/lib/query-keys";
 import { useEffect, useState } from "react";
@@ -246,7 +247,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
         {!showQr ? (
           <div className="flex w-full flex-col items-center justify-center gap-2 py-4">
             <span className={cn("flex size-14 items-center justify-center rounded-full", toneClass)} aria-hidden>{status.icon}</span>
-            <p className="text-body font-bold text-night-text">{status.title}</p>
+            <ItemTitle as="p">{status.title}</ItemTitle>
             <p className="max-w-xs text-label text-night-muted">{status.copy}</p>
             {waitlist && <p className="text-label font-bold text-night-text">Puesto {Math.max(1, confirmedPlayers.length)} en la fila</p>}
           </div>

@@ -1,3 +1,4 @@
+import { NightHeading } from "@/components/pichangas/night-ui";
 import type { ReactNode } from "react";
 import { HOLD_MINUTES } from "@shared/limits";
 import { useLocation } from "wouter";
@@ -18,7 +19,7 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
       <Container className="space-y-6 py-page-top">
         <div className="flex items-center gap-2">
           <BackButton onClick={goBack} />
-          <h1 className="text-heading font-bold text-gray-900">{title}</h1>
+          <NightHeading>{title}</NightHeading>
         </div>
         <p className="text-caption text-gray-700">Última actualización: {UPDATED}</p>
         {children}
@@ -30,7 +31,7 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-subheading font-semibold text-gray-900">{title}</h2>
+      <NightHeading level={2}>{title}</NightHeading>
       <div className="space-y-2 text-body text-gray-700">{children}</div>
     </section>
   );

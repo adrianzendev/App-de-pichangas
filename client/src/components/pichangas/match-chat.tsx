@@ -1,3 +1,4 @@
+import { ItemTitle } from "@/components/ui/item-title";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
 import { Users } from "lucide-react";
@@ -54,7 +55,7 @@ export function MatchChat({ matchId, me, fill, flush }: MatchChatProps) {
           <Link href={PLAY_ROUTES.match(match)} aria-label={`Ver el partido ${match.title}`} className={cn("flex min-w-0 items-center gap-3 rounded-row", RING)}>
             <HostAvatar name={match.organizerName} avatar={match.organizerAvatar} size="md" />
             <div className="min-w-0">
-              <h2 className="truncate text-label font-semibold text-night-text">{match.title}</h2>
+              <ItemTitle as="h2" truncate>{match.title}</ItemTitle>
               <p className="truncate text-caption text-night-muted"><MatchWhen match={match} /></p>
               <p className="flex items-center gap-1 text-caption text-pitch">
                 <Users className="size-icon-sm" aria-hidden />
@@ -92,7 +93,7 @@ export function GeneralChat({ me, fill, flush }: { me: ChatUser; fill?: boolean;
             <GeneralChatAvatar />
           </span>
           <div className="min-w-0">
-            <h2 className="truncate text-label font-semibold text-night-text">Chat general</h2>
+            <ItemTitle as="h2" truncate>Chat general</ItemTitle>
             <p className="truncate text-caption text-night-muted">Todos los jugadores de Pichanguito</p>
           </div>
         </div>

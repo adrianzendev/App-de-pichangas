@@ -1,3 +1,4 @@
+import { ItemTitle } from "@/components/ui/item-title";
 import { LinkButton, BackLink } from "@/components/ui/link-button";
 import { Tabs } from "@/components/ui/tabs";
 import { Chip } from "@/components/ui/chip";
@@ -380,7 +381,7 @@ function ProfileView({ user }: { user: CurrentUser }) {
       <section className="flex items-center gap-4" aria-label="Tu cuenta">
         <ProfilePhoto name={user.name} avatar={user.avatar} />
         <div className="min-w-0">
-          <p className="truncate text-subheading font-bold text-night-text">{user.name}</p>
+          <ItemTitle as="p" truncate>{user.name}</ItemTitle>
           <p className="truncate text-body text-night-muted">{user.email}</p>
         </div>
       </section>
