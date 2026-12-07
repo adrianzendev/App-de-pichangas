@@ -1,3 +1,4 @@
+import { PriceTag } from "@/components/pichangas/match-bits";
 import { NightHeading } from "@/components/pichangas/night-ui";
 import { Badge } from "@/components/ui/badge";
 import { CURRENT_USER_KEY, invalidateMatches } from "@/lib/query-keys";
@@ -11,7 +12,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PlayerRow } from "@/components/pichangas/player-row";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
-import { SectionCard } from "@/components/pichangas/detail-cards";
+import { SectionCard, InfoTitle } from "@/components/pichangas/detail-cards";
 import { squadOf } from "@/lib/squad";
 import { SeatStepper } from "@/components/pichangas/seat-stepper";
 import { HoldCountdown, useSecondsLeft } from "@/components/pichangas/hold-countdown";
@@ -353,8 +354,8 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         )}
         {(isDesktop ? buying : !statusOnly) && (
           <div className="order-first flex items-baseline justify-between lg:order-1 lg:border-t lg:border-night-border lg:pt-3">
-            <span className="text-label font-bold text-night-muted">Total</span>
-            <span className="text-subheading font-bold text-pitch">{verifying && totalSeats === 0 ? "—" : priceLabel(Number(match.pricePerPlayer) * totalSeats)}</span>
+            <InfoTitle>Total</InfoTitle>
+            <PriceTag as="span">{verifying && totalSeats === 0 ? "—" : priceLabel(Number(match.pricePerPlayer) * totalSeats)}</PriceTag>
           </div>
         )}
         {cta}

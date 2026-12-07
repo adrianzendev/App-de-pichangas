@@ -161,7 +161,7 @@ export function HostView() {
                 <span className="font-bold text-night-text">{m.paidSeats}</span> {pluralizeEs(m.paidSeats, "pagada")} ·{" "}
                 <span className="font-bold text-night-text">{m.unpaidSeats}</span> por pagar
                 {m.waitlistSeats > 0 && <> · <span className="font-bold text-night-text">{m.waitlistSeats}</span> {pluralizeEs(m.waitlistSeats, "suplente")}</>} ·{" "}
-                <span className="font-bold text-night-text">{priceLabel(m.revenue)}</span> cobrado
+                <span className="font-semibold text-night-text">{priceLabel(m.revenue)}</span> cobrado
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setLocation(PLAY_ROUTES.match(m))}>Ver plantilla</Button>

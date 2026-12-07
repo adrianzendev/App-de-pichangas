@@ -4,12 +4,12 @@ import { Input } from "@/components/ui/input";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { CalendarDays, Check, Clock, Copy, Info, MapPin, Smartphone, Ticket, User, Wallet, X } from "lucide-react";
-import { MatchWhen } from "@/components/pichangas/match-bits";
+import { MatchWhen, PriceTag } from "@/components/pichangas/match-bits";
 import { AttachField } from "@/components/ui/attach-field";
 import { NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
 
 import { DetailSkeleton, LoadError, NightSkeleton, NightScreen } from "@/components/pichangas/night-states";
-import { SectionCard } from "@/components/pichangas/detail-cards";
+import { SectionCard, InfoTitle } from "@/components/pichangas/detail-cards";
 import { InfoRow } from "@/components/pichangas/match-info";
 import { PaymentTimer } from "@/components/pichangas/payment-timer";
 import { MatchScreen } from "@/components/pichangas/split-layout";
@@ -209,7 +209,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
                   <span data-testid="pay-account-number">{account.accountNumber}</span>
                 </InfoRow>
                 <InfoRow icon={Wallet} title="Monto a transferir">
-                  <span className="text-heading font-bold text-night-text">{priceLabel(total)}</span>
+                  <PriceTag as="span" size="lg">{priceLabel(total)}</PriceTag>
                 </InfoRow>
               </div>
             )}
@@ -259,8 +259,8 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
           {venueAddressText(match.venue) ? `${venueAddressText(match.venue)}, ` : ""}{match.venue.district}
         </InfoRow>
         <div className="flex items-baseline justify-between border-t border-night-border pt-3">
-          <span className="text-label font-bold text-night-muted">Total</span>
-          <span className="text-subheading font-bold text-night-text">{priceLabel(total)}</span>
+          <InfoTitle>Total</InfoTitle>
+          <PriceTag as="span">{priceLabel(total)}</PriceTag>
         </div>
       </div>
     </SectionCard>

@@ -1,3 +1,4 @@
+import { Overline } from "@/components/ui/overline";
 import type { FormHTMLAttributes, ReactNode } from "react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,7 @@ interface TicketBoxProps extends FormHTMLAttributes<HTMLElement> {
 export function TicketBox({ label, as: Tag = "div", className, children, ...props }: TicketBoxProps) {
   return (
     <Tag className={cn("min-w-0 p-4", surfaceClass(), className)} {...props}>
-      {label && <span className="block text-caption font-bold uppercase text-night-muted">{label}</span>}
+      {label && <Overline as="span" className="block">{label}</Overline>}
       {children}
     </Tag>
   );

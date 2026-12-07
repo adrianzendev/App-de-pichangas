@@ -1,3 +1,4 @@
+import { Overline } from "@/components/ui/overline";
 import { ItemTitle } from "@/components/ui/item-title";
 import { LinkButton, BackLink } from "@/components/ui/link-button";
 import { Tabs } from "@/components/ui/tabs";
@@ -65,7 +66,7 @@ let savedFilters: MatchFilters = { city: loadCity() };
 function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="space-y-2">
-      <p className="text-caption font-bold uppercase text-night-muted">{label}</p>
+      <Overline>{label}</Overline>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );

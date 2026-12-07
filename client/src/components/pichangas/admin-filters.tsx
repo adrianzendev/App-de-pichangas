@@ -1,3 +1,4 @@
+import { Overline } from "@/components/ui/overline";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AdminPanel } from "@/components/pichangas/admin-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
@@ -37,7 +38,7 @@ export function AdminFiltersView() {
     <div className="grid gap-4 lg:grid-cols-2">
       {GROUPS.map((g) => (
         <AdminPanel key={g.kind} className="space-y-1 p-4">
-          <p className="pb-2 text-label font-bold uppercase text-night-muted">{g.label}</p>
+          <Overline className="pb-2">{g.label}</Overline>
           {g.options.map((o) => {
             const enabled = !off.has(`${g.kind}:${o.id}`);
             return (

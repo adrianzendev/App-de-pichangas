@@ -1,3 +1,4 @@
+import { Overline } from "@/components/ui/overline";
 import { ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { useMemo, useState } from "react";
@@ -141,7 +142,7 @@ export function AdminGeoView() {
         <AdminPanel className="space-y-5 p-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-caption font-bold uppercase text-night-muted">Región</p>
+              <Overline>Región</Overline>
               <h2 className="text-heading font-bold text-night-text">{depName}</h2>
               <p className="text-label text-night-muted">{provinces.length} {pluralizeEs(provinces.length, "provincia")} · {depCount.total} {pluralizeEs(depCount.total, "distrito")}</p>
             </div>

@@ -1,3 +1,4 @@
+import { Overline } from "@/components/ui/overline";
 import { BackLink } from "@/components/ui/link-button";
 import { type HTMLAttributes, type KeyboardEvent, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
 import { surfaceClass } from "@/components/pichangas/surface";
@@ -32,7 +33,7 @@ export function AdminMetric({ title, value, icon: Icon, subtitle, testId }: { ti
   return (
     <div className={cn(surfaceClass(), "flex flex-col gap-2 p-card-pad")} data-testid={testId}>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-caption font-bold uppercase text-night-muted">{title}</p>
+        <Overline>{title}</Overline>
         <Icon className="size-icon-lg text-pitch" aria-hidden />
       </div>
       <p className="text-heading font-bold text-night-text" data-testid={`${testId}-value`}>{value}</p>
@@ -85,7 +86,7 @@ type Align = "left" | "center" | "right";
 const ALIGN: Record<Align, string> = { left: "text-left", center: "text-center", right: "text-right" };
 
 export function AdminTh({ align = "left", className, ...props }: ThHTMLAttributes<HTMLTableCellElement> & { align?: Align }) {
-  return <th className={cn("whitespace-nowrap px-4 py-3 text-caption font-bold uppercase text-night-muted", ALIGN[align], className)} {...props} />;
+  return <th className={cn("whitespace-nowrap px-4 py-3 text-caption font-semibold uppercase text-night-muted", ALIGN[align], className)} {...props} />;
 }
 
 export function AdminActionsTh() {
