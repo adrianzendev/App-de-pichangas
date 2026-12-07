@@ -1,4 +1,5 @@
-import { PitchButton } from "@/components/pichangas/night-ui";
+
+import { Button } from "@/components/ui/button";
 
 interface QuickUser {
   id: string;
@@ -21,17 +22,16 @@ export function DevQuickLogin({ groups, onLogin, disabled }: DevQuickLoginProps)
           <p className="text-caption font-bold uppercase text-night-muted">{g.title}</p>
           <div className="grid grid-cols-2 gap-2">
             {g.users.map((user) => (
-              <PitchButton
+              <Button
                 key={user.id}
                 variant="secondary"
-                className="px-3"
                 disabled={disabled}
                 title={user.email}
                 onClick={() => onLogin(user.email)}
                 data-testid={`quick-login-${user.id}`}
               >
                 <span className="truncate">{user.name || user.email.split("@")[0]}</span>
-              </PitchButton>
+              </Button>
             ))}
           </div>
         </div>

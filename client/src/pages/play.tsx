@@ -14,10 +14,10 @@ import { MatchDetailView } from "@/components/pichangas/match-detail";
 import { MatchCheckoutView } from "@/components/pichangas/match-checkout";
 import { ChatsView } from "@/components/pichangas/chats-view";
 import { MatchPassView } from "@/components/pichangas/match-pass";
-import { CitySelect, NightBadge, NightEmpty, NightHeading, NightMenu, PitchButton, QuickPill } from "@/components/pichangas/night-ui";
+import { CitySelect, NightBadge, NightEmpty, NightHeading, NightMenu, QuickPill } from "@/components/pichangas/night-ui";
 import { DetailSkeleton, LoadError, NightScreen, NightSkeleton, TicketRowSkeleton } from "@/components/pichangas/night-states";
 import { pluralizeEs } from "@/lib/pluralize";
-import { NightBackLink, NightIconButton, NightInput, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
+import { NightBackLink, NightInput, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
 import { PlayerShell } from "@/components/pichangas/player-shell";
 import { HostMatchPage } from "@/components/pichangas/host-match-page";
 import { HostView } from "@/components/pichangas/host-view";
@@ -39,6 +39,8 @@ import {
   useMatches, useMyMatches, usePlayerProfile, useVenues,
   type MatchFilters, type MatchSort, type MatchSummary,
 } from "@/lib/pichangas";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 
 interface CurrentUser {
   id: string;
@@ -192,7 +194,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-icon-lg -translate-y-1/2 text-night-muted" aria-hidden />
           <NightInput shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cancha, distrito o nivel…" aria-label="Buscar partidos" className="pl-11 pr-14" />
-          <NightIconButton
+          <IconButton
             size="sm"
             aria-label={activeFilters.length > 0 ? `Filtros (${activeFilters.length} ${pluralizeEs(activeFilters.length, "activo")})` : "Filtros"}
             aria-expanded={advanced}
@@ -204,7 +206,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
             {activeFilters.length > 0 && (
               <NightBadge tone="brand" size="sm" className="absolute -right-2 -top-2 min-w-badge-sm text-center" aria-hidden>{activeFilters.length}</NightBadge>
             )}
-          </NightIconButton>
+          </IconButton>
         </div>
 
         {activeFilters.length > 0 && (
@@ -264,7 +266,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
               icon={<NoMatchesIcon />}
               title={hasFilters ? "No hay pichangas con esos filtros" : view === "history" ? "Todavía no hay historial" : "Todavía no hay pichangas convocadas"}
               description={hasFilters ? "Prueba con otro distrito o quita algún filtro." : "Vuelve en un rato: se arman todos los días."}
-              action={hasFilters ? <PitchButton onClick={clearAll}>Quitar filtros</PitchButton> : undefined}
+              action={hasFilters ? <Button onClick={clearAll}>Quitar filtros</Button> : undefined}
             />
           ) : (
             <ul className="grid grid-cols-1 gap-3" aria-label="Pichangas">
@@ -344,7 +346,7 @@ function MineView() {
             icon={tab === "upcoming" ? <NoMatchesIcon /> : <Ticket className="size-icon-empty" />}
             title={tab === "upcoming" ? "No tienes entradas próximas" : "Aún no tienes entradas pasadas"}
             description={tab === "upcoming" ? "Busca una pichanga y compra tu entrada." : undefined}
-            action={tab === "upcoming" ? <PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton> : undefined}
+            action={tab === "upcoming" ? <Button onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</Button> : undefined}
           />
         ) : (
           <ul className="grid grid-cols-1 gap-3" aria-label={tab === "upcoming" ? "Entradas próximas" : "Entradas pasadas"}>
@@ -388,9 +390,9 @@ function ProfileView({ user }: { user: CurrentUser }) {
         <ProfileForm user={user} profile={isHost ? "host" : "player"} />
       )}
       {/* Cerrar sesion va aparte del guardado. */}
-      <PitchButton variant="danger" className="w-full" onClick={() => void logout()}>
+      <Button variant="danger-outline" className="w-full" onClick={() => void logout()}>
         Cerrar sesión
-      </PitchButton>
+      </Button>
     </NightScreen>
   );
 }

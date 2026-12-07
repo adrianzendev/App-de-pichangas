@@ -16,7 +16,7 @@ import { HoldCountdown, useSecondsLeft } from "@/components/pichangas/hold-count
 import { UnpaidLeaveGuard } from "@/components/pichangas/unpaid-leave-guard";
 import { SquadList } from "@/components/pichangas/squad-list";
 import { InfoRow, MatchInfo } from "@/components/pichangas/match-info";
-import { NightBadge, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { NightBadge, PAGE_NARROW } from "@/components/pichangas/night-ui";
 import { DetailSkeleton, LoadError, NightScreen } from "@/components/pichangas/night-states";
 import { toast } from "@/hooks/use-toast";
 import { MatchScreen } from "@/components/pichangas/split-layout";
@@ -30,6 +30,7 @@ import {
   coverPhotos, hasEnded, hasStarted, priceLabel, spotsLeft, time12Label,
   useJoinLeave, useMatch, type MatchDetail,
 } from "@/lib/pichangas";
+import { Button } from "@/components/ui/button";
 
 interface MatchDetailViewProps {
   matchId: string;
@@ -246,7 +247,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const verifyingBlock = (seats: number) => (
     <div className="space-y-2 lg:contents">
       <SeatStepper className="w-full" label="Entradas" value={seats} min={seats} max={seats} onAdd={() => undefined} onRemove={() => undefined} />
-      <PitchButton className="w-full lg:order-2" disabled>{pluralizeEs(seats, "Inscribir acompañante", "Inscribir acompañantes")}</PitchButton>
+      <Button className="w-full lg:order-2" disabled>{pluralizeEs(seats, "Inscribir acompañante", "Inscribir acompañantes")}</Button>
     </div>
   );
   if (cancelled) {
@@ -261,7 +262,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   } else if (me) {
     if (me.status === "waitlist") {
       cta = (
-        <PitchButton variant="secondary" className="w-full lg:order-2" isLoading={leave.isPending} disabled={busy} onClick={() => setConfirmLeave(true)}>Salir de suplentes</PitchButton>
+        <Button variant="secondary" className="w-full lg:order-2" isLoading={leave.isPending} disabled={busy} onClick={() => setConfirmLeave(true)}>Salir de suplentes</Button>
       );
     } else if (me.paid && pending > 0 && me.receiptStatus === "pending") {
       lockedSeats = pending;
@@ -275,23 +276,23 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
             onAdd={() => changeHeld(1)}
             onRemove={() => changeHeld(-1)}
           />
-          <PitchButton className="w-full lg:order-2" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pluralizeEs(pending, "Inscribir acompañante", "Inscribir acompañantes")}</PitchButton>
+          <Button className="w-full lg:order-2" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pluralizeEs(pending, "Inscribir acompañante", "Inscribir acompañantes")}</Button>
         </div>
       );
     } else if (!me.paid && me.receiptStatus === "pending") {
       cta = (
         <div className="space-y-2 lg:contents">
           {stepper}
-          <PitchButton className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={buyMoreWhileVerifying}>
+          <Button className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={buyMoreWhileVerifying}>
             {pluralizeEs(Math.max(1, picks.length), "Inscribir acompañante", "Inscribir acompañantes")}
-          </PitchButton>
+          </Button>
         </div>
       );
     } else if (!me.paid) {
       cta = (
         <div className="space-y-2 lg:contents">
           {stepper}
-          <PitchButton className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={payNow}>{payLabel}</PitchButton>
+          <Button className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={payNow}>{payLabel}</Button>
         </div>
       );
     } else if (extraMax > 0) {
@@ -300,7 +301,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
       cta = (
         <div className="space-y-2 lg:contents">
           <SeatStepper className="w-full" label="Entradas extra" value={n} min={1} max={extraMax} onAdd={() => setExtraCount(n + 1)} onRemove={() => setExtraCount(Math.max(1, n - 1))} />
-          <PitchButton
+          <Button
             className="w-full lg:order-2" isLoading={join.isPending} disabled={busy}
             onClick={() => join.mutate({ extra: n }, {
               onSuccess: async () => {
@@ -311,7 +312,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
             })}
           >
             {join.isPending ? "Inscribiendo…" : pluralizeEs(n, "Inscribir acompañante", "Inscribir acompañantes")}
-          </PitchButton>
+          </Button>
         </div>
       );
     } else {
@@ -321,7 +322,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     cta = (
       <div className="space-y-2 lg:contents">
         {stepper}
-        <PitchButton className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={requestJoin}>{join.isPending ? "Inscribiendo…" : joinLabel}</PitchButton>
+        <Button className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={requestJoin}>{join.isPending ? "Inscribiendo…" : joinLabel}</Button>
       </div>
     );
   }
@@ -441,7 +442,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
             <DialogTitle>Se acabó el tiempo</DialogTitle>
             <DialogDescription>No pagaste a tiempo y liberamos tus entradas para los demás jugadores. Si todavía quedan entradas, puedes volver a comprarlas.</DialogDescription>
           </DialogHeader>
-          <PitchButton className="w-full" onClick={() => setExpiredOpen(false)}>Entendido</PitchButton>
+          <Button className="w-full" onClick={() => setExpiredOpen(false)}>Entendido</Button>
         </DialogContent>
       </Dialog>
 

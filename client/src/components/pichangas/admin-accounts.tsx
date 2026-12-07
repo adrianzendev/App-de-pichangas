@@ -2,14 +2,12 @@ import { DEFAULT_COUNTRY, DEFAULT_CURRENCY } from "@shared/site";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BankAccount } from "@shared/schema";
-import {
-  AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminSub,
-  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute,
-} from "@/components/pichangas/admin-ui";
+import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { BANK_ACCOUNT_TYPES } from "@/lib/options";
 import { errorText } from "@/lib/mutation-toasts";
+import { Button } from "@/components/ui/button";
 
 // Cuentas donde los jugadores transfieren el pago manual (se muestran en "Transfiere" al pagar). Usa los mismos endpoints
 // /api/bank-accounts que ya existian (solo administrador). Aqui solo se manejan cuentas de Perú.
@@ -109,11 +107,11 @@ export function AdminAccountsView() {
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex items-center justify-between gap-3">
         <p className="text-label text-night-muted">Las cuentas activas aparecen en «Transfiere» cuando un jugador paga por transferencia.</p>
-        <AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-account-new">Nueva cuenta</AdminButton>
+        <Button variant="primary" onClick={() => setForm(null)} data-testid="admin-account-new">Nueva cuenta</Button>
       </div>
       <AdminTableState isLoading={isLoading} isError={isError} empty={accounts.length === 0} columns={5} onRetry={() => refetch()} retrying={isRefetching}
         emptyTitle="Aún no hay cuentas de pago" emptyDescription="Crea una para que los jugadores sepan dónde transferir."
-        emptyAction={<AdminButton tone="pitch" onClick={() => setForm(null)}>Nueva cuenta</AdminButton>}>
+        emptyAction={<Button variant="primary" onClick={() => setForm(null)}>Nueva cuenta</Button>}>
         <AdminTable minWidth={880}>
           <AdminThead>
             <tr><AdminTh>Banco o billetera</AdminTh><AdminTh>Titular</AdminTh><AdminTh>Número</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
@@ -126,9 +124,9 @@ export function AdminAccountsView() {
                 <AdminTd tone="primary">{a.accountNumber}</AdminTd>
                 <AdminTd>{a.isActive ? <AdminBadge tone="success">Activa</AdminBadge> : <AdminBadge tone="neutral">Oculta</AdminBadge>}</AdminTd>
                 <AdminActionsTd>
-                  <AdminButton compact onClick={() => setForm(a)}>Editar</AdminButton>
-                  <AdminButton compact isLoading={toggle.isPending && toggle.variables?.id === a.id} onClick={() => toggle.mutate(a, { onError: (e) => toast({ variant: "destructive", title: "No pudimos cambiar el estado", description: errorText(e) }) })}>{a.isActive ? "Ocultar" : "Mostrar"}</AdminButton>
-                  <AdminButton compact tone="danger" onClick={() => setToDelete(a)}>Eliminar</AdminButton>
+                  <Button variant="secondary" size="xs" onClick={() => setForm(a)}>Editar</Button>
+                  <Button variant="secondary" size="xs" isLoading={toggle.isPending && toggle.variables?.id === a.id} onClick={() => toggle.mutate(a, { onError: (e) => toast({ variant: "destructive", title: "No pudimos cambiar el estado", description: errorText(e) }) })}>{a.isActive ? "Ocultar" : "Mostrar"}</Button>
+                  <Button variant="danger-outline" size="xs" onClick={() => setToDelete(a)}>Eliminar</Button>
                 </AdminActionsTd>
               </AdminTr>
             ))}

@@ -1,3 +1,4 @@
+import { buttonVariants } from "@/components/ui/button";
 import * as React from "react";
 import {
   AlertDialog,
@@ -46,7 +47,7 @@ export function ConfirmDialog({
           <AlertDialogCancel>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className={destructive ? "bg-error hover:opacity-90 text-white" : undefined}
+            className={destructive ? buttonVariants({ variant: "danger" }) : undefined}
           >
             {confirmLabel}
           </AlertDialogAction>

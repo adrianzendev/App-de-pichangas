@@ -60,7 +60,7 @@ export function DateTimeField({ value, onChange, placeholder = "Seleccionar fech
           </DialogHeader>
           <InlineDateTimePicker value={draft} onChange={setDraft} hideQuick={hideQuick} />
           <Button
-            size="lg"
+            size="md"
             type="button"
             className="w-full"
             disabled={!draft}

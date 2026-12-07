@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NightListRow, NightTile } from "@/components/pichangas/night-controls";
-import { NightBadge, NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
+import { NightBadge, NightEmpty } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton, NightScreen } from "@/components/pichangas/night-states";
 import { ticketStatus } from "@/components/pichangas/ticket-row";
 import { RuleList } from "@/components/pichangas/rule-list";
@@ -30,6 +30,7 @@ import {
   googleCalendarUrl, inviteMessage,
   passNumber, timeRange12, useMatch, venueAddressText, type MatchDetail,
 } from "@/lib/pichangas";
+import { Button } from "@/components/ui/button";
 
 interface MatchPassUser {
   id: string;
@@ -61,8 +62,8 @@ function PassQr({ value, onDownload }: { value: string; onDownload?: () => void 
     return (
       <div role="alert" className="flex min-h-56 w-56 flex-col items-center justify-center gap-3 rounded-lg border border-night-border bg-night-lowest p-3 text-center">
         <p className="text-label font-bold text-night-text">No pudimos generar el código QR</p>
-        <PitchButton variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Reintentar</PitchButton>
-        {onDownload && <PitchButton variant="secondary" onClick={onDownload}>Descargar entrada</PitchButton>}
+        <Button variant="secondary" onClick={() => setAttempt((n) => n + 1)}>Reintentar</Button>
+        {onDownload && <Button variant="secondary" onClick={onDownload}>Descargar entrada</Button>}
       </div>
     );
   }
@@ -126,7 +127,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
           icon={<Ticket className="size-icon-empty" />}
           title="No estás inscrito en este partido"
           description="Inscríbete primero para ver tu entrada y el chat del equipo."
-          action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.match(match))}>Ver el partido</PitchButton>}
+          action={<Button onClick={() => setLocation(PLAY_ROUTES.match(match))}>Ver el partido</Button>}
         />
       </NightScreen>
     );
@@ -140,7 +141,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
           icon={<Clock className="size-icon-empty" />}
           title="Estamos verificando tu pago"
           description="Tu entrada está reservada. Apenas se confirme el comprobante, aquí aparece tu entrada."
-          action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.match(match))}>Volver al partido</PitchButton>}
+          action={<Button onClick={() => setLocation(PLAY_ROUTES.match(match))}>Volver al partido</Button>}
         />
       </NightScreen>
     );
@@ -154,7 +155,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
           icon={<Ticket className="size-icon-empty" />}
           title="Paga tu entrada para verla"
           description="La entrada con QR y el chat del equipo se abren cuando tu pago está confirmado."
-          action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.pay(match))}>Pagar y obtener mi entrada</PitchButton>}
+          action={<Button onClick={() => setLocation(PLAY_ROUTES.pay(match))}>Pagar y obtener mi entrada</Button>}
         />
       </NightScreen>
     );
@@ -304,8 +305,8 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
 
   const seatActions = (s: (typeof seats)[number]) => (
     <div className="grid w-full grid-cols-2 gap-2">
-      <PitchButton onClick={() => download(s.label, s.ticketNumber, s.qr, s.guestSeat)}>Descargar</PitchButton>
-      <PitchButton variant="secondary" onClick={() => send(s.label, s.ticketNumber, s.qr, s.guestSeat)}>Enviar</PitchButton>
+      <Button onClick={() => download(s.label, s.ticketNumber, s.qr, s.guestSeat)}>Descargar</Button>
+      <Button variant="secondary" onClick={() => send(s.label, s.ticketNumber, s.qr, s.guestSeat)}>Enviar</Button>
     </div>
   );
   const seatHead = (s: (typeof seats)[number]) => (
@@ -358,9 +359,9 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
         </div>
       )}
       {paidGuests > 0 && (editingNames ? guestsBlock : (
-        <PitchButton variant="secondary" onClick={() => setEditingNames(true)}>
+        <Button variant="secondary" onClick={() => setEditingNames(true)}>
           {pluralizeEs(paidGuests, "Poner nombre", "Poner nombres")} (opcional)
-        </PitchButton>
+        </Button>
       ))}
     </section>
   );
@@ -412,9 +413,9 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
 
         {actionsSection(true)}
         {paidGuests > 0 && (editingNames ? guestsBlock : (
-          <PitchButton variant="secondary" onClick={() => setEditingNames(true)}>
+          <Button variant="secondary" onClick={() => setEditingNames(true)}>
             {pluralizeEs(paidGuests, "Nombre del acompañante", "Nombres de los acompañantes")} (opcional)
-          </PitchButton>
+          </Button>
         ))}
       </div>
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Send } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { NightIconButton, NightInput } from "@/components/pichangas/night-controls";
+import { NightInput } from "@/components/pichangas/night-controls";
 import { NightEmpty, NightBadge } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { NoMessagesIcon } from "@/components/pichangas/no-matches-icon";
@@ -10,6 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { time12Label, useChatMessages, useSendChatMessage, type MatchMessage } from "@/lib/pichangas";
 import { MESSAGE_MAX } from "@shared/limits";
+import { IconButton } from "@/components/ui/icon-button";
 
 export interface ChatPanelProps {
   /** Endpoint del chat (GET lista, POST envia): el del equipo, el general o las preguntas de un partido. */
@@ -122,9 +123,9 @@ export function ChatPanel({
 
       <form onSubmit={submit} className="flex items-center gap-2 border-t border-night-high p-3">
         <NightInput shape="pill" type="text" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={MESSAGE_MAX} placeholder={placeholder} aria-label="Escribir mensaje" className="min-w-0 flex-1" />
-        <NightIconButton type="submit" size="lg" tone="pitch" aria-label="Enviar mensaje" disabled={!draft.trim() || send.isPending}>
+        <IconButton type="submit" size="lg" variant="primary" aria-label="Enviar mensaje" disabled={!draft.trim() || send.isPending}>
           <Send className="size-icon-lg" aria-hidden />
-        </NightIconButton>
+        </IconButton>
       </form>
     </section>
   );

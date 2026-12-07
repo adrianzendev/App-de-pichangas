@@ -7,10 +7,11 @@ import { toast } from "@/hooks/use-toast";
 import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange, DEFAULT_CITY, venueAddressLink, venueAddressText } from "@/lib/pichangas";
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX_MB, EMAIL_MAX, GEO_NAME_MAX, PHONE_DIGITS, USER_NAME_MAX, VENUE_LIMITS } from "@shared/limits";
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
-import { AdminButton, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
+import { AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
 import { ALIAS_MAX, BIO_MAX } from "@shared/limits";
 import { Combobox } from "@/components/ui/combobox";
 import { PERU_DISTRICTS, PERU_PROVINCES } from "@shared/peru-geo";
+import { Button } from "@/components/ui/button";
 
 const VENUE_STATUS = [{ value: "1", label: "Activa" }, { value: "0", label: "En revisión" }];
 const SURFACES = Object.entries(SURFACE_LABEL).map(([value, label]) => ({ value, label }));
@@ -143,8 +144,8 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit, onToggl
       </AdminField>
           {venue && (onToggleActive || onDelete) && (
         <div className="flex flex-wrap gap-2" aria-label="Acciones de la cancha">
-          {onToggleActive && <AdminButton onClick={onToggleActive}>{venue.isActive ? "Desactivar" : "Aprobar"}</AdminButton>}
-          {onDelete && <AdminButton tone="danger" onClick={onDelete}>Eliminar</AdminButton>}
+          {onToggleActive && <Button variant="secondary" onClick={onToggleActive}>{venue.isActive ? "Desactivar" : "Aprobar"}</Button>}
+          {onDelete && <Button variant="danger-outline" onClick={onDelete}>Eliminar</Button>}
         </div>
       )}
     </AdminFormDialog>
@@ -235,7 +236,7 @@ export function AdminPlayerForm({ open, kind = "player", player, saving, onClose
         <div className="space-y-1">
           <NightInput ref={photoInput} id="ap-photo" type="file" accept={IMAGE_ACCEPT} className="sr-only" data-testid="input-player-photo" onChange={(e) => void changePhoto(e.target.files?.[0])} />
           {player ? (
-            <AdminButton onClick={() => photoInput.current?.click()} isLoading={uploading}><Camera className="size-icon-md" aria-hidden />{uploading ? "Subiendo…" : "Cambiar foto"}</AdminButton>
+            <Button variant="secondary" onClick={() => photoInput.current?.click()} isLoading={uploading}><Camera className="size-icon-md" aria-hidden />{uploading ? "Subiendo…" : "Cambiar foto"}</Button>
           ) : (
             <p className="text-label text-night-muted">La foto se puede cambiar después de crear la cuenta.</p>
           )}

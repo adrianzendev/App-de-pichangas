@@ -65,7 +65,7 @@ const ToastAction = React.forwardRef<
   <ToastPrimitives.Action
     ref={ref}
     data-ui="ToastAction"
-    className={cn(buttonVariants(), "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", className)}
+    className={cn(buttonVariants({ size: "sm" }), className)}
     {...props}
   />
 ))
@@ -79,7 +79,7 @@ const ToastCancel = React.forwardRef<
   <ToastPrimitives.Close
     ref={ref}
     data-ui="ToastCancel"
-    className={cn(buttonVariants({ variant: "ghost" }), "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", className)}
+    className={cn(buttonVariants({ variant: "ghost", size: "sm" }), className)}
     {...props}
   />
 ))

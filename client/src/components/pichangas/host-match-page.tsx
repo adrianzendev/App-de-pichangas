@@ -5,12 +5,13 @@ import { useMutation } from "@tanstack/react-query";
 import { MatchFormPage } from "@/components/pichangas/match-form";
 import { NightBackLink } from "@/components/pichangas/night-controls";
 import { LoadError, NightScreen, NightSkeleton } from "@/components/pichangas/night-states";
-import { NightEmpty, NightHeading, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { NightEmpty, NightHeading, PAGE_NARROW } from "@/components/pichangas/night-ui";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { toast } from "@/hooks/use-toast";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { usePlayerProfile, useVenues } from "@/lib/pichangas";
 import type { AdminMatchInput } from "@/lib/admin-pichangas";
+import { Button } from "@/components/ui/button";
 
 // Pagina para crear un partido (host). Si el usuario no es host se le lleva a su perfil para activarlo.
 export function HostMatchPage() {
@@ -44,7 +45,7 @@ export function HostMatchPage() {
           icon={<UserCog className="size-icon-empty" />}
           title="Tu perfil de anfitrión no está activo"
           description="El administrador activa el perfil de anfitrión. Con él puedes crear partidos."
-          action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.profile)}>Ir a mi perfil</PitchButton>}
+          action={<Button onClick={() => setLocation(PLAY_ROUTES.profile)}>Ir a mi perfil</Button>}
         />
       </NightScreen>
     );

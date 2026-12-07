@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { AttachField } from "@/components/ui/attach-field";
-import { NightBadge, PitchButton } from "@/components/pichangas/night-ui";
+import { NightBadge } from "@/components/pichangas/night-ui";
 import { toast } from "@/hooks/use-toast";
 import { uploadMatchCover } from "@/lib/admin-pichangas";
 import { IMAGE_ACCEPT, MATCH_COVERS_MAX } from "@shared/limits";
+import { Button } from "@/components/ui/button";
 
 // Portadas de un partido: sube varias fotos, la primera es la principal. Se usa en el formulario del admin y del host.
 export function MatchCoverField({ id, value, onChange }: { /** Id del selector de archivos: la etiqueta del campo apunta a el. */ id?: string; value: string[]; onChange: (urls: string[]) => void }) {
@@ -40,8 +41,8 @@ export function MatchCoverField({ id, value, onChange }: { /** Id del selector d
                 {i === 0 && <NightBadge tone="accent" size="sm" className="absolute left-2 top-2">Principal</NightBadge>}
               </div>
               <div className="flex gap-2">
-                {i > 0 && <PitchButton variant="secondary" size="sm" aria-label={`Usar la portada ${i + 1} como principal`} onClick={() => makeMain(i)}>Principal</PitchButton>}
-                <PitchButton variant="danger" size="sm" aria-label={`Quitar la portada ${i + 1}`} onClick={() => onChange(value.filter((_, k) => k !== i))}>Quitar</PitchButton>
+                {i > 0 && <Button variant="secondary" size="sm" aria-label={`Usar la portada ${i + 1} como principal`} onClick={() => makeMain(i)}>Principal</Button>}
+                <Button variant="danger-outline" size="sm" aria-label={`Quitar la portada ${i + 1}`} onClick={() => onChange(value.filter((_, k) => k !== i))}>Quitar</Button>
               </div>
             </li>
           ))}

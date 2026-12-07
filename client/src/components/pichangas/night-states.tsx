@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { WifiOff } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { NightEmpty, PitchButton } from "@/components/pichangas/night-ui";
+import { NightEmpty } from "@/components/pichangas/night-ui";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 // Estados de carga y de error de /play: UNA fuente. Las pantallas no arman su propio "No pudimos cargar" ni sus esqueletos.
 // Los esqueletos van en night-high (night-container es blanco sobre blanco y no se veria) y con el radio del contenido que reemplazan.
@@ -29,7 +30,7 @@ export function LoadError({ title = "No pudimos cargar esto", description = "Rev
       icon={icon ?? <WifiOff className="size-icon-empty" />}
       title={title}
       description={description}
-      action={<PitchButton onClick={onRetry} isLoading={retrying}>Reintentar</PitchButton>}
+      action={<Button onClick={onRetry} isLoading={retrying}>Reintentar</Button>}
     />
   );
 }

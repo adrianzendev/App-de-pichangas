@@ -64,7 +64,7 @@ export default function DeleteAccountPage() {
             {del.error && (
               <FieldError data-testid="delete-account-error">{del.error}</FieldError>
             )}
-            <Button type="submit" variant="destructive" className="w-full" disabled={!del.canSubmit} data-testid="button-delete-account">
+            <Button type="submit" variant="danger" className="w-full" disabled={!del.canSubmit} data-testid="button-delete-account">
               {del.isPending ? "Eliminando…" : "Eliminar mi cuenta"}
             </Button>
           </form>

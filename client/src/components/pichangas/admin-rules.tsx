@@ -1,10 +1,7 @@
 import { RULE_LIMITS } from "@shared/limits";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import {
-  AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminSub,
-  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTextarea, AdminTh, AdminThead, AdminTr, useFormRoute,
-} from "@/components/pichangas/admin-ui";
+import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTextarea, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
 import { NightCheckbox } from "@/components/pichangas/night-controls";
 import { toast } from "@/hooks/use-toast";
 import { errorText } from "@/lib/mutation-toasts";
@@ -12,6 +9,7 @@ import {
   createRuleRequest, deleteRuleRequest, moveRuleRequest, updateRuleRequest, useAdminAction, useAdminRules,
   type AdminRule, type AdminRuleInput,
 } from "@/lib/admin-pichangas";
+import { Button } from "@/components/ui/button";
 
 const ICON_OPTIONS = [
   { value: "clock", label: "Reloj (puntualidad)" },
@@ -86,10 +84,10 @@ export function AdminRulesView() {
 
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
-      <div className="flex justify-end"><AdminButton tone="pitch" onClick={() => setForm(null)}>Nueva regla</AdminButton></div>
+      <div className="flex justify-end"><Button variant="primary" onClick={() => setForm(null)}>Nueva regla</Button></div>
       <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={4} onRetry={() => refetch()} retrying={isRefetching}
         emptyTitle="Aún no hay reglas" emptyDescription="Las reglas se muestran en el detalle y en la entrada de cada partido."
-        emptyAction={<AdminButton tone="pitch" onClick={() => setForm(null)}>Nueva regla</AdminButton>}>
+        emptyAction={<Button variant="primary" onClick={() => setForm(null)}>Nueva regla</Button>}>
         <AdminTable minWidth={760}>
           <AdminThead><tr><AdminTh>Regla</AdminTh><AdminTh>Estado</AdminTh><AdminTh align="center">Orden</AdminTh><AdminActionsTh /></tr></AdminThead>
           <AdminTbody>
@@ -99,14 +97,14 @@ export function AdminRulesView() {
                 <AdminTd>{r.isActive ? <AdminBadge tone="success">Activa</AdminBadge> : <AdminBadge tone="neutral">Oculta</AdminBadge>}</AdminTd>
                 <AdminTd align="center" onClick={(e) => e.stopPropagation()}>
                   <div className="flex justify-center gap-1">
-                    <AdminButton compact aria-label={`Subir ${r.title}`} disabled={i === 0 || move.isPending} onClick={() => move.mutate({ id: r.id, direction: "up" })}><ArrowUp className="size-icon-md" /></AdminButton>
-                    <AdminButton compact aria-label={`Bajar ${r.title}`} disabled={i === data.length - 1 || move.isPending} onClick={() => move.mutate({ id: r.id, direction: "down" })}><ArrowDown className="size-icon-md" /></AdminButton>
+                    <Button variant="secondary" size="xs" aria-label={`Subir ${r.title}`} disabled={i === 0 || move.isPending} onClick={() => move.mutate({ id: r.id, direction: "up" })}><ArrowUp className="size-icon-md" /></Button>
+                    <Button variant="secondary" size="xs" aria-label={`Bajar ${r.title}`} disabled={i === data.length - 1 || move.isPending} onClick={() => move.mutate({ id: r.id, direction: "down" })}><ArrowDown className="size-icon-md" /></Button>
                   </div>
                 </AdminTd>
                 <AdminActionsTd>
                   <div className="flex justify-end gap-2">
-                    <AdminButton compact onClick={() => setForm(r)}>Editar</AdminButton>
-                    <AdminButton compact tone="danger" onClick={() => setToDelete(r)}>Eliminar</AdminButton>
+                    <Button variant="secondary" size="xs" onClick={() => setForm(r)}>Editar</Button>
+                    <Button variant="danger-outline" size="xs" onClick={() => setToDelete(r)}>Eliminar</Button>
                   </div>
                 </AdminActionsTd>
               </AdminTr>

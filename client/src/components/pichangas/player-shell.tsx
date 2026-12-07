@@ -7,12 +7,13 @@ import { PLAY_ROUTES } from "@/lib/routes";
 import { logout } from "@/lib/logout";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { MQ } from "@/lib/breakpoints";
-import { NightIconButton, NightNavButton } from "@/components/pichangas/night-controls";
+import { NightNavButton } from "@/components/pichangas/night-controls";
 import { pluralizeEs } from "@/lib/pluralize";
 import { BrandLogo } from "@/components/brand-logo";
 import { ProfileMenuButton } from "@/components/layout/profile-menu-button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import type { AccountAction } from "@/components/account/use-account-actions";
+import { IconButton } from "@/components/ui/icon-button";
 
 /** Cerrar sesion: el unico cierre de sesion de la app es lib/logout (limpia cache y sesion del dispositivo). */
 export const LOGOUT_ACTION: AccountAction = {
@@ -159,9 +160,9 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
                 {mobileSidebar && (
                   <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
                     <SheetTrigger asChild>
-                      <NightIconButton tone="ghost" aria-label="Abrir menú de administración">
+                      <IconButton variant="ghost" aria-label="Abrir menú de administración">
                         <Menu className="size-icon-nav" aria-hidden />
-                      </NightIconButton>
+                      </IconButton>
                     </SheetTrigger>
                     <SheetContent side="left" aria-describedby={undefined} className="flex h-dvh flex-col border-night-border bg-night p-4 font-satoshi text-night-text">
                       {/* App nativa (edge-to-edge): el menu no debe quedar bajo la barra de estado; 0 en navegador. */}

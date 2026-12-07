@@ -11,10 +11,10 @@ import { AuthNotice } from '@/components/auth/auth-notice';
 import { AuthEmailField } from '@/components/auth/auth-email-field';
 import { AuthBackLink } from '@/components/auth/auth-back-link';
 import { emailSchema } from '@/lib/auth-schemas';
-import { PitchButton } from '@/components/pichangas/night-ui';
 import { supabase } from '@/lib/supabase';
 import { authRedirectUrl } from '@/lib/auth-redirect';
 import { AUTH_ROUTES, ROUTES } from '@/lib/routes';
+import { Button } from "@/components/ui/button";
 
 const forgotSchema = z.object({ email: emailSchema });
 type ForgotForm = z.infer<typeof forgotSchema>;
@@ -68,9 +68,9 @@ export default function ForgotPassword() {
 
           {error && <AuthAlert>{error}</AuthAlert>}
 
-          <PitchButton type="submit" isLoading={isSubmitting} disabled={!watch('email').trim()} className="w-full" data-testid="button-submit">
+          <Button type="submit" isLoading={isSubmitting} disabled={!watch('email').trim()} className="w-full" data-testid="button-submit">
             {isSubmitting ? 'Enviando…' : 'Enviar enlace'}
-          </PitchButton>
+          </Button>
 
           {backToLogin}
         </form>

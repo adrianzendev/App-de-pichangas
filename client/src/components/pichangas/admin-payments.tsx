@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import {
-  AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminPills, AdminSub,
-  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr,
-} from "@/components/pichangas/admin-ui";
+import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminPills, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from "@/components/pichangas/admin-ui";
 import { cn } from "@/lib/utils";
 import { toast } from "@/hooks/use-toast";
 import { reviewReceiptRequest, useAdminAction, useAdminReceipts, type AdminReceipt } from "@/lib/admin-pichangas";
@@ -12,6 +9,7 @@ import { pluralizeEs } from "@/lib/pluralize";
 import { RING } from "@/components/pichangas/night-controls";
 import { ADMIN_ROUTES } from "@/lib/routes";
 import { errorText } from "@/lib/mutation-toasts";
+import { Button } from "@/components/ui/button";
 
 type Filter = "pending" | "all";
 const FILTERS = [{ id: "pending", label: "Por revisar" }, { id: "all", label: "Todos" }] as const;
@@ -50,7 +48,7 @@ export function AdminPaymentsView() {
       <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={6} onRetry={() => refetch()} retrying={isRefetching}
         emptyTitle={filter === "pending" ? "No hay comprobantes por revisar" : "Aún no hay comprobantes"}
         emptyDescription="Aparecen aquí cuando un jugador envía su pago por transferencia."
-        emptyAction={filter === "pending" && data.length > 0 ? <AdminButton onClick={() => setFilter("all")}>Ver todos</AdminButton> : undefined}>
+        emptyAction={filter === "pending" && data.length > 0 ? <Button variant="secondary" onClick={() => setFilter("all")}>Ver todos</Button> : undefined}>
         <AdminTable minWidth={960}>
           <AdminThead>
             <tr><AdminTh>Jugador</AdminTh><AdminTh>Partido</AdminTh><AdminTh align="right">Monto</AdminTh><AdminTh>Comprobante</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
@@ -70,8 +68,8 @@ export function AdminPaymentsView() {
                 <AdminActionsTd>
                   {r.status === "pending" && (
                     <>
-                      <AdminButton compact tone="pitch" disabled={review.isPending} onClick={() => run(r, "approve")} aria-label={`Aprobar pago de ${r.playerName}`}>Aprobar</AdminButton>
-                      <AdminButton compact tone="danger" disabled={review.isPending} onClick={() => setToReject(r)} aria-label={`Rechazar pago de ${r.playerName}`}>Rechazar</AdminButton>
+                      <Button variant="primary" size="xs" disabled={review.isPending} onClick={() => run(r, "approve")} aria-label={`Aprobar pago de ${r.playerName}`}>Aprobar</Button>
+                      <Button variant="danger-outline" size="xs" disabled={review.isPending} onClick={() => setToReject(r)} aria-label={`Rechazar pago de ${r.playerName}`}>Rechazar</Button>
                     </>
                   )}
                 </AdminActionsTd>

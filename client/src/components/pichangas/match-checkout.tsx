@@ -3,8 +3,8 @@ import { useLocation } from "wouter";
 import { CalendarDays, Check, Clock, Copy, Info, MapPin, Smartphone, Ticket, User, Wallet, X } from "lucide-react";
 import { MatchWhen } from "@/components/pichangas/match-bits";
 import { AttachField } from "@/components/ui/attach-field";
-import { NightChip, NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
-import { NightCompactOutlineButton, NightIconButton, NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
+import { NightChip, NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
+import { NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
 import { DetailSkeleton, LoadError, NightSkeleton, NightScreen } from "@/components/pichangas/night-states";
 import { SectionCard } from "@/components/pichangas/detail-cards";
 import { InfoRow } from "@/components/pichangas/match-info";
@@ -20,6 +20,8 @@ import { hasStarted, priceLabel, seatsFromSearch, spotsLeft, useJoinLeave, useMa
 import { copyWithToast } from "@/lib/clipboard";
 import { pluralizeEs } from "@/lib/pluralize";
 import { IMAGE_ACCEPT, IMAGE_MIME_TYPES, IMAGE_SOURCE_MAX_BYTES, IMAGE_SOURCE_MAX_MB } from "@shared/limits";
+import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 
 /** Paso numerado del pago manual (1 Transfiere, 2 Adjunta el comprobante). */
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
@@ -96,7 +98,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   if (isError || !match) return page(<LoadError title="No pudimos cargar este partido" onRetry={() => refetch()} />);
 
   const back = (label: string, to: string) => (
-    <PitchButton onClick={() => setLocation(to, { replace: true })}>{label}</PitchButton>
+    <Button onClick={() => setLocation(to, { replace: true })}>{label}</Button>
   );
   if (mine && mine.status === "confirmed" && mine.paid && (mine.pendingSeats ?? 0) === 0) {
     return page(<NightEmpty icon={<Check className="size-icon-empty" />} title="Ya tienes tu entrada" description="Tu pago está registrado y tu entrada lista." action={back("Ver mi entrada", PLAY_ROUTES.pass(match))} />);
@@ -195,10 +197,10 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
                   icon={Smartphone}
                   title={account.bankName}
                   action={(
-                    <NightCompactOutlineButton onClick={copyNumber} aria-label="Copiar número">
+                    <Button variant="outline" size="xs" onClick={copyNumber} aria-label="Copiar número">
                       <Copy aria-hidden />
                       Copiar
-                    </NightCompactOutlineButton>
+                    </Button>
                   )}
                 >
                   <span data-testid="pay-account-number">{account.accountNumber}</span>
@@ -224,7 +226,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
               <p className="truncate text-label font-bold text-night-text">{file.name}</p>
               <NightLinkButton onClick={() => receiptInput.current?.click()}>Cambiar imagen</NightLinkButton>
             </div>
-            <NightIconButton aria-label="Quitar comprobante" onClick={() => setFile(null)}><X className="size-icon-md" aria-hidden /></NightIconButton>
+            <IconButton aria-label="Quitar comprobante" onClick={() => setFile(null)}><X className="size-icon-md" aria-hidden /></IconButton>
           </div>
         ) : (
           <AttachField className="min-h-32 flex-col" onClick={() => receiptInput.current?.click()}>Adjuntar captura del pago</AttachField>
@@ -235,9 +237,9 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
   );
 
   const submit = (
-    <PitchButton className="w-full flex-1" isLoading={sendReceipt.isPending} disabled={!file || join.isPending} onClick={sendProof}>
+    <Button className="w-full flex-1" isLoading={sendReceipt.isPending} disabled={!file || join.isPending} onClick={sendProof}>
       {sendReceipt.isPending ? "Enviando…" : "Enviar comprobante"}
-    </PitchButton>
+    </Button>
   );
 
   // Que se esta pagando: partido, cuando, donde y cuanto (escritorio a la derecha; movil arriba de los pasos).

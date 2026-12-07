@@ -43,7 +43,7 @@ function InstallButton() {
       });
     }
   };
-  return <Button variant="outline" size="lg" onClick={onClick} className="border-white/70 bg-transparent text-white hover:bg-white/15" data-testid="install-app"><Download aria-hidden />Instalar app</Button>;
+  return <Button variant="outline" size="md" onClick={onClick} className="border-white/70 bg-transparent text-white hover:bg-white/15" data-testid="install-app"><Download aria-hidden />Instalar app</Button>;
 }
 
 function Header({ c }: { c: LandingCity }) {
@@ -79,7 +79,7 @@ function Header({ c }: { c: LandingCity }) {
             ) : (
               <>
                 <Button asChild variant="outline" size="sm" className="border-white/70 bg-transparent text-white hover:bg-white/15"><Link href={ROUTES.login}>Ingresar</Link></Button>
-                <Button asChild size="sm" className="hidden bg-brand text-brand-on hover:bg-brand-strong sm:inline-flex"><Link href={ROUTES.register}>Crear cuenta</Link></Button>
+                <Button asChild size="sm" className="hidden sm:inline-flex"><Link href={ROUTES.register}>Crear cuenta</Link></Button>
               </>
             )}
           </div>
@@ -132,10 +132,10 @@ type LandingCity = ReturnType<typeof useLandingCity>;
 
 // Boton de la landing: una sola pastilla (sin circulo con flecha al lado, que parecia un segundo boton).
 function CtaLink({ href, to, children, tone = "brand" }: { href?: string; to?: string; children: ReactNode; tone?: "brand" | "dark" }) {
-  const cls = tone === "brand" ? "bg-brand text-brand-on hover:bg-brand-strong" : "bg-night-text text-white hover:bg-gray-800";
+  const variant = tone === "brand" ? "primary" : "outline";
   return to
-    ? <Button asChild size="lg" className={cls}><Link href={to}>{children}</Link></Button>
-    : <Button asChild size="lg" className={cls}><a href={href}>{children}</a></Button>;
+    ? <Button asChild variant={variant}><Link href={to}>{children}</Link></Button>
+    : <Button asChild variant={variant}><a href={href}>{children}</a></Button>;
 }
 
 function Hero() {

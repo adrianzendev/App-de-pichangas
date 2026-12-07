@@ -1,7 +1,8 @@
 import { forwardRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { NightIconButton, NightInput, type NightInputProps } from "@/components/pichangas/night-controls";
+import { NightInput, type NightInputProps } from "@/components/pichangas/night-controls";
 import { cn } from "@/lib/utils";
+import { IconButton } from "@/components/ui/icon-button";
 
 type AuthPasswordInputProps = Omit<NightInputProps, "type" | "shape"> & { toggleTestId?: string };
 
@@ -11,15 +12,15 @@ export const AuthPasswordInput = forwardRef<HTMLInputElement, AuthPasswordInputP
   return (
     <div className="relative">
       <NightInput ref={ref} type={show ? "text" : "password"} className={cn("pr-14", className)} {...props} />
-      <NightIconButton
-        tone="ghost"
+      <IconButton
+        variant="ghost"
         aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}
         data-testid={toggleTestId}
         onClick={() => setShow((v) => !v)}
         className="absolute right-1 top-1/2 -translate-y-1/2"
       >
         {show ? <EyeOff className="size-icon-md" aria-hidden /> : <Eye className="size-icon-md" aria-hidden />}
-      </NightIconButton>
+      </IconButton>
     </div>
   );
 });

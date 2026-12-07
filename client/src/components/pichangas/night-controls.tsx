@@ -11,23 +11,6 @@ import { cn } from "@/lib/utils";
 // El foco de botones, chips y enlaces vive en components/ui/control-styles (fuente unica).
 export { RING };
 
-export function NightCompactOutlineButton({ asChild, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }) {
-  const Component = asChild ? Slot : "button";
-
-  return (
-    <Component
-      type={asChild ? undefined : "button"}
-      className={cn(
-        "relative flex h-8 shrink-0 items-center gap-1 rounded-full border border-pitch bg-night-lowest px-4 text-label font-bold text-night-text transition-colors duration-fast before:absolute before:-inset-y-1 before:inset-x-0 hover:bg-night-high [&_svg]:size-icon-sm",
-        RING,
-        className,
-      )}
-      data-ui="NightCompactOutlineButton"
-      {...props}
-    />
-  );
-}
-
 /** Foco de campos: anillo pegado al borde. */
 const FIELD_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch";
 /** Estado de error de un campo (por `invalid` o `aria-invalid`): borde y halo en el rojo del tema. */
@@ -109,39 +92,6 @@ export const NightCheckbox = forwardRef<HTMLInputElement, Omit<InputHTMLAttribut
 });
 
 // ───────────── Botones ─────────────
-
-const ICON_TONE = {
-  /** Sobre la pagina: tarjeta con hover. */
-  surface: "bg-night-low text-night-text hover:bg-night-high disabled:hover:bg-night-low",
-  /** Un escalon mas fuerte (selector de cupos). */
-  soft: "bg-night-highest text-night-text hover:bg-night-high disabled:hover:bg-night-highest",
-  /** Accion principal (enviar). */
-  pitch: "bg-brand text-brand-on hover:bg-brand-strong disabled:hover:bg-brand",
-  /** Sin fondo (avatar de la cabecera). */
-  ghost: "hover:bg-night-low disabled:hover:bg-transparent",
-} as const;
-// `sm` se ve de 32px pero su zona tactil mide 48px (before:-inset-2): sin cambiar el diseno. `lg` (48px) acompana a un campo de 48px.
-const ICON_SIZE = { sm: "size-8 before:absolute before:-inset-2", md: "size-10", lg: "size-12" } as const;
-
-export interface NightIconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  tone?: keyof typeof ICON_TONE;
-  size?: keyof typeof ICON_SIZE;
-  /** Obligatorio: un boton de solo icono no tiene texto. */
-  "aria-label": string;
-}
-
-/** Boton redondo de solo icono (volver, enviar, quitar/agregar un cupo, filtros). */
-export const NightIconButton = forwardRef<HTMLButtonElement, NightIconButtonProps>(function NightIconButton({ tone = "surface", size = "md", className, type = "button", ...props }, ref) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      className={cn("relative inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50", RING, ICON_TONE[tone], ICON_SIZE[size], className)}
-      data-ui="NightIconButton"
-      {...props}
-    />
-  );
-});
 
 /** Accion de texto sin caja ("Limpiar", "Ordenar", la ciudad). Tambien es el disparador de los menus. La zona tactil mide 40px aunque el texto sea mas bajo. */
 export const NightLinkButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(function NightLinkButton({ className, type = "button", ...props }, ref) {

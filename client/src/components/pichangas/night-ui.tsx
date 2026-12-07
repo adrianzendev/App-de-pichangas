@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { type ButtonHTMLAttributes, type ReactNode } from "react";
 import { ChevronDown, MapPin } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { NightLinkButton, RING } from "@/components/pichangas/night-controls";
@@ -143,48 +143,6 @@ export function NightEmpty({ icon, title, description, action, tone }: { icon: R
     </div>
   );
 }
-
-type ButtonVariant = "primary" | "secondary" | "danger";
-const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  /** Accion principal: amarillo de marca. */
-  primary: "bg-brand text-brand-on hover:bg-brand-strong disabled:hover:bg-brand",
-  /** Accion secundaria (Cancelar, Volver, Quitar). */
-  secondary: "bg-night-high text-night-text hover:bg-night-highest disabled:hover:bg-night-high",
-  /** Accion destructiva (Cerrar sesion, Eliminar): contorno rojo. */
-  danger: "border border-night-border bg-transparent text-error-fg hover:bg-error-bg disabled:hover:bg-transparent",
-};
-
-interface PitchButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  /** "sm": 40px y texto de etiqueta, para acciones secundarias dentro de una fila o tarjeta. */
-  size?: "md" | "sm";
-  /** Muestra un spinner, anuncia aria-busy y bloquea el clic (el texto se mantiene: p. ej. "Guardando…"). */
-  isLoading?: boolean;
-}
-
-/** Boton del tema: 48px y 16px negrita (size "sm": 40px). variant: primary (amarillo), secondary (gris) o danger (contorno rojo). */
-export const PitchButton = forwardRef<HTMLButtonElement, PitchButtonProps>(function PitchButton({ variant = "primary", size = "md", isLoading, disabled, className, children, ...props }, ref) {
-  return (
-    <button
-      ref={ref}
-      type="button"
-      data-ui="PitchButton"
-      disabled={disabled || isLoading}
-      aria-busy={isLoading || undefined}
-      className={cn(
-        "inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 text-body font-bold transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50",
-        RING,
-        BUTTON_VARIANT[variant],
-        size === "sm" && "h-10 px-4 text-label",
-        className,
-      )}
-      {...props}
-    >
-      {isLoading && <Spinner size="sm" />}
-      {children}
-    </button>
-  );
-});
 
 /** Ancho de lectura de las pantallas de formulario y detalle (perfil, pase, pago, partido): 672px centrado. Las listas ocupan toda la columna. */
 export const PAGE_NARROW = "mx-auto w-full max-w-content";

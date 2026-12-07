@@ -1,7 +1,8 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { NightLinkButton } from '@/components/pichangas/night-controls';
-import { NightEmpty, PitchButton } from '@/components/pichangas/night-ui';
+import { NightEmpty } from '@/components/pichangas/night-ui';
+import { Button } from "@/components/ui/button";
 
 interface Props {
   children: ReactNode;
@@ -57,8 +58,8 @@ export class ErrorBoundary extends Component<Props, State> {
             action={
               <div className="flex max-w-lg flex-col items-center gap-3">
                 <div className="flex flex-wrap justify-center gap-3">
-                  <PitchButton onClick={this.handleRetry}>Reintentar</PitchButton>
-                  <PitchButton variant="secondary" onClick={() => window.location.reload()}>Recargar página</PitchButton>
+                  <Button onClick={this.handleRetry}>Reintentar</Button>
+                  <Button variant="secondary" onClick={() => window.location.reload()}>Recargar página</Button>
                 </div>
                 <NightLinkButton onClick={this.toggleDetails} aria-expanded={showDetails} className="underline">
                   {showDetails ? 'Ocultar detalles' : 'Ver detalles del error'}

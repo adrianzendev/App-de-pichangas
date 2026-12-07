@@ -1,5 +1,5 @@
-// <Button className> no puede fijar tamano propio (h-N, px-N, py-N, text-xs...): usar size= del Button
-// (xs, sm, default, lg, xl, icon, icon-sm en components/ui/button.tsx). Filas de menu con h-auto quedan fuera.
+// <Button className> no puede fijar tamano propio (h-N, px-N, py-N, text-xs...): usar size= del Button (xs, sm, md en
+// components/ui/button.tsx; IconButton: sm, md, lg). Filas de menu con h-auto quedan fuera.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { walkFiles } from "./_lib.mjs";

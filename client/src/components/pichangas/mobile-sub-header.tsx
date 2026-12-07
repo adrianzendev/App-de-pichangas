@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useLocation } from "wouter";
-import { NightIconButton } from "@/components/pichangas/night-controls";
+
 import { backTarget, leaveWith } from "@/lib/nav-origin";
+import { IconButton } from "@/components/ui/icon-button";
 
 /**
  * Cabecera de las pantallas completas del movil (detalle del partido, pago, pase): volver + titulo. UNA sola cabecera y UNA politica
@@ -13,9 +14,9 @@ export function MobileSubHeader({ title, onBack, children }: { title: string; /*
   const [, setLocation] = useLocation();
   return (
     <header className="sticky top-0 z-sticky flex h-16 items-center gap-2 bg-night/90 px-page-h shadow-night-bar">
-      <NightIconButton aria-label="Volver" onClick={() => leaveWith(onBack ?? (() => setLocation(backTarget())))}>
+      <IconButton aria-label="Volver" onClick={() => leaveWith(onBack ?? (() => setLocation(backTarget())))}>
         <ArrowLeft className="size-icon-lg" aria-hidden />
-      </NightIconButton>
+      </IconButton>
       <h1 className="min-w-0 flex-1 truncate text-body font-semibold text-night-text">{title}</h1>
       {children}
     </header>

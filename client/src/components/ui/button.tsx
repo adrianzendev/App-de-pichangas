@@ -1,79 +1,77 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
-import { cva, type VariantProps } from "class-variance-authority"
-import { Loader2 } from "lucide-react"
-
+import { Spinner } from "@/components/ui/spinner"
+import { PRESS, RING } from "@/components/ui/control-styles"
 import { cn } from "@/lib/utils"
 
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-label font-medium transition duration-fast active:scale-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary-600 text-white hover:bg-primary-700",
-        secondary: "bg-white text-primary-600 border border-primary-600 hover:bg-gray-50",
-        destructive: "bg-error text-white hover:opacity-90",
-        // Accion peligrosa secundaria (Eliminar cuenta, Eliminar en un detalle): sin relleno en reposo; al pasar el cursor, fondo rojo suave.
-        "destructive-outline": "border border-error text-error-fg hover:bg-error-bg",
-        ghost: "hover:bg-gray-100 text-gray-700",
-        outline: "border border-field bg-white hover:bg-gray-50 text-gray-900",
-        link: "text-primary-600 underline-offset-4 hover:text-primary-700 hover:underline",
-        // Tema Pichanga Black (jugador, /play): verde electrico sobre fondo oscuro. Radio md (12px), igual que PitchButton, las tarjetas y las filas.
-        pitch: "rounded-full bg-brand font-bold text-brand-on hover:bg-brand-strong focus-visible:ring-pitch focus-visible:ring-offset-night-container",
-        // Tema Pichanga Black, accion secundaria: solo borde y texto en el acento (sin relleno). Sin relleno tampoco al estar activo: con aria-pressed el borde se engrosa (1px extra por dentro, sin mover el diseño) y lleva check.
-        // Tema Pichanga Black, accion de salida o peligro (Cerrar sesion): solo borde y texto en el rojo del tema (crimson).
-        // Tema Pichanga Black, accion secundaria con relleno suave (Partido cancelado, Salir de suplentes).
-        "night-secondary": "rounded-full bg-night-highest font-bold text-night-text hover:bg-night-high focus-visible:ring-pitch focus-visible:ring-offset-night",
-        "crimson-outline": "rounded-full border border-crimson bg-transparent font-bold text-crimson hover:bg-crimson/10 focus-visible:ring-crimson focus-visible:ring-offset-night",
-        // Estilo plano: accion secundaria con relleno negro (Unirme).
-        "pitch-solid": "rounded-full bg-pitch font-bold text-pitch-on hover:bg-pitch-strong focus-visible:ring-pitch focus-visible:ring-offset-night-low",
-        "pitch-outline": "rounded-full border border-pitch bg-transparent font-bold text-pitch hover:bg-pitch/5 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-pitch focus-visible:ring-pitch focus-visible:ring-offset-night-container",
-      },
-      size: {
-        default: "h-11 px-5 py-3",
-        xs: "h-10 px-3",
-        // Accion dentro de una fila de lista (p. ej. "Separar ahora" en la plantilla): 32px, texto de 12px.
-        compact: "relative h-8 px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0",
-        sm: "h-10 px-4 py-2",
-        touch: "h-10 px-3",
-        lg: "h-12 px-6 py-3",
-        xl: "h-14 px-6 py-3 text-base",
-        // Accion principal del menu de escritorio (estilo X, "Postear"): 56px de alto, texto de 16px en negrita.
-        xxl: "h-14 px-6 py-3 text-body font-bold",
-        icon: "h-10 w-10",
-        "icon-sm": "h-10 w-10 p-0",
-        // Solo icono, de 20px (cabeceras, volver, chat, menus): el resto de tamanos lo deja en 16px.
-        "icon-lg": "h-10 w-10 p-0 [&_svg]:size-5",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  }
-)
+// Boton UNICO de toda la app (jugador, host, admin, acceso y pagina publica). Las pantallas eligen `variant` y `size`;
+// no pasan alto, radio, padding ni peso por className (check:button-sizes lo vigila).
 
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+const VARIANT = {
+  /** Accion principal: relleno amarillo de marca. Una por pantalla. */
+  primary: "bg-brand text-brand-on hover:bg-brand-strong",
+  /** Accion secundaria con relleno gris (Cancelar, Volver, Quitar). */
+  secondary: "bg-night-high text-night-text hover:bg-night-highest",
+  /** Accion secundaria con borde, sin relleno (acciones de fila, Copiar, Ingresar). */
+  outline: "border border-night-border bg-night-lowest text-night-text hover:bg-gray-50",
+  /** Sin fondo: filas de lista y acciones terciarias. */
+  ghost: "text-night-text hover:bg-night-low",
+  /** Confirmar algo destructivo (Eliminar cuenta en el paso final): relleno rojo. */
+  danger: "bg-error text-white hover:opacity-90",
+  /** Accion destructiva sin confirmar aun (Cerrar sesion, Eliminar): contorno con texto rojo. */
+  "danger-outline": "border border-night-border bg-transparent text-error-fg hover:bg-error-bg",
+  /** Enlace con forma de boton: solo texto subrayado al pasar el cursor. */
+  link: "text-night-text underline-offset-4 hover:underline",
+} as const
+
+const SIZE = {
+  /** Accion principal y de formulario: 48px. */
+  md: "h-12 px-5 text-body",
+  /** Accion secundaria dentro de una fila o tarjeta: 40px. */
+  sm: "h-10 px-4 text-label",
+  /** Tablas y filas densas: se ve de 32px y su zona tactil mide 40px. */
+  xs: "relative h-8 px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0",
+} as const
+
+export type ButtonVariant = keyof typeof VARIANT
+export type ButtonSize = keyof typeof SIZE
+
+/** Clases de un boton, para piezas que no pueden usar el componente (accion de un AlertDialog o de un toast). */
+export function buttonVariants({ variant = "primary", size = "md" }: { variant?: ButtonVariant; size?: ButtonSize } = {}) {
+  return cn(
+    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition duration-fast disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+    RING,
+    PRESS,
+    VARIANT[variant],
+    variant === "link" ? "h-auto px-0" : SIZE[size],
+  )
+}
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant
+  size?: ButtonSize
+  /** Renderiza el hijo (un <a> o <Link>) con el estilo del boton. */
   asChild?: boolean
+  /** Muestra un spinner, anuncia aria-busy y bloquea el clic (el texto se mantiene: p. ej. "Guardando…"). */
   isLoading?: boolean
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, isLoading = false, disabled, children, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, isLoading = false, disabled, children, type, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        type={asChild ? undefined : (type ?? "button")}
+        className={cn(buttonVariants({ variant, size }), className)}
         disabled={disabled || isLoading}
+        aria-busy={isLoading || undefined}
         data-ui="Button"
         {...props}
       >
         {asChild ? children : (
           <>
-            {isLoading && <Loader2 className="animate-spin" />}
+            {isLoading && <Spinner size="sm" />}
             {children}
           </>
         )}
@@ -83,4 +81,4 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 )
 Button.displayName = "Button"
 
-export { Button, buttonVariants }
+export { Button }

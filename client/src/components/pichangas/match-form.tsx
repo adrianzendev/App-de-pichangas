@@ -5,7 +5,7 @@ import { DateTimeField } from "@/components/ui/datetime-field";
 import { AdminFormDialog, AdminInput, AdminSelect } from "@/components/pichangas/admin-ui";
 import { MatchCoverField } from "@/components/pichangas/match-cover-field";
 import { NightField, NightTextarea } from "@/components/pichangas/night-controls";
-import { PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { PAGE_NARROW } from "@/components/pichangas/night-ui";
 import { AdminMatchRoster } from "@/components/pichangas/admin-match-roster";
 import { cn } from "@/lib/utils";
 import { FORMAT_LABEL, GENDER_LABEL, LEVEL_LABEL } from "@/lib/pichangas";
@@ -13,6 +13,7 @@ import type { AdminMatch, AdminMatchInput, AdminVenue } from "@/lib/admin-pichan
 import { MATCH_DESCRIPTION_MAX, MATCH_LIMITS, MATCH_MAPS_URL_MAX } from "@shared/limits";
 import { venueAddressLink } from "@/lib/pichangas";
 import { isoToLimaInput, limaInputToIso } from "@/lib/date-format";
+import { Button } from "@/components/ui/button";
 
 const { durationMinutes: DURATION, maxPlayers: PLAYERS, pricePerPlayer: PRICE } = MATCH_LIMITS;
 
@@ -180,8 +181,8 @@ export function MatchFormPage({ match = null, venues, saving, submitLabel, onCan
     <form onSubmit={submit} noValidate className={cn(PAGE_NARROW, "space-y-field-gap")} aria-label="Datos del partido" data-testid="match-form-page">
       <MatchFields form={form} venues={venues} match={match} />
       <div className="flex gap-2 pt-2">
-        <PitchButton variant="secondary" className="flex-1" onClick={onCancel}>Cancelar</PitchButton>
-        <PitchButton type="submit" className="flex-1" isLoading={saving}>{saving ? "Guardando…" : submitLabel}</PitchButton>
+        <Button variant="secondary" className="flex-1" onClick={onCancel}>Cancelar</Button>
+        <Button type="submit" className="flex-1" isLoading={saving}>{saving ? "Guardando…" : submitLabel}</Button>
       </div>
     </form>
   );

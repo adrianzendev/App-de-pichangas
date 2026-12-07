@@ -3,13 +3,14 @@ import { useLocation } from "wouter";
 import { ChatsIcon, GeneralChatAvatar } from "@/components/pichangas/no-matches-icon";
 import { GeneralChat, MatchChat } from "@/components/pichangas/match-chat";
 import { NightListRow } from "@/components/pichangas/night-controls";
-import { NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
+import { NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
 import { ChatRowSkeleton, LoadError, NightScreen } from "@/components/pichangas/night-states";
 import { MobileSubHeader } from "@/components/pichangas/mobile-sub-header";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { LIMA_TZ, fmtDateShort } from "@/lib/date-format";
 import { coverOf, coverPhotos, dayLabel, hasEnded, time12Label, useChatPreviews, useMyMatches, type ChatPreview, type MatchSummary } from "@/lib/pichangas";
+import { Button } from "@/components/ui/button";
 
 interface ChatsViewProps {
   /** Id (corto) del partido abierto, o "general"; sin id, en escritorio se abre el primero y en movil se ve la lista. */
@@ -76,7 +77,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
             icon={<ChatsIcon />}
             title="Aún no tienes chats de pichangas"
             description="Cuando pagues tu entrada de un partido, su chat del equipo aparece aquí."
-            action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</PitchButton>}
+            action={<Button onClick={() => setLocation(PLAY_ROUTES.feed)}>Buscar partidos</Button>}
           />
         </li>
       )}
@@ -84,7 +85,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   );
 
   const chat = notAvailable
-    ? <NightEmpty icon={<ChatsIcon />} title="Ese chat no está disponible" description="Solo ves los chats de las pichangas en las que estás inscrito." action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.chats)}>Ver mis chats</PitchButton>} />
+    ? <NightEmpty icon={<ChatsIcon />} title="Ese chat no está disponible" description="Solo ves los chats de las pichangas en las que estás inscrito." action={<Button onClick={() => setLocation(PLAY_ROUTES.chats)}>Ver mis chats</Button>} />
     : showGeneral
       ? <GeneralChat me={me} fill />
       : selected && <MatchChat key={selected.id} matchId={selected.id} me={me} fill />;

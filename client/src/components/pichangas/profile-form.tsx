@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMutation } from "@tanstack/react-query";
 import { NightField, NightInput, NightTextarea } from "@/components/pichangas/night-controls";
-import { NightHeading, PitchButton } from "@/components/pichangas/night-ui";
+import { NightHeading } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { GeoFields } from "@/components/pichangas/geo-fields";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, birthDateRange, useHostProfile, usePlayerProfile, type PlayerGender, type PlayerPosition } from "@/lib/pichangas";
 import { fmtLima } from "@/lib/date-format";
 import { ALIAS_MAX, BIO_MAX, EMAIL_MAX, PHONE_DIGITS, USER_NAME_MAX } from "@shared/limits";
+import { Button } from "@/components/ui/button";
 
 /** Selector con el tema night (el de ui/select es blanco). */
 const SELECT_CLASS = "border-night-border bg-night-lowest text-night-text hover:bg-night-low focus-visible:border-night-border focus-visible:ring-pitch";
@@ -230,9 +231,9 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
       )}
 
       <div className="space-y-2">
-        <PitchButton type="submit" className="w-full" disabled={!ready || !dirty} isLoading={save.isPending} aria-describedby={saveReason ? saveReasonId : undefined}>
+        <Button type="submit" className="w-full" disabled={!ready || !dirty} isLoading={save.isPending} aria-describedby={saveReason ? saveReasonId : undefined}>
           {save.isPending ? "Guardando…" : "Guardar cambios"}
-        </PitchButton>
+        </Button>
         {saveReason && !save.isPending && <p id={saveReasonId} className="text-center text-caption text-night-muted">{saveReason}</p>}
       </div>
     </form>

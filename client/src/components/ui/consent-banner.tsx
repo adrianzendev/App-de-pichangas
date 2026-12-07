@@ -30,8 +30,8 @@ export function ConsentBanner() {
           <Link href={ROUTES.privacy} className="font-bold underline">Política de privacidad</Link>
         </p>
         <div className="mt-3 flex gap-2">
-          <Button variant="night-secondary" size="default" className="flex-1" onClick={() => choose("denied")}>Rechazar</Button>
-          <Button variant="pitch" size="default" className="flex-1" onClick={() => choose("granted")}>Aceptar</Button>
+          <Button variant="secondary" className="flex-1" onClick={() => choose("denied")}>Rechazar</Button>
+          <Button variant="primary" className="flex-1" onClick={() => choose("granted")}>Aceptar</Button>
         </div>
       </div>
     </section>

@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AdminField, AdminFormDialog, AdminTextarea } from "@/components/pichangas/admin-ui";
 import { MatchCard } from "@/components/pichangas/match-card";
 import { NightTabs } from "@/components/pichangas/night-controls";
-import { NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
+import { NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
 import { LoadError, NightScreen, NightSkeleton } from "@/components/pichangas/night-states";
 import { surfaceClass } from "@/components/pichangas/surface";
 import { pluralizeEs } from "@/lib/pluralize";
@@ -17,6 +17,7 @@ import { toast } from "@/hooks/use-toast";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { hasEnded, hasStarted, priceLabel, useHostDashboard, usePlayerProfile, useUpdateMatchDescription, type HostMatch } from "@/lib/pichangas";
+import { Button } from "@/components/ui/button";
 
 const refreshMatches = () => {
   void invalidateMatches(queryClient);
@@ -90,7 +91,7 @@ export function HostView() {
           icon={<UserCog className="size-icon-empty" />}
           title="Tu perfil de anfitrión no está activo"
           description="El administrador activa el perfil de anfitrión. Con él puedes crear y organizar partidos."
-          action={<PitchButton onClick={() => setLocation(PLAY_ROUTES.feed)}>Explorar pichangas</PitchButton>}
+          action={<Button onClick={() => setLocation(PLAY_ROUTES.feed)}>Explorar pichangas</Button>}
         />
       </NightScreen>
     );
@@ -122,10 +123,10 @@ export function HostView() {
     <NightScreen>
       <div className="flex items-center justify-between gap-3">
         <NightHeading>Mis partidos</NightHeading>
-        <PitchButton onClick={() => setLocation(PLAY_ROUTES.hostNew)} data-testid="host-new-match">
+        <Button onClick={() => setLocation(PLAY_ROUTES.hostNew)} data-testid="host-new-match">
           <CalendarPlus className="size-icon-md" aria-hidden />
           Crear partido
-        </PitchButton>
+        </Button>
       </div>
 
       <section aria-label="Resumen" className="grid grid-cols-2 gap-grid-gap lg:grid-cols-4" data-testid="host-stats">
@@ -146,7 +147,7 @@ export function HostView() {
           icon={<CalendarPlus className="size-icon-empty" />}
           title={tab === "upcoming" ? "No tienes partidos próximos" : tab === "live" ? "No hay partidos en juego ahora" : tab === "played" ? "Todavía no jugaste partidos" : "No cancelaste ningún partido"}
           description={tab === "upcoming" ? "Crea tu primer partido: elige la cancha, el día, las entradas y la cuota." : undefined}
-          action={tab === "upcoming" ? <PitchButton onClick={() => setLocation(PLAY_ROUTES.hostNew)}>Crear partido</PitchButton> : undefined}
+          action={tab === "upcoming" ? <Button onClick={() => setLocation(PLAY_ROUTES.hostNew)}>Crear partido</Button> : undefined}
         />
       ) : (
         <div className="grid grid-cols-1 gap-grid-gap lg:grid-cols-2">
@@ -160,11 +161,11 @@ export function HostView() {
                 <span className="font-bold text-night-text">{priceLabel(m.revenue)}</span> cobrado
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <PitchButton variant="secondary" size="sm" onClick={() => setLocation(PLAY_ROUTES.match(m))}>Ver plantilla</PitchButton>
-                <PitchButton variant="secondary" size="sm" onClick={() => openDescription(m)}>
+                <Button variant="secondary" size="sm" onClick={() => setLocation(PLAY_ROUTES.match(m))}>Ver plantilla</Button>
+                <Button variant="secondary" size="sm" onClick={() => openDescription(m)}>
                   {m.description ? "Editar descripción" : "Agregar descripción"}
-                </PitchButton>
-                {tab === "upcoming" && <PitchButton variant="danger" size="sm" onClick={() => setToCancel(m)}>Cancelar partido</PitchButton>}
+                </Button>
+                {tab === "upcoming" && <Button variant="danger-outline" size="sm" onClick={() => setToCancel(m)}>Cancelar partido</Button>}
               </div>
             </div>
           ))}

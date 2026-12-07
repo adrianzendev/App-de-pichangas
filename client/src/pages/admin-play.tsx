@@ -6,10 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, CircleDollarSign, Receipt, Search, Wallet, Gauge, Globe2, LayoutDashboard, SlidersHorizontal, ListChecks, MapPin, ScrollText, Users, type LucideIcon, Settings } from "lucide-react";
 import { ListScreen } from "@/components/ui/list-screen";
 import { PageLoader } from "@/components/ui/spinner";
-import {
-  AdminActionsTd, AdminActionsTh, AdminBadge, AdminButton, AdminConfirm, AdminHeader, AdminMetric, AdminPanel, AdminPills, AdminSub,
-  AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute,
-} from "@/components/pichangas/admin-ui";
+import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminHeader, AdminMetric, AdminPanel, AdminPills, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { NightHeading } from "@/components/pichangas/night-ui";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -40,6 +37,7 @@ import { getTimeAgo } from "@/lib/connection-utils";
 import { fmtDateShort, LIMA_TZ } from "@/lib/date-format";
 import { pluralizeEs } from "@/lib/pluralize";
 import { errorText, formNotices, resultToasts } from "@/lib/mutation-toasts";
+import { Button } from "@/components/ui/button";
 
 const NAV: ShellItem[] = [
   { id: "overview", label: "Resumen", icon: LayoutDashboard, path: ADMIN_ROUTES.overview },
@@ -106,7 +104,7 @@ function OverviewView() {
             </p>
             <p className="text-body text-night-muted">Aparecen en la app cuando las apruebas.</p>
           </div>
-          <AdminButton onClick={() => setLocation(ADMIN_ROUTES.venues)}>Revisar canchas</AdminButton>
+          <Button variant="secondary" onClick={() => setLocation(ADMIN_ROUTES.venues)}>Revisar canchas</Button>
         </AdminPanel>
       )}
 
@@ -220,11 +218,11 @@ function MatchesView() {
           <Search className="pointer-events-none absolute left-4 top-1/2 size-icon-lg -translate-y-1/2 text-night-muted" aria-hidden />
           <NightInput shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por id, título o cancha" aria-label="Buscar partidos" className="pl-11" data-testid="admin-match-search" />
         </div>
-        <AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-match-new">Nuevo partido</AdminButton>
+        <Button variant="primary" onClick={() => setForm(null)} data-testid="admin-match-new">Nuevo partido</Button>
       </div>
       <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={7} onRetry={() => refetch()} retrying={isRefetching}
         emptyTitle={query || filter !== "all" ? "No hay partidos con este filtro" : "Aún no hay partidos"}
-        emptyAction={query || filter !== "all" ? <AdminButton onClick={() => { setQuery(""); setFilter("all"); }}>Ver todos</AdminButton> : <AdminButton tone="pitch" onClick={() => setForm(null)}>Nuevo partido</AdminButton>}>
+        emptyAction={query || filter !== "all" ? <Button variant="secondary" onClick={() => { setQuery(""); setFilter("all"); }}>Ver todos</Button> : <Button variant="primary" onClick={() => setForm(null)}>Nuevo partido</Button>}>
         <AdminTable minWidth={960}>
           <AdminThead>
             <tr><AdminTh>Partido</AdminTh><AdminTh>Cancha</AdminTh><AdminTh>Anfitrión</AdminTh><AdminTh align="center">Entradas</AdminTh><AdminTh align="right">Cuota</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
@@ -250,10 +248,10 @@ function MatchesView() {
                   <AdminTd><MatchStatusBadge m={m} /></AdminTd>
                   <AdminActionsTd>
                     <div className="flex justify-end gap-2">
-                      <AdminButton compact onClick={() => copyMatchLink(m)} data-testid={`admin-match-link-${m.id}`}>Copiar enlace</AdminButton>
-                      <AdminButton compact onClick={() => setForm(m)}>Editar</AdminButton>
-                      {canCancel && <AdminButton compact onClick={() => setTarget(m)}>Cancelar</AdminButton>}
-                      <AdminButton compact tone="danger" onClick={() => setToDelete(m)}>Eliminar</AdminButton>
+                      <Button variant="secondary" size="xs" onClick={() => copyMatchLink(m)} data-testid={`admin-match-link-${m.id}`}>Copiar enlace</Button>
+                      <Button variant="secondary" size="xs" onClick={() => setForm(m)}>Editar</Button>
+                      {canCancel && <Button variant="secondary" size="xs" onClick={() => setTarget(m)}>Cancelar</Button>}
+                      <Button variant="danger-outline" size="xs" onClick={() => setToDelete(m)}>Eliminar</Button>
                     </div>
                   </AdminActionsTd>
                 </AdminTr>
@@ -319,9 +317,9 @@ function VenuesView() {
 
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
-      <div className="flex justify-end"><AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-venue-new">Nueva cancha</AdminButton></div>
+      <div className="flex justify-end"><Button variant="primary" onClick={() => setForm(null)} data-testid="admin-venue-new">Nueva cancha</Button></div>
       <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={7} onRetry={() => refetch()} retrying={isRefetching}
-        emptyTitle="Aún no hay canchas" emptyAction={<AdminButton tone="pitch" onClick={() => setForm(null)}>Nueva cancha</AdminButton>}>
+        emptyTitle="Aún no hay canchas" emptyAction={<Button variant="primary" onClick={() => setForm(null)}>Nueva cancha</Button>}>
         <AdminTable minWidth={960}>
           <AdminThead>
             <tr><AdminTh>Cancha</AdminTh><AdminTh>Ubicación</AdminTh><AdminTh>Superficie</AdminTh><AdminTh align="right">Por hora</AdminTh><AdminTh align="center">Partidos</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
@@ -336,11 +334,11 @@ function VenuesView() {
                 <AdminTd align="center" tone="secondary">{v.matchCount}</AdminTd>
                 <AdminTd>{v.isActive ? <AdminBadge tone="success">Activa</AdminBadge> : <AdminBadge tone="info">En revisión</AdminBadge>}</AdminTd>
                 <AdminActionsTd>
-                  <AdminButton compact onClick={() => setForm(v)}>Editar</AdminButton>
+                  <Button variant="secondary" size="xs" onClick={() => setForm(v)}>Editar</Button>
                   {v.isActive
-                    ? <AdminButton compact onClick={() => setActive(v, false)}>Desactivar</AdminButton>
-                    : <AdminButton compact tone="pitch" onClick={() => setActive(v, true)}>Aprobar</AdminButton>}
-                  <AdminButton compact tone="danger" onClick={() => setToDelete(v)}>Eliminar</AdminButton>
+                    ? <Button variant="secondary" size="xs" onClick={() => setActive(v, false)}>Desactivar</Button>
+                    : <Button variant="primary" size="xs" onClick={() => setActive(v, true)}>Aprobar</Button>}
+                  <Button variant="danger-outline" size="xs" onClick={() => setToDelete(v)}>Eliminar</Button>
                 </AdminActionsTd>
               </AdminTr>
             ))}
@@ -448,12 +446,12 @@ function PlayersView({ scope = "players" }: { scope?: UserScope }) {
     // Las acciones de la cuenta viven en la ficha. En la de un anfitrion el perfil se desactiva con su propio selector.
     const actions = form && (
       <>
-        <AdminButton onClick={() => viewAs(form)} isLoading={viewing === form.id} title="Ver la app como este usuario (solo lectura)">{viewing === form.id ? "Entrando…" : "Ver como"}</AdminButton>
-        {scope !== "hosts" && <AdminButton disabled={setHost.isPending} onClick={() => toggleHost(form)}>{form.isHost ? "Quitar anfitrión" : "Hacer anfitrión"}</AdminButton>}
+        <Button variant="secondary" onClick={() => viewAs(form)} isLoading={viewing === form.id} title="Ver la app como este usuario (solo lectura)">{viewing === form.id ? "Entrando…" : "Ver como"}</Button>
+        {scope !== "hosts" && <Button variant="secondary" disabled={setHost.isPending} onClick={() => toggleHost(form)}>{form.isHost ? "Quitar anfitrión" : "Hacer anfitrión"}</Button>}
         {form.status === "suspended"
-          ? <AdminButton tone="pitch" onClick={() => apply(form, "active")}>Reactivar</AdminButton>
-          : <AdminButton onClick={() => setTarget(form)}>Suspender</AdminButton>}
-        <AdminButton tone="danger" onClick={() => setToDelete(form)}>Eliminar</AdminButton>
+          ? <Button variant="primary" onClick={() => apply(form, "active")}>Reactivar</Button>
+          : <Button variant="secondary" onClick={() => setTarget(form)}>Suspender</Button>}
+        <Button variant="danger-outline" onClick={() => setToDelete(form)}>Eliminar</Button>
       </>
     );
     return (
@@ -464,7 +462,7 @@ function PlayersView({ scope = "players" }: { scope?: UserScope }) {
     );
   }
 
-  const newButton = <AdminButton tone="pitch" onClick={() => setForm(null)} data-testid="admin-player-new">Nuevo {noun.one}</AdminButton>;
+  const newButton = <Button variant="primary" onClick={() => setForm(null)} data-testid="admin-player-new">Nuevo {noun.one}</Button>;
 
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">

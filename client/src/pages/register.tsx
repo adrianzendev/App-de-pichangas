@@ -24,9 +24,10 @@ import { emailSchema, newPasswordSchema } from "@/lib/auth-schemas";
 import { AuthPasswordInput } from "@/components/auth/auth-password-field";
 import { LegalLinks } from "@/components/auth/legal-links";
 import { NightField, NightLinkButton } from "@/components/pichangas/night-controls";
-import { PitchButton } from "@/components/pichangas/night-ui";
+
 import { authFetch } from "@/lib/auth-fetch";
 import { trackEvent } from "@/lib/pixel";
+import { Button } from "@/components/ui/button";
 
 const registerSchema = z.object({
   email: emailSchema,
@@ -116,7 +117,7 @@ export default function Register() {
             <p className="font-bold">¿No recibiste el email?</p>
             <p>Revisa tu carpeta de spam. Puede tardar unos minutos.</p>
           </>}
-          actions={<PitchButton className="w-full" onClick={() => setLocation(ROUTES.login)}>Ir a iniciar sesión</PitchButton>}
+          actions={<Button className="w-full" onClick={() => setLocation(ROUTES.login)}>Ir a iniciar sesión</Button>}
         >
           Te enviamos un enlace de confirmación a <span className="font-bold text-night-text">{registeredEmail}</span>.
           Haz clic en el enlace para confirmar tu cuenta y luego inicia sesión.
@@ -171,9 +172,9 @@ export default function Register() {
 
             {error && <AuthAlert>{error}</AuthAlert>}
 
-            <PitchButton type="submit" isLoading={isSubmitting} className="w-full" data-testid="button-submit">
+            <Button type="submit" isLoading={isSubmitting} className="w-full" data-testid="button-submit">
               {isSubmitting ? "Creando cuenta…" : "Crear cuenta"}
-            </PitchButton>
+            </Button>
 
             <AuthBackLink label="Otras formas de registrarme" onClick={() => { setError(""); setMethod("options"); }} />
           </form>

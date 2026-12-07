@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AdminButton, AdminConfirm } from "@/components/pichangas/admin-ui";
+import { AdminConfirm } from "@/components/pichangas/admin-ui";
 import { RING } from "@/components/pichangas/night-controls";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -9,6 +9,7 @@ import { errorText } from "@/lib/mutation-toasts";
 import { HOLD_MINUTES } from "@/lib/pichangas";
 import { pluralizeEs } from "@/lib/pluralize";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 const statusBadge = (p: AdminMatchPlayer) => p.status === "waitlist" ? <Badge variant="neutral">Suplente</Badge>
   : p.receiptStatus === "pending" ? <Badge variant="outline">En verificación</Badge>
@@ -56,7 +57,7 @@ export function AdminMatchRoster({ matchId }: { matchId: string }) {
         : isError ? (
           <div className="flex items-center gap-3">
             <p className="text-label text-night-muted">No se pudieron cargar los inscritos.</p>
-            <AdminButton compact onClick={() => refetch()}>Reintentar</AdminButton>
+            <Button variant="secondary" size="xs" onClick={() => refetch()}>Reintentar</Button>
           </div>
         )
         : players.length === 0 ? <p className="text-label text-night-muted">Todavía no hay jugadores inscritos.</p>
@@ -93,11 +94,11 @@ export function AdminMatchRoster({ matchId }: { matchId: string }) {
                           Ver comprobante
                         </a>
                       )}
-                      <AdminButton compact tone="pitch" disabled={busy} onClick={() => runReview(p, "approve")} aria-label={`Aprobar pago de ${p.name}`}>Aprobar pago</AdminButton>
-                      <AdminButton compact tone="danger" disabled={busy} onClick={() => setToReject(p)} aria-label={`Rechazar pago de ${p.name}`}>Rechazar</AdminButton>
+                      <Button variant="primary" size="xs" disabled={busy} onClick={() => runReview(p, "approve")} aria-label={`Aprobar pago de ${p.name}`}>Aprobar pago</Button>
+                      <Button variant="danger-outline" size="xs" disabled={busy} onClick={() => setToReject(p)} aria-label={`Rechazar pago de ${p.name}`}>Rechazar</Button>
                     </>
                   )}
-                  <AdminButton compact tone="danger" disabled={busy} onClick={() => setToRemove(p)} aria-label={`Quitar a ${p.name} del partido`}>Quitar</AdminButton>
+                  <Button variant="danger-outline" size="xs" disabled={busy} onClick={() => setToRemove(p)} aria-label={`Quitar a ${p.name} del partido`}>Quitar</Button>
                 </div>
               </li>
             ))}

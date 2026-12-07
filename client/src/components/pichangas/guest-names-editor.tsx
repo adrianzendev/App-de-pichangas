@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { TicketBox } from "@/components/pichangas/ticket-box";
 import { NightField, NightInput } from "@/components/pichangas/night-controls";
-import { PitchButton } from "@/components/pichangas/night-ui";
+
 import { GUEST_NAME_MAX, cleanGuestNames } from "@/lib/guest-names";
 import { pluralizeEs } from "@/lib/pluralize";
+import { Button } from "@/components/ui/button";
 
 interface GuestNamesEditorProps {
   /** Cuantos acompañantes tiene la inscripcion. */
@@ -46,9 +47,9 @@ export function GuestNamesEditor({ count, saved, saving, onSave }: GuestNamesEdi
         </NightField>
       ))}
       {dirty && (
-        <PitchButton type="submit" className="w-full" isLoading={saving}>
+        <Button type="submit" className="w-full" isLoading={saving}>
           {saving ? "Guardando…" : "Guardar nombres"}
-        </PitchButton>
+        </Button>
       )}
     </TicketBox>
   );

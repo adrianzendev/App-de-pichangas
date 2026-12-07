@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { AdminButton, AdminInput, AdminPanel, AdminPills } from "@/components/pichangas/admin-ui";
+import { AdminInput, AdminPanel, AdminPills } from "@/components/pichangas/admin-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import { toast } from "@/hooks/use-toast";
@@ -9,6 +9,7 @@ import { PERU_DEPARTMENTS, PERU_DISTRICTS, PERU_PROVINCES, districtCodesUnder } 
 import { setGeoRequest, useAdminGeo } from "@/lib/admin-pichangas";
 import { cn } from "@/lib/utils";
 import { pluralizeEs } from "@/lib/pluralize";
+import { Button } from "@/components/ui/button";
 
 type Filter = "all" | "on" | "off";
 const FILTERS = [{ id: "all", label: "Todas" }, { id: "on", label: "Activas" }, { id: "off", label: "Sin activar" }] as const;
@@ -110,17 +111,16 @@ export function AdminGeoView() {
           <AdminInput type="search" aria-label="Buscar región, provincia o distrito" placeholder="Buscar región, provincia o distrito" value={query} onChange={(e) => setQuery(e.target.value)} />
           <AdminPills ariaLabel="Filtrar regiones" options={FILTERS} value={filter} onChange={setFilter} />
           <div className="flex gap-2">
-            <AdminButton compact disabled={active.size === PERU_DISTRICTS.length} onClick={() => toggle("", true)}>Activar todo</AdminButton>
-            <AdminButton compact disabled={active.size === 0} onClick={() => toggle("", false)}>Desactivar todo</AdminButton>
+            <Button variant="secondary" size="xs" disabled={active.size === PERU_DISTRICTS.length} onClick={() => toggle("", true)}>Activar todo</Button>
+            <Button variant="secondary" size="xs" disabled={active.size === 0} onClick={() => toggle("", false)}>Desactivar todo</Button>
           </div>
           <div className="max-h-sheet space-y-1 overflow-y-auto">
             {regions.length === 0 && <p className="py-3 text-body text-night-muted">Sin resultados.</p>}
             {regions.map(([dc, dn]) => {
               const c = count(dc);
               return (
-                <AdminButton
+                <Button variant="ghost"
                   key={dc}
-                  tone="ghost"
                   aria-pressed={dc === dep}
                   className={cn("w-full justify-start gap-3 px-3", dc === dep && "bg-pitch/10")}
                   onClick={() => pickRegion(dc)}
@@ -128,7 +128,7 @@ export function AdminGeoView() {
                   <span className={cn("size-3 shrink-0 rounded-full", c.on === c.total ? "bg-pitch" : c.on > 0 ? "bg-pitch/40" : "bg-night-highest")} aria-hidden />
                   <span className={cn("min-w-0 flex-1 truncate text-left", dc === dep ? "font-bold" : "font-medium")}>{dn}</span>
                   <span className="shrink-0 text-caption text-night-muted tabular-nums">{c.on}/{c.total}</span>
-                </AdminButton>
+                </Button>
               );
             })}
           </div>
@@ -162,9 +162,9 @@ export function AdminGeoView() {
               {provinces.map(([pc, pn]) => {
                 const c = count(pc);
                 return (
-                  <AdminButton key={pc} compact tone={pc === prov ? "pitch" : "soft"} aria-pressed={pc === prov} onClick={() => setProv(pc)}>
+                  <Button variant={pc === prov ? "primary" : "secondary"} size="xs" key={pc} aria-pressed={pc === prov} onClick={() => setProv(pc)}>
                     {pn} <span className="font-medium opacity-70">{c.on}/{c.total}</span>
-                  </AdminButton>
+                  </Button>
                 );
               })}
             </div>
@@ -174,15 +174,15 @@ export function AdminGeoView() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-label font-bold text-night-text">Distritos de la provincia de {provName} <span className="font-medium text-night-muted">({provCount.on}/{provCount.total})</span></p>
               <div className="flex gap-2">
-                <AdminButton compact disabled={provCount.on === provCount.total} onClick={() => toggle(prov, true)}>Marcar todos</AdminButton>
-                <AdminButton compact disabled={provCount.on === 0} onClick={() => toggle(prov, false)}>Quitar todos</AdminButton>
+                <Button variant="secondary" size="xs" disabled={provCount.on === provCount.total} onClick={() => toggle(prov, true)}>Marcar todos</Button>
+                <Button variant="secondary" size="xs" disabled={provCount.on === 0} onClick={() => toggle(prov, false)}>Quitar todos</Button>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {districts.map(([c, n]) => {
                 const on = active.has(c);
                 return (
-                  <AdminButton
+                  <Button variant="secondary"
                     key={c}
                     aria-pressed={on}
                     className={cn("justify-between border px-3 text-left font-medium", on ? "border-pitch bg-pitch/10 text-night-text" : "border-night-border bg-night-lowest text-night-text")}
@@ -190,7 +190,7 @@ export function AdminGeoView() {
                   >
                     <span className="truncate">{n}</span>
                     {on && <Check className="size-icon-md shrink-0 text-pitch" aria-hidden />}
-                  </AdminButton>
+                  </Button>
                 );
               })}
             </div>
@@ -203,10 +203,10 @@ export function AdminGeoView() {
             {changes > 0 ? <>Tienes <strong>{changes}</strong> {pluralizeEs(changes, "cambio")} sin guardar.</> : "No hay cambios por guardar."}
           </p>
           <div className="flex gap-2">
-            <AdminButton disabled={changes === 0 || mutation.isPending} onClick={() => setDraft(null)}>Descartar</AdminButton>
-            <AdminButton tone="pitch" disabled={changes === 0 || mutation.isPending} isLoading={mutation.isPending} onClick={() => draft && mutation.mutate(Array.from(draft))}>
+            <Button variant="secondary" disabled={changes === 0 || mutation.isPending} onClick={() => setDraft(null)}>Descartar</Button>
+            <Button variant="primary" disabled={changes === 0 || mutation.isPending} isLoading={mutation.isPending} onClick={() => draft && mutation.mutate(Array.from(draft))}>
               {mutation.isPending ? "Guardando…" : "Confirmar cambios"}
-            </AdminButton>
+            </Button>
           </div>
         </AdminPanel>
         </div>

@@ -19,12 +19,12 @@ import { AuthPasswordInput } from '@/components/auth/auth-password-field';
 import { DevQuickLogin } from '@/components/auth/dev-quick-login';
 import { LegalLinks } from '@/components/auth/legal-links';
 import { NightField, NightLinkButton } from '@/components/pichangas/night-controls';
-import { PitchButton } from '@/components/pichangas/night-ui';
 import { ADMIN_ROUTES, AUTH_ROUTES, ROUTES } from "@/lib/routes";
 import { supabase } from '@/lib/supabase';
 import { authFetch } from '@/lib/auth-fetch';
 import { consumePostLogin } from '@/lib/post-login';
 import { useRedirectIfLoggedIn } from '@/hooks/use-redirect-if-logged-in';
+import { Button } from "@/components/ui/button";
 
 function authErrorMessage(err: { code?: string; message?: string; status?: number }): string {
   const msg = (err.message || '').toLowerCase();
@@ -214,9 +214,9 @@ export default function LoginPage() {
 
             {error && <AuthAlert>{error}</AuthAlert>}
 
-            <PitchButton type="submit" isLoading={loginMutation.isPending} className="w-full" data-testid="button-submit">
+            <Button type="submit" isLoading={loginMutation.isPending} className="w-full" data-testid="button-submit">
               {loginMutation.isPending ? 'Iniciando sesión…' : 'Iniciar sesión'}
-            </PitchButton>
+            </Button>
 
             <AuthBackLink label="Otras formas de ingresar" onClick={() => { setError(''); setMethod('options'); }} />
           </form>

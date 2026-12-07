@@ -15,9 +15,9 @@ import { AuthAlert } from '@/components/auth/auth-alert';
 import { AuthNotice } from '@/components/auth/auth-notice';
 import { AuthPasswordInput } from '@/components/auth/auth-password-field';
 import { NightField } from '@/components/pichangas/night-controls';
-import { PitchButton } from '@/components/pichangas/night-ui';
 import { AuthBackLink } from '@/components/auth/auth-back-link';
 import { AuthLoading } from '@/components/auth/auth-loading';
+import { Button } from "@/components/ui/button";
 
 const resetSchema = z.object({
   password: newPasswordSchema,
@@ -128,9 +128,9 @@ export default function ResetPassword() {
 
           {error && <AuthAlert>{error}</AuthAlert>}
 
-          <PitchButton type="submit" isLoading={isSubmitting} className="w-full" data-testid="button-submit">
+          <Button type="submit" isLoading={isSubmitting} className="w-full" data-testid="button-submit">
             {isSubmitting ? 'Guardando…' : 'Guardar nueva contraseña'}
-          </PitchButton>
+          </Button>
         </form>
       )}
     </AuthShell>

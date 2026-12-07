@@ -7,9 +7,9 @@ import { NightBackLink, NightField, NightInput, NightTextarea, RING } from "@/co
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { FieldError } from "@/components/ui/field-error";
 import { cn } from "@/lib/utils";
-import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { NightBadge, NightChip, NightEmpty, NightHeading, PAGE_NARROW, PitchButton } from "@/components/pichangas/night-ui";
+import { NightBadge, NightChip, NightEmpty, NightHeading, PAGE_NARROW } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 
 // Piezas del panel de administracion en el tema "Pichanga Black": mismas superficies night-* y verde pitch del jugador.
@@ -39,49 +39,6 @@ export function AdminMetric({ title, value, icon: Icon, subtitle, testId }: { ti
       <p className="text-heading font-bold text-night-text" data-testid={`${testId}-value`}>{value}</p>
       <p className="text-caption text-night-muted">{subtitle}</p>
     </div>
-  );
-}
-
-// ───────────── Botones ─────────────
-
-type BtnTone = "pitch" | "soft" | "ghost" | "danger";
-/** Tono del admin -> variante de PitchButton (la misma receta que el jugador). `ghost` no existe alli: es una fila sin fondo. */
-const BTN_VARIANT = { pitch: "primary", soft: "secondary", danger: "danger" } as const;
-/** Version compacta (32px, tablas): mismos colores que las variantes de PitchButton. */
-const BTN_TONE: Record<BtnTone, string> = {
-  pitch: "bg-brand text-brand-on hover:bg-brand-strong disabled:hover:bg-brand",
-  /** Acciones de fila (Editar, Desactivar...): contorno sin fondo, como "Eliminar". */
-  soft: "border border-night-border bg-transparent text-night-text hover:bg-gray-50 disabled:hover:bg-transparent",
-  /** Sin fondo: filas expandibles de una lista. */
-  ghost: "text-night-text hover:bg-pitch/5 disabled:hover:bg-transparent",
-  danger: "border border-night-border bg-transparent text-error-fg hover:bg-error-bg disabled:hover:bg-transparent",
-};
-
-type AdminButtonProps = { tone?: BtnTone; compact?: boolean; isLoading?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>;
-
-/** Boton del panel. Tamano normal = `PitchButton` (48px); `compact` (32px, con zona tactil de 40px) y `ghost` se dibujan aqui con los mismos colores. */
-export function AdminButton({ tone = "soft", compact, isLoading, className, children, disabled, ...props }: AdminButtonProps) {
-  if (!compact && tone !== "ghost") {
-    return <PitchButton variant={BTN_VARIANT[tone]} isLoading={isLoading} disabled={disabled} className={cn("shrink-0 whitespace-nowrap", className)} {...props}>{children}</PitchButton>;
-  }
-  return (
-    <button
-      type="button"
-      data-ui="AdminButton"
-      disabled={disabled || isLoading}
-      aria-busy={isLoading || undefined}
-      className={cn(
-        "relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-bold transition-colors duration-fast disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-icon-md",
-        compact ? "h-8 px-3 text-caption before:absolute before:-inset-y-1 before:inset-x-0" : "h-12 px-5 text-label",
-        RING,
-        BTN_TONE[tone],
-        className,
-      )}
-      {...props}
-    >
-      {isLoading && <Spinner size="sm" />}
-      {children}
-    </button>
   );
 }
 
@@ -309,8 +266,8 @@ export function AdminFormDialog({ open, title, testId, children, onCancel, onSub
       </div>
       {children}
       <div className="flex gap-2 pt-2">
-        <AdminButton className="flex-1" onClick={onCancel}>Cancelar</AdminButton>
-        <AdminButton type="submit" tone="pitch" className="flex-1" disabled={submitDisabled} isLoading={saving}>{submitLabel}</AdminButton>
+        <Button variant="secondary" className="flex-1" onClick={onCancel}>Cancelar</Button>
+        <Button type="submit" className="flex-1" disabled={submitDisabled} isLoading={saving}>{submitLabel}</Button>
       </div>
     </form>
   );
