@@ -17,7 +17,7 @@ interface MatchCardProps {
   paid?: boolean;
   /** Abre el detalle de la pichanga (clic en la tarjeta, o Enter/Espacio sobre el boton que la cubre). */
   onOpen: (id: string) => void;
-  /** Modo lista (escritorio, desde lg): foto a la izquierda y los datos a la derecha, una tarjeta por fila. En movil sigue apilada. */
+  /** Modo lista (escritorio, desde lg): foto a la izquierda y datos a la derecha, con la misma superficie que la tarjeta de la landing. En movil sigue apilada. */
   row?: boolean;
 }
 
@@ -52,7 +52,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
       onClick={() => onOpen(match.id)}
       className={cn(
         surfaceClass(), "group relative flex min-w-0 cursor-pointer flex-col overflow-hidden transition-colors duration-fast hover:bg-gray-50",
-        row && "border border-night-border bg-night-lowest lg:flex-row",
+        row && "lg:flex-row",
       )}
       data-testid={`match-card-${match.id}`}
     >
@@ -105,7 +105,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
 /** Esqueleto con la misma estructura que MatchCard (foto + fecha/titulo/cancha + cupos y precio): al cargar no hay salto de altura. */
 export function MatchCardSkeleton({ row }: { row?: boolean }) {
   return (
-    <div className={cn(surfaceClass(), "flex flex-col overflow-hidden", row && "border border-night-border bg-night-lowest lg:flex-row")} aria-hidden>
+    <div className={cn(surfaceClass(), "flex flex-col overflow-hidden", row && "lg:flex-row")} aria-hidden>
       <NightSkeleton className={cn("h-32 w-full rounded-none", row && "lg:h-auto lg:min-h-36 lg:w-56 lg:shrink-0")} />
       <div className={cn("flex min-w-0 flex-1 flex-col gap-3 p-3", row && "lg:p-4")}>
         <div className="space-y-2">

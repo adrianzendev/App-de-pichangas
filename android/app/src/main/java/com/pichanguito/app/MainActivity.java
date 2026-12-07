@@ -1,4 +1,4 @@
-package com.miltareas.app;
+package com.pichanguito.app;
 
 import com.getcapacitor.BridgeActivity;
 

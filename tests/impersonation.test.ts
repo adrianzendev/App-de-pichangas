@@ -35,7 +35,7 @@ test("vencimiento: a los 30 min, y sin hora de inicio cuenta como vencida", () =
 
 test("isSuperAdmin: solo el admin principal", () => {
   assert.equal(isSuperAdmin(MAIN_ADMIN_EMAIL), true);
-  assert.equal(isSuperAdmin("otro@miltareas.com"), false);
+  assert.equal(isSuperAdmin("otro@example.com"), false);
   assert.equal(isSuperAdmin(undefined), false);
 });
 

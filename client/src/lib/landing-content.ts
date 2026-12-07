@@ -6,9 +6,8 @@ export const LANDING_IMAGES = {
 } as const;
 
 export const LANDING_HERO_PHOTOS = [
-  { src: "/landing/hero-cusco.webp", alt: "Pichanga de barrio al anochecer en Cusco", width: 1920, height: 640 },
-  { src: "/landing/hero-lima.webp", alt: "Jugadoras disputando el balón en una cancha de Lima", width: 1920, height: 640 },
-  { src: "/landing/hero-arequipa.webp", alt: "Amigos en la cancha después de una pichanga en Arequipa", width: 1920, height: 640 },
+  // Por ahora una sola foto. Para volver al carrusel, agregar mas (hero-cusco/lima/arequipa.webp siguen en public/landing).
+  { src: "/landing/hero-cancha.webp", alt: "Jugadores pateando el balón en una cancha de grass sintético", width: 1704, height: 923 },
 ] as const;
 
 /** Ciudades con foto propia: la imagen ya lleva el nombre y la flecha. */

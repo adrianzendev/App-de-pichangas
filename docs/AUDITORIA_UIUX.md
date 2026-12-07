@@ -1,4 +1,4 @@
-# Auditoría UI/UX — Pelota Amarilla (`/play`)
+# Auditoría UI/UX — Pichanguito (`/play`)
 
 Fecha: 2026-11-29. Auditoría estática del código con ui-ux-pro-max. No se ejecutó la app ni se midió contraste con herramientas; los puntos «verificar» requieren comprobación en navegador.
 
@@ -14,7 +14,7 @@ Revisado: `index.html`, `manifest.json`, `index.css`, `design_guidelines.md`, `p
 5. Texto de 12px como dato principal en `MatchCard` (hora, «Cupos», sede).
 6. `<article onClick>` en la tarjeta: no es accesible por teclado; usar enlace real.
 7. `WelcomeBanner` rebota con hover/tap aun con «reducir movimiento»; falta `MotionConfig reducedMotion="user"`.
-8. Deuda de «Mil Tareas»: rutas/páginas de tutor, `chat-fullscreen.tsx` (2.109 líneas), `admin-dashboard.tsx` (4.728). **Resuelto 2026-11-30:** código de tutorías eliminado; `chat-fullscreen` y `admin-dashboard` ya no existen.
+8. Deuda del módulo de tutorías (proyecto anterior): rutas/páginas de tutor, `chat-fullscreen.tsx` (2.109 líneas), `admin-dashboard.tsx` (4.728). **Resuelto 2026-11-30:** código de tutorías eliminado; `chat-fullscreen` y `admin-dashboard` ya no existen.
 
 ## Medio
 9. Documentación/tokens desfasados (comentarios «morado», nombres `night` en tema claro).
@@ -48,6 +48,6 @@ Tokens atómicos + scripts `check:*` en CI; `viewport-fit=cover`; campo 48px/16p
 - **Fase 1 (hecha 2026-11-29):** consentimiento Pixel/Clarity, token `--night-border`, zonas táctiles ampliadas, `MotionConfig`.
 - **Fase 2 (hecha 2026-11-29):** textos de la tarjeta a 14px, `aria-label` descriptivo en el botón de la tarjeta (un solo punto de foco por tarjeta), filtros en la URL (`?distrito=&dia=&formato=&nivel=&genero=&q=&ciudad=`), conteo con `role="status"`.
 - **Fase 0 (2026-11-29):** las cookies/sesiones nunca estuvieron en git; 46 archivos movidos a `../_archivo-sesiones-prueba/`. Rama `tema-morado-tur-limpio` con HEAD roto (sin commits).
-- **Fase 3 (parcial, 2026-11-29):** logo amarillo nuevo (`client/public/logo-pelota-amarilla.png/.webp`; el anterior en `../_archivo-sesiones-prueba/logo-anterior/`), tokens `--brand`, `--brand-strong`, `--brand-on` (CTA amarillo con texto negro), sombras neutras. **Pendiente:** ilustraciones moradas de `client/public/brand/` (balón, invitado, sin-mensajes, sin-partidos) y favicon/iconos PWA; retirar el código Mil Tareas (decisión de negocio); renombrar tokens `night`.
+- **Fase 3 (parcial, 2026-11-29):** logo amarillo nuevo (hoy `client/public/landing/logo.png` vía `client/src/components/brand-logo.tsx`; el anterior en `../_archivo-sesiones-prueba/logo-anterior/`), tokens `--brand`, `--brand-strong`, `--brand-on` (CTA amarillo con texto negro), sombras neutras. **Pendiente:** ilustraciones moradas de `client/public/brand/` (balón, invitado, sin-mensajes, sin-partidos) y favicon/iconos PWA; retirar el código del módulo de tutorías (decisión de negocio); renombrar tokens `night`.
 - **Pago manual (2026-11-29):** `migrations/033_match_receipts.sql` (aplicada en dev), endpoints `/api/matches/:id/receipt`, `/api/pichangas/payment-accounts`, `/api/admin/pichangas/receipts*`; pantalla de pago con pestañas Yape / Manual (`match-checkout.tsx`), sección Pagos en `/panel/payments`; las cuentas se administran en `/dashboard/bank_accounts` (ya existía). Probado con Playwright: subir comprobante, quedar "en verificación", aprobar desde admin.
 - **Estilo plano (2026-11-29):** tarjetas grises sin borde (`surface.tsx`), campos y chips rellenos, menu activo negro, "Unirme" negro (`pitch-solid`), cupos en negro. Base: tablero "Relleno plano (flat)" del lienzo. Contraste de bordes (--night-border) ya no se usa en campos/chips.

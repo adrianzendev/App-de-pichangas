@@ -16,12 +16,10 @@ const statusBadge = (p: AdminMatchPlayer) => p.status === "waitlist" ? <Badge va
   : p.receiptStatus === "rejected" ? <Badge variant="outline" className="border-error text-error-fg">Pago rechazado</Badge>
   : <Badge variant="outline">Reservado</Badge>;
 
-/** "Ana, Luis y 1 sin nombre": los acompañantes que el jugador nombró y los que faltan por nombrar. */
-function guestsLabel(p: AdminMatchPlayer) {
-  const named = (p.guestNames ?? []).filter((n) => n.trim()).slice(0, p.guests);
-  const unnamed = p.guests - named.length;
-  const parts = [...named, ...(unnamed > 0 ? [`${unnamed} sin nombre`] : [])];
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}` : parts[0] ?? "";
+/** Un puesto por acompañante: su nombre, o null si el jugador aun no lo nombró. */
+function guestList(p: AdminMatchPlayer): (string | null)[] {
+  const named = (p.guestNames ?? []).map((n) => n.trim()).filter(Boolean).slice(0, p.guests);
+  return [...named, ...Array<null>(p.guests - named.length).fill(null)];
 }
 
 /** Inscritos de un partido en el panel: estado, acompañantes y acciones del admin (revisar el pago y quitar). */
@@ -71,13 +69,22 @@ export function AdminMatchRoster({ matchId }: { matchId: string }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body">{p.name}</p>
                     {p.guests > 0 && (
-                      <p className="text-caption text-night-muted">
-                        +{p.guests} {pluralizeEs(p.guests, "acompañante")}: {guestsLabel(p)}
-                      </p>
+                      <p className="text-caption text-night-muted">+{p.guests} {pluralizeEs(p.guests, "acompañante")}</p>
                     )}
                   </div>
                   {statusBadge(p)}
                 </div>
+                {p.guests > 0 && (
+                  <ul className="space-y-2 pl-11" aria-label={`Acompañantes de ${p.name}`}>
+                    {guestList(p).map((g, i) => (
+                      <li key={i} className="flex items-center gap-3">
+                        <UserAvatar name={g ?? "?"} size="xs" />
+                        <span className="min-w-0 flex-1 truncate text-body">{g ?? <span className="text-night-muted">Sin nombre</span>}</span>
+                        <span className="text-caption text-night-muted">Acompañante</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <div className="flex flex-wrap items-center gap-2 pl-11">
                   {p.receiptStatus === "pending" && (
                     <>

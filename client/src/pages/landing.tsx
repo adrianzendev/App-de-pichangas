@@ -12,6 +12,10 @@ import { toast } from "@/hooks/use-toast";
 import { PhotoDots } from "@/components/ui/photo-dots";
 import { citiesOf, nearestCity, useMatches, useVenues, type MatchSummary } from "@/lib/pichangas";
 import { pluralizeEs } from "@/lib/pluralize";
+import { useQuery } from "@tanstack/react-query";
+import { CURRENT_USER_KEY } from "@/lib/query-keys";
+import { ProfileMenuButton } from "@/components/layout/profile-menu-button";
+import type { User } from "@shared/schema";
 
 // Pagina principal publica (/): presenta la app, muestra las proximas pichangas reales y lleva a /play. Sin sesion obligatoria.
 
@@ -51,6 +55,7 @@ function Header({ c }: { c: LandingCity }) {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+  const { data: user, isLoading: userLoading } = useQuery<User | null>({ queryKey: CURRENT_USER_KEY });
   const linkClass = "whitespace-nowrap text-label font-semibold text-white underline-offset-4 hover:underline focus-visible:underline";
 
   return (
@@ -67,8 +72,15 @@ function Header({ c }: { c: LandingCity }) {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <InstallButton />
-            <Button asChild variant="outline" size="sm" className="border-white/70 bg-transparent text-white hover:bg-white/15"><Link href={ROUTES.login}>Ingresar</Link></Button>
-            <Button asChild size="sm" className="hidden bg-brand text-brand-on hover:bg-brand-strong sm:inline-flex"><Link href={ROUTES.register}>Crear cuenta</Link></Button>
+            {/* Con sesion: su foto (menu de cuenta) en vez de Ingresar / Crear cuenta. Mientras se consulta no se muestra nada (sin parpadeo). */}
+            {userLoading ? null : user ? (
+              <ProfileMenuButton avatarSize="sm" />
+            ) : (
+              <>
+                <Button asChild variant="outline" size="sm" className="border-white/70 bg-transparent text-white hover:bg-white/15"><Link href={ROUTES.login}>Ingresar</Link></Button>
+                <Button asChild size="sm" className="hidden bg-brand text-brand-on hover:bg-brand-strong sm:inline-flex"><Link href={ROUTES.register}>Crear cuenta</Link></Button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -151,6 +163,7 @@ function Hero({ c, count }: { c: LandingCity; count: number }) {
   const photo = LANDING_HERO_PHOTOS[activePhoto];
 
   useEffect(() => {
+    if (LANDING_HERO_PHOTOS.length < 2) return;
     const timer = window.setTimeout(() => {
       setActivePhoto((current) => (current + 1) % LANDING_HERO_PHOTOS.length);
     }, 5000);
@@ -182,10 +195,12 @@ function Hero({ c, count }: { c: LandingCity; count: number }) {
           </div>
         </div>
       </div>
-      <PhotoDots
-        count={LANDING_HERO_PHOTOS.length} active={activePhoto} onSelect={setActivePhoto} groupLabel="Fotos de la portada"
-        itemLabel={(i) => `Foto ${i + 1}: ${LANDING_HERO_PHOTOS[i].alt}`}
-      />
+      {LANDING_HERO_PHOTOS.length > 1 && (
+        <PhotoDots
+          count={LANDING_HERO_PHOTOS.length} active={activePhoto} onSelect={setActivePhoto} groupLabel="Fotos de la portada"
+          itemLabel={(i) => `Foto ${i + 1}: ${LANDING_HERO_PHOTOS[i].alt}`}
+        />
+      )}
     </section>
   );
 }
