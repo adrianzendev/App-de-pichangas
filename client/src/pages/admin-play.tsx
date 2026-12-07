@@ -37,6 +37,7 @@ import {
 } from "@/lib/admin-pichangas";
 import { FORMAT_LABEL, SURFACE_LABEL, dayLabel, priceLabel, time12Label, venueAddressText } from "@/lib/pichangas";
 import { getTimeAgo } from "@/lib/connection-utils";
+import { fmtDateShort, LIMA_TZ } from "@/lib/date-format";
 import { pluralizeEs } from "@/lib/pluralize";
 import { errorText, formNotices, resultToasts } from "@/lib/mutation-toasts";
 
@@ -468,11 +469,11 @@ function PlayersView({ scope = "players" }: { scope?: UserScope }) {
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex justify-end">{newButton}</div>
-      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={showOrganized ? 5 : 4} onRetry={() => refetch()} retrying={isRefetching}
+      <AdminTableState isLoading={isLoading} isError={isError} empty={data.length === 0} columns={showOrganized ? 6 : 5} onRetry={() => refetch()} retrying={isRefetching}
         emptyTitle={noun.empty}>
         <AdminTable minWidth={640}>
           <AdminThead>
-            <tr><AdminTh>{noun.title}</AdminTh><AdminTh align="center">Inscrito en</AdminTh>{showOrganized && <AdminTh align="center">Organizó</AdminTh>}<AdminTh>Última vez</AdminTh><AdminTh>Estado</AdminTh></tr>
+            <tr><AdminTh>{noun.title}</AdminTh><AdminTh align="center">Inscrito en</AdminTh>{showOrganized && <AdminTh align="center">Organizó</AdminTh>}<AdminTh>Creado</AdminTh><AdminTh>Última vez</AdminTh><AdminTh>Estado</AdminTh></tr>
           </AdminThead>
           <AdminTbody>
             {data.map((p) => (
@@ -483,6 +484,7 @@ function PlayersView({ scope = "players" }: { scope?: UserScope }) {
                 </AdminTd>
                 <AdminTd align="center" tone="secondary">{p.joined}</AdminTd>
                 {showOrganized && <AdminTd align="center" tone="secondary">{p.organized}</AdminTd>}
+                <AdminTd tone="secondary">{p.createdAt ? fmtDateShort(p.createdAt, LIMA_TZ) : "—"}</AdminTd>
                 <AdminTd tone="secondary">{p.lastSeen ? getTimeAgo(p.lastSeen) : "Nunca"}</AdminTd>
                 <AdminTd>{p.status === "suspended" ? <AdminBadge tone="danger">Suspendido</AdminBadge> : <AdminBadge tone="success">Activo</AdminBadge>}</AdminTd>
               </AdminTr>

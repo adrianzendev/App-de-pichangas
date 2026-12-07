@@ -538,7 +538,8 @@ export function registerAdminPichangas(app: Express) {
         .leftJoin(matchPlayers, eq(matchPlayers.userId, users.id))
         .where(sql`${users.email} <> ${MAIN_ADMIN_EMAIL} and coalesce(${users.role}, '') not in ('admin', 'agent') and coalesce(${users.status}, '') <> 'deleted'`)
         .groupBy(users.id)
-        .orderBy(desc(sql`count(${matchPlayers.id})`), asc(users.name))
+        // Las cuentas mas recientes primero.
+        .orderBy(sql`${users.createdAt} desc nulls last`, asc(users.name))
         .limit(300);
       res.json(rows);
     } catch (error) {
