@@ -21,7 +21,7 @@ const dateText = (iso: string) => {
 /** Fila de datos: icono + titulo en negrita + valor en peso normal (+ accion a la derecha, p. ej. "Como llegar"). */
 export function InfoRow({ icon: Icon, title, children, action, className }: { icon?: typeof MapPin; title: string; children: ReactNode; /** Boton a la derecha de la fila (p. ej. "Cómo llegar"). */ action?: ReactNode; className?: string }) {
   return (
-    <div className={cn("flex items-center gap-3", className)}>
+    <div className={cn("flex items-center gap-3", className)} data-ui="InfoRow">
       {Icon && <Icon data-info-icon="" className="size-icon-md shrink-0 self-start text-pitch" aria-hidden />}
       <div className="min-w-0 flex-1">
         <InfoTitle>{title}</InfoTitle>
