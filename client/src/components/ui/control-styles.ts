@@ -15,3 +15,12 @@ export const FIELD_COMPLETE = "border-primary-600 ring-1 ring-inset ring-primary
 
 /** Campo con error: borde rojo de 2px, con la misma tecnica que FIELD_COMPLETE. Pasarlo por cn. */
 export const FIELD_ERROR = "border-error ring-1 ring-inset ring-error focus-visible:border-error focus-visible:ring-1 focus-visible:ring-error aria-[invalid=true]:focus-visible:ring-1 aria-[invalid=true]:focus-visible:ring-error";
+
+/** Campo de formulario (Input, Textarea, Select, Combobox): borde gris, fondo blanco y texto de 16px (iOS no hace zoom). */
+export const FIELD_BASE = "w-full rounded-control border border-field bg-white text-base text-night-text placeholder:text-placeholder transition-colors duration-fast disabled:cursor-not-allowed disabled:opacity-50";
+
+/** Foco de campos: borde negro y halo gris pegado al borde. */
+export const FIELD_FOCUS = "focus-visible:outline-none focus-visible:border-pitch focus-visible:ring-2 focus-visible:ring-gray-200";
+
+/** Error de un campo marcado con `aria-invalid`: el mismo borde rojo de 2px que FIELD_ERROR. */
+export const FIELD_INVALID = "aria-[invalid=true]:border-error aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-inset aria-[invalid=true]:ring-error aria-[invalid=true]:focus-visible:border-error aria-[invalid=true]:focus-visible:ring-1 aria-[invalid=true]:focus-visible:ring-error";

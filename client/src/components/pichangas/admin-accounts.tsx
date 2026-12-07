@@ -1,8 +1,11 @@
+import { SelectField } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { DEFAULT_COUNTRY, DEFAULT_CURRENCY } from "@shared/site";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { BankAccount } from "@shared/schema";
-import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
+import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminFormDialog, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
 import { toast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { BANK_ACCOUNT_TYPES } from "@/lib/options";
@@ -46,18 +49,18 @@ function AccountForm({ open, account, saving, onClose, onSubmit }: {
       submitLabel={saving ? "Guardando…" : account ? "Guardar cambios" : "Crear cuenta"}
       saving={saving}
     >
-      <AdminField label="Banco o billetera" required htmlFor="acc-bank" error={tried && bad.bankName && "Escribe el nombre (por ejemplo Yape, Plin, BCP)."}>
-        <AdminInput id="acc-bank" value={f.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder="Yape" />
-      </AdminField>
-      <AdminField label="Titular" required htmlFor="acc-holder" error={tried && bad.accountHolder && "Escribe el nombre del titular."}>
-        <AdminInput id="acc-holder" value={f.accountHolder} onChange={(e) => set("accountHolder", e.target.value)} />
-      </AdminField>
-      <AdminField label="Número de cuenta o celular" required htmlFor="acc-number" error={tried && bad.accountNumber && "Escribe el número completo."}>
-        <AdminInput id="acc-number" inputMode="numeric" value={f.accountNumber} onChange={(e) => set("accountNumber", e.target.value)} />
-      </AdminField>
-      <AdminField label="Tipo" htmlFor="acc-type">
-        <AdminSelect id="acc-type" options={TYPE_OPTIONS} value={f.accountType} onChange={(e) => set("accountType", e.target.value)} />
-      </AdminField>
+      <Field label="Banco o billetera" required htmlFor="acc-bank" error={tried && bad.bankName && "Escribe el nombre (por ejemplo Yape, Plin, BCP)."}>
+        <Input id="acc-bank" value={f.bankName} onChange={(e) => set("bankName", e.target.value)} placeholder="Yape" />
+      </Field>
+      <Field label="Titular" required htmlFor="acc-holder" error={tried && bad.accountHolder && "Escribe el nombre del titular."}>
+        <Input id="acc-holder" value={f.accountHolder} onChange={(e) => set("accountHolder", e.target.value)} />
+      </Field>
+      <Field label="Número de cuenta o celular" required htmlFor="acc-number" error={tried && bad.accountNumber && "Escribe el número completo."}>
+        <Input id="acc-number" inputMode="numeric" value={f.accountNumber} onChange={(e) => set("accountNumber", e.target.value)} />
+      </Field>
+      <Field label="Tipo" htmlFor="acc-type">
+        <SelectField id="acc-type" options={TYPE_OPTIONS} value={f.accountType} onChange={(e) => set("accountType", e.target.value)} />
+      </Field>
     </AdminFormDialog>
   );
 }

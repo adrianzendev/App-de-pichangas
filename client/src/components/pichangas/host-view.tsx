@@ -1,3 +1,5 @@
+import { Field } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
 import { invalidateMatches } from "@/lib/query-keys";
 import { MATCH_DESCRIPTION_MAX } from "@shared/limits";
 import { useMemo, useState } from "react";
@@ -5,7 +7,7 @@ import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { CalendarPlus, UserCog } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { AdminField, AdminFormDialog, AdminTextarea } from "@/components/pichangas/admin-ui";
+import { AdminFormDialog } from "@/components/pichangas/admin-ui";
 import { MatchCard } from "@/components/pichangas/match-card";
 import { NightTabs } from "@/components/pichangas/night-controls";
 import { NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
@@ -110,9 +112,9 @@ export function HostView() {
         submitLabel={updateDescription.isPending ? "Guardando…" : "Guardar"}
         submitDisabled={updateDescription.isPending}
       >
-        <AdminField label="Descripción (opcional)" htmlFor="host-description" hint="Se muestra como «Descripción» en el detalle. Ejemplo: lleva tu camiseta, hay estacionamiento.">
-          <AdminTextarea id="host-description" rows={10} maxLength={MATCH_DESCRIPTION_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} />
-        </AdminField>
+        <Field label="Descripción (opcional)" htmlFor="host-description" hint="Se muestra como «Descripción» en el detalle. Ejemplo: lleva tu camiseta, hay estacionamiento.">
+          <Textarea id="host-description" rows={10} maxLength={MATCH_DESCRIPTION_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        </Field>
       </AdminFormDialog>
     );
   }

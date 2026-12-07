@@ -1,5 +1,5 @@
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
-import { OutlinedControl } from "@/components/ui/outlined-field";
+import { Field } from "@/components/ui/field";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { DELETE_CONFIRM_WORD, useDeleteAccount } from "@/components/account/use-delete-account";
@@ -49,7 +49,7 @@ export default function DeleteAccountPage() {
               del.submit();
             }}
           >
-            <OutlinedControl htmlFor="delete-confirmation" label={<>Escribe {DELETE_CONFIRM_WORD} para confirmar</>}>
+            <Field htmlFor="delete-confirmation" label={<>Escribe {DELETE_CONFIRM_WORD} para confirmar</>}>
               <Input
                 id="delete-confirmation"
                 value={del.confirmation}
@@ -60,7 +60,7 @@ export default function DeleteAccountPage() {
                 aria-invalid={!!del.error}
                 data-testid="input-delete-confirmation"
               />
-            </OutlinedControl>
+            </Field>
             {del.error && (
               <FieldError data-testid="delete-account-error">{del.error}</FieldError>
             )}

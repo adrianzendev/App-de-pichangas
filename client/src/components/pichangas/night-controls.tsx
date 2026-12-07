@@ -1,7 +1,5 @@
-import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { forwardRef, useId, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowLeft, type LucideIcon } from "lucide-react";
-import { Slot } from "@radix-ui/react-slot";
-import { FieldError } from "@/components/ui/field-error";
 import { RING } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 
@@ -10,86 +8,6 @@ import { cn } from "@/lib/utils";
 
 // El foco de botones, chips y enlaces vive en components/ui/control-styles (fuente unica).
 export { RING };
-
-/** Foco de campos: anillo pegado al borde. */
-const FIELD_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch";
-/** Estado de error de un campo (por `invalid` o `aria-invalid`): borde y halo en el rojo del tema. */
-const FIELD_INVALID = "aria-[invalid=true]:border-error aria-[invalid=true]:focus-visible:ring-error-bg";
-const FIELD_BASE = "w-full border border-night-border bg-night-lowest text-base text-night-text placeholder:text-placeholder disabled:cursor-not-allowed disabled:opacity-50";
-
-// ───────────── Campos ─────────────
-
-export interface NightInputProps extends InputHTMLAttributes<HTMLInputElement> {
-  /** "control" = radio de campo (12px); "pill" = redondo (chat). */
-  shape?: "control" | "pill";
-  /** Muestra el error: borde y halo rojos (equivale a `aria-invalid`). */
-  invalid?: boolean;
-}
-
-/** Campo de texto: 48px, borde night, fondo del campo. Texto de 16px (iOS no hace zoom). */
-export const NightInput = forwardRef<HTMLInputElement, NightInputProps>(function NightInput({ shape = "control", invalid, className, ...props }, ref) {
-  return (
-    <input
-      ref={ref}
-      aria-invalid={invalid || props["aria-invalid"] || undefined}
-      className={cn(FIELD_BASE, "h-field px-4", FIELD_RING, FIELD_INVALID, shape === "pill" ? "rounded-full" : "rounded-control", className)}
-      data-ui="NightInput"
-      {...props}
-    />
-  );
-});
-
-export interface NightTextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
-  invalid?: boolean;
-}
-
-/** Area de texto del tema: mismo borde, relleno (px-4), foco y error que `NightInput`. */
-export const NightTextarea = forwardRef<HTMLTextAreaElement, NightTextareaProps>(function NightTextarea({ invalid, className, ...props }, ref) {
-  return (
-    <textarea
-      ref={ref}
-      aria-invalid={invalid || props["aria-invalid"] || undefined}
-      className={cn(FIELD_BASE, "rounded-control px-4 py-3", FIELD_RING, FIELD_INVALID, className)}
-      data-ui="NightTextarea"
-      {...props}
-    />
-  );
-});
-
-interface NightFieldProps {
-  label: string;
-  /** El campo es opcional: se agrega "(opcional)" tras la etiqueta. Si no es opcional, lleva asterisco solo cuando `required`. */
-  optional?: boolean;
-  required?: boolean;
-  hint?: ReactNode;
-  /** Mensaje de error (se muestra con `role="alert"` y se enlaza con `aria-describedby`). */
-  error?: string | null | false;
-  /** Recibe el id del control y los atributos de accesibilidad que debe llevar. */
-  children: (control: { id: string; "aria-describedby"?: string; "aria-invalid"?: true; "aria-required"?: true }) => ReactNode;
-}
-
-/** Campo con etiqueta, ayuda y error: UNA sola receta para todos los formularios de /play (la etiqueta arriba, "(opcional)" en normal). */
-export function NightField({ label, optional, required, hint, error, children }: NightFieldProps) {
-  const id = useId();
-  const noteId = `${id}-note`;
-  const message = error || hint;
-  return (
-    <div className="space-y-2">
-      <label htmlFor={id} className="text-label font-bold text-night-muted">
-        {label}
-        {required && <span aria-hidden className="text-error-fg"> *</span>}
-        {optional && <span className="font-normal text-gray-700"> (opcional)</span>}
-      </label>
-      {children({ id, "aria-describedby": message ? noteId : undefined, "aria-invalid": error ? true : undefined, "aria-required": required ? true : undefined })}
-      {error ? <FieldError id={noteId}>{error}</FieldError> : hint && <p id={noteId} className="text-caption text-night-muted">{hint}</p>}
-    </div>
-  );
-}
-
-/** Casilla de verificacion con el color de acento. La zona tactil mide 40px aunque la casilla se vea de 16px. */
-export const NightCheckbox = forwardRef<HTMLInputElement, Omit<InputHTMLAttributes<HTMLInputElement>, "type">>(function NightCheckbox({ className, ...props }, ref) {
-  return <input ref={ref} type="checkbox" data-ui="NightCheckbox" className={cn("relative size-4 accent-pitch before:absolute before:-inset-3", RING, className)} {...props} />;
-});
 
 // ───────────── Botones ─────────────
 

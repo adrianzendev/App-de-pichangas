@@ -1,3 +1,4 @@
+import { Field } from "@/components/ui/field";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { PASSWORD_MIN } from "@shared/limits";
 import { useState } from "react";
@@ -23,7 +24,7 @@ import { AuthBackLink } from "@/components/auth/auth-back-link";
 import { emailSchema, newPasswordSchema } from "@/lib/auth-schemas";
 import { AuthPasswordInput } from "@/components/auth/auth-password-field";
 import { LegalLinks } from "@/components/auth/legal-links";
-import { NightField, NightLinkButton } from "@/components/pichangas/night-controls";
+import { NightLinkButton } from "@/components/pichangas/night-controls";
 
 import { authFetch } from "@/lib/auth-fetch";
 import { trackEvent } from "@/lib/pixel";
@@ -150,7 +151,7 @@ export default function Register() {
                 {...register("email", { onChange: () => setDuplicateEmail(false) })}
               />
 
-              <NightField label="Contraseña" required error={errors.password?.message}>
+              <Field label="Contraseña" required error={errors.password?.message}>
                 {(control) => (
                   <AuthPasswordInput
                     placeholder={`Mínimo ${PASSWORD_MIN} caracteres`}
@@ -161,7 +162,7 @@ export default function Register() {
                     {...register("password")}
                   />
                 )}
-              </NightField>
+              </Field>
             </div>
 
             {duplicateEmail && (

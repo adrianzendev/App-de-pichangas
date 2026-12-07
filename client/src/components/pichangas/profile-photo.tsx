@@ -1,8 +1,9 @@
+import { Input } from "@/components/ui/input";
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
-import { NightInput, RING } from "@/components/pichangas/night-controls";
+import { RING } from "@/components/pichangas/night-controls";
 import { AvatarBadge } from "@/components/pichangas/host-avatar";
 import { Spinner } from "@/components/ui/spinner";
 import { UserAvatar } from "@/components/ui/user-avatar";
@@ -51,7 +52,7 @@ export function ProfilePhoto({ name, avatar }: { name: string; avatar?: string |
           {upload.isPending ? <Spinner size="xs" /> : <Camera className="size-icon-md" aria-hidden />}
         </AvatarBadge>
       </button>
-      <NightInput ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={onPick} />
+      <Input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={onPick} />
     </>
   );
 }

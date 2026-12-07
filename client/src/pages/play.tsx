@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import { DEFAULT_CITY } from "@/lib/pichangas";
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -17,7 +18,7 @@ import { MatchPassView } from "@/components/pichangas/match-pass";
 import { CitySelect, NightBadge, NightEmpty, NightHeading, NightMenu, QuickPill } from "@/components/pichangas/night-ui";
 import { DetailSkeleton, LoadError, NightScreen, NightSkeleton, TicketRowSkeleton } from "@/components/pichangas/night-states";
 import { pluralizeEs } from "@/lib/pluralize";
-import { NightBackLink, NightInput, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
+import { NightBackLink, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
 import { PlayerShell } from "@/components/pichangas/player-shell";
 import { HostMatchPage } from "@/components/pichangas/host-match-page";
 import { HostView } from "@/components/pichangas/host-view";
@@ -193,7 +194,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
       <div className="space-y-2">
         <div className="relative">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-icon-lg -translate-y-1/2 text-night-muted" aria-hidden />
-          <NightInput shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cancha, distrito o nivel…" aria-label="Buscar partidos" className="pl-11 pr-14" />
+          <Input shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar cancha, distrito o nivel…" aria-label="Buscar partidos" className="pl-11 pr-14" />
           <IconButton
             size="sm"
             aria-label={activeFilters.length > 0 ? `Filtros (${activeFilters.length} ${pluralizeEs(activeFilters.length, "activo")})` : "Filtros"}

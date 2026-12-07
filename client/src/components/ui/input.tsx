@@ -1,26 +1,23 @@
 import * as React from "react"
-
+import { FIELD_BASE, FIELD_FOCUS, FIELD_INVALID } from "@/components/ui/control-styles"
 import { cn } from "@/lib/utils"
 
 // Las clases de estado de campo viven en control-styles (fuente unica); se re-exportan aqui por compatibilidad.
 export { FIELD_PLACEHOLDER, FIELD_COMPLETE, FIELD_ERROR } from "./control-styles"
 
-const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
-  ({ className, type, ...props }, ref) => {
-    return (
-      <input
-        type={type}
-        className={cn(
-          "flex h-field w-full rounded-control border border-field bg-white px-4 py-3 text-base text-gray-900 placeholder:text-placeholder transition-colors focus-visible:outline-none focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-100 aria-[invalid=true]:border-error aria-[invalid=true]:focus-visible:border-error aria-[invalid=true]:focus-visible:ring-error-bg read-only:bg-gray-50 read-only:text-gray-700 disabled:cursor-not-allowed disabled:opacity-50",
-          className
-        )}
-        ref={ref}
-        data-ui="Input"
-        {...props}
-      />
-    )
-  }
-)
-Input.displayName = "Input"
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  /** "control" = radio de campo (12px); "pill" = redondo (chat, buscador). */
+  shape?: "control" | "pill"
+}
 
-export { Input }
+/** Campo de texto unico: 48px, borde gris, foco negro y error con `aria-invalid` (lo pone `Field`). */
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(function Input({ shape = "control", className, ...props }, ref) {
+  return (
+    <input
+      ref={ref}
+      className={cn(FIELD_BASE, "h-field px-4", FIELD_FOCUS, FIELD_INVALID, "read-only:bg-gray-50", shape === "pill" && "rounded-full", className)}
+      data-ui="Input"
+      {...props}
+    />
+  )
+})

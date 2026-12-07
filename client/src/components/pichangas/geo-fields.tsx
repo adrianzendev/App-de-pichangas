@@ -1,6 +1,7 @@
+import { Field } from "@/components/ui/field";
 import { useMemo } from "react";
 import { Combobox } from "@/components/ui/combobox";
-import { NightField } from "@/components/pichangas/night-controls";
+
 import { PERU_DEPARTMENTS, PERU_DISTRICTS, PERU_PROVINCES } from "@shared/peru-geo";
 
 const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
@@ -27,7 +28,7 @@ export function GeoFields({ region, province, district, onRegionChange, onProvin
 
   return (
     <>
-      <NightField label="Región">
+      <Field label="Región">
         {({ id }) => (
           <Combobox
             id={id}
@@ -38,9 +39,9 @@ export function GeoFields({ region, province, district, onRegionChange, onProvin
             emptyMessage="No hay una región con ese nombre."
           />
         )}
-      </NightField>
+      </Field>
 
-      <NightField label="Provincia" hint={!regionCode ? "Elige primero la región." : undefined}>
+      <Field label="Provincia" hint={!regionCode ? "Elige primero la región." : undefined}>
         {({ id }) => (
           <Combobox
             key={regionCode}
@@ -53,9 +54,9 @@ export function GeoFields({ region, province, district, onRegionChange, onProvin
             emptyMessage="No hay una provincia con ese nombre."
           />
         )}
-      </NightField>
+      </Field>
 
-      <NightField label="Distrito" hint={!provinceCode ? "Elige primero la provincia." : undefined}>
+      <Field label="Distrito" hint={!provinceCode ? "Elige primero la provincia." : undefined}>
         {({ id }) => (
           <Combobox
             key={provinceCode}
@@ -68,7 +69,7 @@ export function GeoFields({ region, province, district, onRegionChange, onProvin
             emptyMessage="No hay un distrito con ese nombre."
           />
         )}
-      </NightField>
+      </Field>
     </>
   );
 }

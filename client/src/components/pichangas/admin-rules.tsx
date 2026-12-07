@@ -1,8 +1,13 @@
+import { SelectField } from "@/components/ui/select";
+import { CheckboxField } from "@/components/ui/checkbox";
+import { Field } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { RULE_LIMITS } from "@shared/limits";
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTextarea, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
-import { NightCheckbox } from "@/components/pichangas/night-controls";
+import { AdminActionsTd, AdminActionsTh, AdminBadge, AdminConfirm, AdminFormDialog, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr, useFormRoute } from "@/components/pichangas/admin-ui";
+
 import { toast } from "@/hooks/use-toast";
 import { errorText } from "@/lib/mutation-toasts";
 import {
@@ -40,19 +45,16 @@ function RuleForm({ rule, open, saving, onClose, onSubmit }: {
       submitLabel={saving ? "Guardando…" : "Guardar"}
       saving={saving}
     >
-      <AdminField label="Título" required htmlFor="ru-title" error={tried && badTitle && "Mínimo 3 caracteres."}>
-        <AdminInput id="ru-title" value={f.title} maxLength={RULE_LIMITS.title.max} onChange={(e) => setF({ ...f, title: e.target.value })} />
-      </AdminField>
-      <AdminField label="Descripción" required htmlFor="ru-desc" error={tried && badDesc && "Mínimo 3 caracteres."} hint={<>Usa {"{hora}"} para mostrar la hora de inicio de cada partido.</>}>
-        <AdminTextarea id="ru-desc" rows={3} maxLength={RULE_LIMITS.description.max} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-      </AdminField>
-      <AdminField label="Ícono" htmlFor="ru-icon">
-        <AdminSelect id="ru-icon" options={ICON_OPTIONS} value={f.icon} onChange={(e) => setF({ ...f, icon: e.target.value })} />
-      </AdminField>
-      <label htmlFor="ru-active" className="flex items-center gap-2 text-body text-night-text">
-        <NightCheckbox id="ru-active" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} />
-        Activa: visible para los jugadores
-      </label>
+      <Field label="Título" required htmlFor="ru-title" error={tried && badTitle && "Mínimo 3 caracteres."}>
+        <Input id="ru-title" value={f.title} maxLength={RULE_LIMITS.title.max} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      </Field>
+      <Field label="Descripción" required htmlFor="ru-desc" error={tried && badDesc && "Mínimo 3 caracteres."} hint={<>Usa {"{hora}"} para mostrar la hora de inicio de cada partido.</>}>
+        <Textarea id="ru-desc" rows={3} maxLength={RULE_LIMITS.description.max} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+      </Field>
+      <Field label="Ícono" htmlFor="ru-icon">
+        <SelectField id="ru-icon" options={ICON_OPTIONS} value={f.icon} onChange={(e) => setF({ ...f, icon: e.target.value })} />
+      </Field>
+      <CheckboxField id="ru-active" checked={f.isActive} onChange={(e) => setF({ ...f, isActive: e.target.checked })} label="Activa: visible para los jugadores" />
     </AdminFormDialog>
   );
 }

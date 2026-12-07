@@ -1,10 +1,11 @@
+import { Input } from "@/components/ui/input";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
 import { CalendarDays, Check, Clock, Copy, Info, MapPin, Smartphone, Ticket, User, Wallet, X } from "lucide-react";
 import { MatchWhen } from "@/components/pichangas/match-bits";
 import { AttachField } from "@/components/ui/attach-field";
 import { NightChip, NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
-import { NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
+import { NightLinkButton } from "@/components/pichangas/night-controls";
 import { DetailSkeleton, LoadError, NightSkeleton, NightScreen } from "@/components/pichangas/night-states";
 import { SectionCard } from "@/components/pichangas/detail-cards";
 import { InfoRow } from "@/components/pichangas/match-info";
@@ -215,7 +216,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
       </Step>
 
       <Step n={2} title="Adjunta el comprobante">
-        <NightInput
+        <Input
           id="pay-receipt" ref={receiptInput} type="file" accept={IMAGE_ACCEPT} className="sr-only" tabIndex={-1} aria-hidden data-testid="input-receipt"
           onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }}
         />

@@ -1,3 +1,4 @@
+import { Field } from "@/components/ui/field";
 import { STALE_DEFAULT_MS } from "@/lib/timings";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { emailSchema, loginPasswordSchema } from "@/lib/auth-schemas";
@@ -18,7 +19,7 @@ import { AuthBackLink } from '@/components/auth/auth-back-link';
 import { AuthPasswordInput } from '@/components/auth/auth-password-field';
 import { DevQuickLogin } from '@/components/auth/dev-quick-login';
 import { LegalLinks } from '@/components/auth/legal-links';
-import { NightField, NightLinkButton } from '@/components/pichangas/night-controls';
+import { NightLinkButton } from '@/components/pichangas/night-controls';
 import { ADMIN_ROUTES, AUTH_ROUTES, ROUTES } from "@/lib/routes";
 import { supabase } from '@/lib/supabase';
 import { authFetch } from '@/lib/auth-fetch';
@@ -200,11 +201,11 @@ export default function LoginPage() {
             <div className="flex flex-col gap-field-gap">
               <AuthEmailField error={errors.email?.message} {...register('email')} />
 
-              <NightField label="Contraseña" required error={errors.password?.message}>
+              <Field label="Contraseña" required error={errors.password?.message}>
                 {(control) => (
                   <AuthPasswordInput autoComplete="current-password" data-testid="input-password" toggleTestId="button-toggle-password" {...control} {...register('password')} />
                 )}
-              </NightField>
+              </Field>
             </div>
 
             {/* El correo viaja en el estado del historial, no en la URL: no queda en analitica ni en registros. */}

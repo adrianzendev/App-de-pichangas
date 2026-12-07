@@ -1,6 +1,8 @@
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { useEffect, useState } from "react";
 import { TicketBox } from "@/components/pichangas/ticket-box";
-import { NightField, NightInput } from "@/components/pichangas/night-controls";
+
 
 import { GUEST_NAME_MAX, cleanGuestNames } from "@/lib/guest-names";
 import { pluralizeEs } from "@/lib/pluralize";
@@ -33,9 +35,9 @@ export function GuestNamesEditor({ count, saved, saving, onSave }: GuestNamesEdi
       onSubmit={(e) => { e.preventDefault(); if (dirty) onSave(cleanGuestNames(names)); }}
     >
       {names.map((name, i) => (
-        <NightField key={i} label={pluralizeEs(count, "Nombre del acompañante", `Acompañante ${i + 1}`)} optional>
+        <Field key={i} label={pluralizeEs(count, "Nombre del acompañante", `Acompañante ${i + 1}`)} optional>
           {(control) => (
-            <NightInput
+            <Input
               {...control}
               value={name}
               maxLength={GUEST_NAME_MAX}
@@ -44,7 +46,7 @@ export function GuestNamesEditor({ count, saved, saving, onSave }: GuestNamesEdi
               onChange={(e) => setNames(names.map((n, j) => (j === i ? e.target.value : n)))}
             />
           )}
-        </NightField>
+        </Field>
       ))}
       {dirty && (
         <Button type="submit" className="w-full" isLoading={saving}>

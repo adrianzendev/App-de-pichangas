@@ -1,3 +1,4 @@
+import { Field } from "@/components/ui/field";
 import { AUTH_SUCCESS_REDIRECT_MS } from "@/lib/timings";
 import { newPasswordSchema } from "@/lib/auth-schemas";
 import { useEffect, useState } from 'react';
@@ -14,7 +15,7 @@ import { AuthHeader } from '@/components/auth/auth-header';
 import { AuthAlert } from '@/components/auth/auth-alert';
 import { AuthNotice } from '@/components/auth/auth-notice';
 import { AuthPasswordInput } from '@/components/auth/auth-password-field';
-import { NightField } from '@/components/pichangas/night-controls';
+
 import { AuthBackLink } from '@/components/auth/auth-back-link';
 import { AuthLoading } from '@/components/auth/auth-loading';
 import { Button } from "@/components/ui/button";
@@ -117,13 +118,13 @@ export default function ResetPassword() {
           )}
 
           <div className="flex flex-col gap-field-gap">
-            <NightField label="Nueva contraseña" required error={errors.password?.message}>
+            <Field label="Nueva contraseña" required error={errors.password?.message}>
               {(control) => <AuthPasswordInput autoComplete="new-password" data-testid="input-password" toggleTestId="button-toggle-password" {...control} {...register('password')} />}
-            </NightField>
+            </Field>
 
-            <NightField label="Confirmar contraseña" required error={errors.confirmPassword?.message}>
+            <Field label="Confirmar contraseña" required error={errors.confirmPassword?.message}>
               {(control) => <AuthPasswordInput autoComplete="new-password" data-testid="input-confirm-password" {...control} {...register('confirmPassword')} />}
-            </NightField>
+            </Field>
           </div>
 
           {error && <AuthAlert>{error}</AuthAlert>}

@@ -1,7 +1,8 @@
+import { Input } from "@/components/ui/input";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Send } from "lucide-react";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { NightInput } from "@/components/pichangas/night-controls";
+
 import { NightEmpty, NightBadge } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { NoMessagesIcon } from "@/components/pichangas/no-matches-icon";
@@ -122,7 +123,7 @@ export function ChatPanel({
       </div>
 
       <form onSubmit={submit} className="flex items-center gap-2 border-t border-night-high p-3">
-        <NightInput shape="pill" type="text" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={MESSAGE_MAX} placeholder={placeholder} aria-label="Escribir mensaje" className="min-w-0 flex-1" />
+        <Input shape="pill" type="text" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={MESSAGE_MAX} placeholder={placeholder} aria-label="Escribir mensaje" className="min-w-0 flex-1" />
         <IconButton type="submit" size="lg" variant="primary" aria-label="Enviar mensaje" disabled={!draft.trim() || send.isPending}>
           <Send className="size-icon-lg" aria-hidden />
         </IconButton>

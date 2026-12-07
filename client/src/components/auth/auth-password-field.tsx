@@ -1,17 +1,18 @@
+import { Input } from "@/components/ui/input";
 import { forwardRef, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { NightInput, type NightInputProps } from "@/components/pichangas/night-controls";
+import { type InputProps } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { IconButton } from "@/components/ui/icon-button";
 
-type AuthPasswordInputProps = Omit<NightInputProps, "type" | "shape"> & { toggleTestId?: string };
+type AuthPasswordInputProps = Omit<InputProps, "type" | "shape"> & { toggleTestId?: string };
 
-/** Campo de contraseña de las pantallas de acceso: `NightInput` con el boton mostrar/ocultar. Una sola pieza para login, registro y nueva contraseña. */
+/** Campo de contraseña de las pantallas de acceso: `Input` con el boton mostrar/ocultar. Una sola pieza para login, registro y nueva contraseña. */
 export const AuthPasswordInput = forwardRef<HTMLInputElement, AuthPasswordInputProps>(function AuthPasswordInput({ className, toggleTestId, ...props }, ref) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <NightInput ref={ref} type={show ? "text" : "password"} className={cn("pr-14", className)} {...props} />
+      <Input ref={ref} type={show ? "text" : "password"} className={cn("pr-14", className)} {...props} />
       <IconButton
         variant="ghost"
         aria-label={show ? "Ocultar contraseña" : "Mostrar contraseña"}

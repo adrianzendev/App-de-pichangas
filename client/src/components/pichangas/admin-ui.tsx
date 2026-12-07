@@ -1,11 +1,9 @@
-import { Children, cloneElement, isValidElement, type HTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactElement, type ReactNode, type TdHTMLAttributes, type TextareaHTMLAttributes, type ThHTMLAttributes } from "react";
+import { type HTMLAttributes, type KeyboardEvent, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import type { LucideIcon } from "lucide-react";
 import { ListChecks } from "lucide-react";
 import { useLocation } from "wouter";
-import { NightBackLink, NightField, NightInput, NightTextarea, RING } from "@/components/pichangas/night-controls";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FieldError } from "@/components/ui/field-error";
+import { NightBackLink } from "@/components/pichangas/night-controls";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -166,77 +164,6 @@ export function AdminTableState({ isLoading, isError, empty, columns, onRetry, r
     <AdminTableCard>
       {isLoading ? <AdminTable minWidth={720} aria-busy="true"><tbody><AdminSkeletonRows columns={columns} /></tbody></AdminTable> : children}
     </AdminTableCard>
-  );
-}
-
-// ───────────── Campos de formulario ─────────────
-
-type ControlProps = { id?: string; "aria-describedby"?: string; "aria-invalid"?: true; "aria-required"?: true };
-
-/**
- * Campo con etiqueta, ayuda y error: misma receta que `NightField` (una sola en toda la app). Dos formas:
- * - hijo en funcion `{(c) => <AdminInput {...c} />}`: `NightField` pone el id y los atributos de accesibilidad.
- * - hijo directo + `htmlFor` (el control lleva ese `id`): se le agregan `aria-invalid`, `aria-describedby` y `aria-required` solos.
- */
-export function AdminField({ label, htmlFor, optional, required, error, hint, children }: {
-  label: string; htmlFor?: string; optional?: boolean; required?: boolean; error?: string | false | null; hint?: ReactNode;
-  children: ReactNode | ((control: ControlProps) => ReactNode);
-}) {
-  if (typeof children === "function") {
-    return <NightField label={label} optional={optional} required={required} hint={hint} error={error}>{(c) => children(c)}</NightField>;
-  }
-  const noteId = `${htmlFor}-note`;
-  const message = error || hint;
-  const control = Children.count(children) === 1 && isValidElement(children)
-    ? cloneElement(children as ReactElement<ControlProps>, {
-        "aria-describedby": message ? noteId : undefined,
-        ...(error ? { "aria-invalid": true as const } : {}),
-        ...(required ? { "aria-required": true as const } : {}),
-      })
-    : children;
-  return (
-    <div className="space-y-2">
-      <label htmlFor={htmlFor} className="text-label font-bold text-night-muted">
-        {label}
-        {required && <span aria-hidden className="text-error-fg"> *</span>}
-        {optional && <span className="font-normal text-gray-700"> (opcional)</span>}
-      </label>
-      {control}
-      {error ? <FieldError id={noteId}>{error}</FieldError> : hint && <p id={noteId} className="text-caption text-night-muted">{hint}</p>}
-    </div>
-  );
-}
-
-export function AdminInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <NightInput className={className} {...props} />;
-}
-
-export function AdminTextarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <NightTextarea className={className} {...props} />;
-}
-
-/** Desplegable del panel y del host: el Select de shadcn (no el <select> nativo). Conserva la API de un <select>: `onChange(e)` con `e.target.value`. */
-export function AdminSelect({ options, placeholder, value, onChange, id, disabled, className, ...aria }: {
-  options: { value: string; label: string }[];
-  placeholder?: string;
-  value?: string;
-  onChange?: (event: { target: { value: string } }) => void;
-  id?: string;
-  disabled?: boolean;
-  className?: string;
-  "aria-invalid"?: boolean | "true" | "false";
-  "aria-describedby"?: string;
-  "aria-required"?: boolean | "true" | "false";
-}) {
-  return (
-    <Select value={value || undefined} onValueChange={(v) => onChange?.({ target: { value: v } })} disabled={disabled}>
-      <SelectTrigger id={id} {...aria} className={cn("h-field w-full rounded-control border-night-border bg-night-lowest px-4 text-base text-night-text aria-[invalid=true]:border-error", className)}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-      </SelectContent>
-    </Select>
   );
 }
 

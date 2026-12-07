@@ -1,9 +1,12 @@
+import { Field } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { DEFAULT_COUNTRY } from "@shared/site";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH, invalidateMatches } from "@/lib/query-keys";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMutation } from "@tanstack/react-query";
-import { NightField, NightInput, NightTextarea } from "@/components/pichangas/night-controls";
+
 import { NightHeading } from "@/components/pichangas/night-ui";
 import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { GeoFields } from "@/components/pichangas/geo-fields";
@@ -150,27 +153,27 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
     <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-field-gap" aria-label="Editar cuenta" aria-busy={isLoading}>
       <NightHeading level={2}>Tus datos</NightHeading>
 
-      <NightField label="Nombre" required error={submitted && nameError}>
-        {(c) => <NightInput {...c} value={name} onChange={(e) => setName(e.target.value)} maxLength={USER_NAME_MAX} autoComplete="name" />}
-      </NightField>
+      <Field label="Nombre" required error={submitted && nameError}>
+        {(c) => <Input {...c} value={name} onChange={(e) => setName(e.target.value)} maxLength={USER_NAME_MAX} autoComplete="name" />}
+      </Field>
 
       {!isHostProfile && (
-        <NightField label="Alias" optional>
-          {(c) => <NightInput {...c} value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={ALIAS_MAX} placeholder="Cómo te dicen en la cancha" />}
-        </NightField>
+        <Field label="Alias" optional>
+          {(c) => <Input {...c} value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={ALIAS_MAX} placeholder="Cómo te dicen en la cancha" />}
+        </Field>
       )}
 
-      <NightField label="Email" required error={submitted && emailError}>
-        {(c) => <NightInput {...c} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={EMAIL_MAX} />}
-      </NightField>
+      <Field label="Email" required error={submitted && emailError}>
+        {(c) => <Input {...c} type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={EMAIL_MAX} />}
+      </Field>
 
       {emailChanged && (
-        <NightField label="Contraseña actual" required error={submitted && passwordError}>
-          {(c) => <NightInput {...c} type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />}
-        </NightField>
+        <Field label="Contraseña actual" required error={submitted && passwordError}>
+          {(c) => <Input {...c} type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />}
+        </Field>
       )}
 
-      <NightField label="Teléfono" optional error={submitted && phoneError}>
+      <Field label="Teléfono" optional error={submitted && phoneError}>
         {(c) => (
           <div className="flex gap-3">
             <Select value={country} onValueChange={setCountry}>
@@ -179,25 +182,25 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
                 {countries.map((k) => <SelectItem key={k.code} value={k.code}>{k.name} ({k.phoneCode})</SelectItem>)}
               </SelectContent>
             </Select>
-            <NightInput {...c} className="min-w-0 flex-1" type="tel" inputMode="tel" autoComplete="tel-national" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={PHONE_DIGITS.max} placeholder="987 654 321" />
+            <Input {...c} className="min-w-0 flex-1" type="tel" inputMode="tel" autoComplete="tel-national" value={number} onChange={(e) => setNumber(e.target.value)} maxLength={PHONE_DIGITS.max} placeholder="987 654 321" />
           </div>
         )}
-      </NightField>
+      </Field>
 
       {isHostProfile ? (
         <>
-          <NightField label="Presentación" optional hint={`Se muestra en el detalle de tus partidos. ${bio.length}/${BIO_MAX}`}>
-            {(c) => <NightTextarea {...c} rows={5} maxLength={BIO_MAX} value={bio} placeholder="Cuéntales a los jugadores quién eres, cómo organizas tus partidos y qué pueden esperar." onChange={(e) => setBio(e.target.value)} />}
-          </NightField>
+          <Field label="Presentación" optional hint={`Se muestra en el detalle de tus partidos. ${bio.length}/${BIO_MAX}`}>
+            {(c) => <Textarea {...c} rows={5} maxLength={BIO_MAX} value={bio} placeholder="Cuéntales a los jugadores quién eres, cómo organizas tus partidos y qué pueden esperar." onChange={(e) => setBio(e.target.value)} />}
+          </Field>
           {hostProfile?.hostSince && <p className="text-caption text-night-muted">Anfitrión desde {fmtLima(hostProfile.hostSince, { month: "long", year: "numeric" })}.</p>}
         </>
       ) : (
         <>
-          <NightField label="Fecha de nacimiento" optional error={submitted && ageError}>
-            {(c) => <NightInput {...c} type="date" min={dates.min} max={dates.max} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />}
-          </NightField>
+          <Field label="Fecha de nacimiento" optional error={submitted && ageError}>
+            {(c) => <Input {...c} type="date" min={dates.min} max={dates.max} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />}
+          </Field>
 
-          <NightField label="Posición" optional>
+          <Field label="Posición" optional>
             {({ id }) => (
               <Select value={position ?? "none"} onValueChange={(v) => setPosition(v === "none" ? null : (v as PlayerPosition))}>
                 <SelectTrigger id={id} className={SELECT_CLASS}><SelectValue /></SelectTrigger>
@@ -207,9 +210,9 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
                 </SelectContent>
               </Select>
             )}
-          </NightField>
+          </Field>
 
-          <NightField label="Sexo" optional>
+          <Field label="Sexo" optional>
             {({ id }) => (
               <Select value={gender ?? "none"} onValueChange={(v) => setGender(v === "none" ? null : (v as PlayerGender))}>
                 <SelectTrigger id={id} className={SELECT_CLASS}><SelectValue /></SelectTrigger>
@@ -219,14 +222,14 @@ export function ProfileForm({ user, profile: kind = "player" }: { user: { id: st
                 </SelectContent>
               </Select>
             )}
-          </NightField>
+          </Field>
 
           {/* Region, provincia y distrito: sin "(opcional)" por pedido expreso; Provincia y Distrito quedan deshabilitados hasta elegir el nivel superior. */}
           <GeoFields region={region} province={province} district={district} onRegionChange={setRegion} onProvinceChange={setProvince} onDistrictChange={setDistrict} />
 
-          <NightField label="Bio" optional hint={`${playerBio.length}/${BIO_MAX}`}>
-            {(c) => <NightTextarea {...c} rows={4} maxLength={BIO_MAX} value={playerBio} placeholder="Cuéntanos de ti: con qué equipo juegas, cuánto tiempo llevas, qué te gusta del fútbol…" onChange={(e) => setPlayerBio(e.target.value)} />}
-          </NightField>
+          <Field label="Bio" optional hint={`${playerBio.length}/${BIO_MAX}`}>
+            {(c) => <Textarea {...c} rows={4} maxLength={BIO_MAX} value={playerBio} placeholder="Cuéntanos de ti: con qué equipo juegas, cuánto tiempo llevas, qué te gusta del fútbol…" onChange={(e) => setPlayerBio(e.target.value)} />}
+          </Field>
         </>
       )}
 

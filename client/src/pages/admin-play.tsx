@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import { type AdminSettableStatus } from "@shared/status";
 import { CURRENT_USER_KEY } from "@/lib/query-keys";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -11,7 +12,7 @@ import { LoadError, NightSkeleton } from "@/components/pichangas/night-states";
 import { NightHeading } from "@/components/pichangas/night-ui";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { GoalkeeperIcon, isGoalkeeper } from "@/components/pichangas/goalkeeper-icon";
-import { NightInput } from "@/components/pichangas/night-controls";
+
 import { LOGOUT_ACTION, PlayerShell, type ShellItem } from "@/components/pichangas/player-shell";
 import { toast } from "@/hooks/use-toast";
 import { copyWithToast } from "@/lib/clipboard";
@@ -216,7 +217,7 @@ function MatchesView() {
         <AdminPills ariaLabel="Filtrar partidos" options={MATCH_FILTERS} value={filter} onChange={setFilter} />
         <div className="relative w-full lg:ml-auto lg:w-80">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-icon-lg -translate-y-1/2 text-night-muted" aria-hidden />
-          <NightInput shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por id, título o cancha" aria-label="Buscar partidos" className="pl-11" data-testid="admin-match-search" />
+          <Input shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por id, título o cancha" aria-label="Buscar partidos" className="pl-11" data-testid="admin-match-search" />
         </div>
         <Button variant="primary" onClick={() => setForm(null)} data-testid="admin-match-new">Nuevo partido</Button>
       </div>

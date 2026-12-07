@@ -5,6 +5,7 @@ import * as SelectPrimitive from "@radix-ui/react-select"
 import { ChevronDown, ChevronUp } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { FIELD_BASE, FIELD_FOCUS, FIELD_INVALID } from "@/components/ui/control-styles"
 import { menuItemClass, menuPanelClass } from "@/components/ui/menu-styles"
 
 const Select = SelectPrimitive.Root
@@ -20,8 +21,8 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      // Mismas medidas y estados que `Input` (alto h-field, rounded-control, 16px, borde border-field, foco verde con halo).
-      "group flex h-field w-full items-center justify-between rounded-control border border-field bg-white px-4 py-3 text-base text-gray-900 transition-colors hover:bg-gray-50 data-[placeholder]:text-muted focus-visible:outline-none focus-visible:border-primary-600 focus-visible:ring-2 focus-visible:ring-primary-100 aria-[invalid=true]:border-error disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white [&>span]:line-clamp-1",
+      // Mismas medidas y estados que `Input` (FIELD_BASE, foco y error de control-styles).
+      FIELD_BASE, FIELD_FOCUS, FIELD_INVALID, "group flex h-field items-center justify-between px-4 text-left hover:bg-gray-50 data-[placeholder]:text-placeholder disabled:hover:bg-white [&>span]:line-clamp-1",
       className
     )}
     data-ui="Select"
@@ -175,4 +176,29 @@ export {
   SelectSeparator,
   SelectScrollUpButton,
   SelectScrollDownButton,
+}
+
+/** Desplegable con lista de opciones y la API de un <select>: `onChange(e)` con `e.target.value`. Va dentro de `Field`. */
+export function SelectField({ options, placeholder, value, onChange, id, disabled, className, ...aria }: {
+  options: { value: string; label: string }[]
+  placeholder?: string
+  value?: string
+  onChange?: (event: { target: { value: string } }) => void
+  id?: string
+  disabled?: boolean
+  className?: string
+  "aria-invalid"?: boolean | "true" | "false"
+  "aria-describedby"?: string
+  "aria-required"?: boolean | "true" | "false"
+}) {
+  return (
+    <Select value={value || undefined} onValueChange={(v) => onChange?.({ target: { value: v } })} disabled={disabled}>
+      <SelectTrigger id={id} {...aria} className={className}>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  )
 }

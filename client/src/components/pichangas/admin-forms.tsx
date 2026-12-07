@@ -1,13 +1,17 @@
+import { SelectField } from "@/components/ui/select";
+import { Field } from "@/components/ui/field";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Camera } from "lucide-react";
-import { NightInput } from "@/components/pichangas/night-controls";
+
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { toast } from "@/hooks/use-toast";
 import { PLAYER_AGE_MAX, PLAYER_AGE_MIN, POSITION_OPTIONS, SEX_OPTIONS, SURFACE_LABEL, birthDateRange, DEFAULT_CITY, venueAddressLink, venueAddressText } from "@/lib/pichangas";
 import { IMAGE_ACCEPT, IMAGE_SOURCE_MAX_MB, EMAIL_MAX, GEO_NAME_MAX, PHONE_DIGITS, USER_NAME_MAX, VENUE_LIMITS } from "@shared/limits";
 import { uploadPlayerPhoto, type AdminPlayer, type AdminPlayerInput, type AdminVenue, type AdminVenueInput } from "@/lib/admin-pichangas";
-import { AdminField, AdminFormDialog, AdminInput, AdminSelect, AdminTextarea } from "@/components/pichangas/admin-ui";
+import { AdminFormDialog } from "@/components/pichangas/admin-ui";
 import { ALIAS_MAX, BIO_MAX } from "@shared/limits";
 import { Combobox } from "@/components/ui/combobox";
 import { PERU_DISTRICTS, PERU_PROVINCES } from "@shared/peru-geo";
@@ -91,11 +95,11 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit, onToggl
       submitLabel={saving ? "Guardando…" : venue ? "Guardar cambios" : "Crear cancha"}
       saving={saving}
     >
-      <AdminField label="Nombre" required htmlFor="av-name" error={tried && bad.name && "Mínimo 3 caracteres."}>
-        <AdminInput id="av-name" value={f.name} maxLength={VENUE_LIMITS.name.max} onChange={(e) => set("name", e.target.value)} />
-      </AdminField>
+      <Field label="Nombre" required htmlFor="av-name" error={tried && bad.name && "Mínimo 3 caracteres."}>
+        <Input id="av-name" value={f.name} maxLength={VENUE_LIMITS.name.max} onChange={(e) => set("name", e.target.value)} />
+      </Field>
       <div className="grid grid-cols-2 gap-field-gap">
-        <AdminField label="Ciudad" required error={tried && bad.city && "Indica la ciudad."}>
+        <Field label="Ciudad" required error={tried && bad.city && "Indica la ciudad."}>
           {(c) => (
             <Combobox
               {...c}
@@ -106,8 +110,8 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit, onToggl
               emptyMessage="No hay una ciudad con ese nombre."
             />
           )}
-        </AdminField>
-        <AdminField label="Distrito" required hint={!f.city.trim() ? "Elige primero la ciudad." : undefined} error={tried && bad.district && "Indica el distrito."}>
+        </Field>
+        <Field label="Distrito" required hint={!f.city.trim() ? "Elige primero la ciudad." : undefined} error={tried && bad.district && "Indica el distrito."}>
           {(c) => (
             <Combobox
               {...c}
@@ -120,28 +124,28 @@ export function AdminVenueForm({ open, venue, saving, onClose, onSubmit, onToggl
               emptyMessage="No hay un distrito con ese nombre."
             />
           )}
-        </AdminField>
+        </Field>
       </div>
-      <AdminField label="Dirección" optional htmlFor="av-address">
-        <AdminInput id="av-address" value={f.address} maxLength={VENUE_LIMITS.address.max} onChange={(e) => set("address", e.target.value)} />
-      </AdminField>
-      <AdminField label="Enlace de Google Maps" optional htmlFor="av-maps" error={tried && (bad.link ? "Pega un enlace que empiece con https://" : bad.addressLen && "Dirección y enlace son demasiado largos.")}>
-        <AdminInput id="av-maps" type="url" inputMode="url" placeholder="https://maps.app.goo.gl/…" value={f.mapsLink} onChange={(e) => set("mapsLink", e.target.value)} />
-      </AdminField>
-      <AdminField label="Estado" htmlFor="av-status">
-        <AdminSelect id="av-status" options={VENUE_STATUS} value={f.isActive} onChange={(e) => set("isActive", e.target.value)} />
-      </AdminField>
+      <Field label="Dirección" optional htmlFor="av-address">
+        <Input id="av-address" value={f.address} maxLength={VENUE_LIMITS.address.max} onChange={(e) => set("address", e.target.value)} />
+      </Field>
+      <Field label="Enlace de Google Maps" optional htmlFor="av-maps" error={tried && (bad.link ? "Pega un enlace que empiece con https://" : bad.addressLen && "Dirección y enlace son demasiado largos.")}>
+        <Input id="av-maps" type="url" inputMode="url" placeholder="https://maps.app.goo.gl/…" value={f.mapsLink} onChange={(e) => set("mapsLink", e.target.value)} />
+      </Field>
+      <Field label="Estado" htmlFor="av-status">
+        <SelectField id="av-status" options={VENUE_STATUS} value={f.isActive} onChange={(e) => set("isActive", e.target.value)} />
+      </Field>
       <div className="grid grid-cols-2 gap-field-gap">
-        <AdminField label="Superficie" htmlFor="av-surface">
-          <AdminSelect id="av-surface" options={SURFACES} value={f.surface} onChange={(e) => set("surface", e.target.value)} />
-        </AdminField>
-        <AdminField label="Por hora (S/)" optional htmlFor="av-price" error={tried && bad.price && "Entre 0 y 5000."}>
-          <AdminInput id="av-price" type="number" inputMode="decimal" min={0} max={5000} value={f.pricePerHour} onChange={(e) => set("pricePerHour", e.target.value)} />
-        </AdminField>
+        <Field label="Superficie" htmlFor="av-surface">
+          <SelectField id="av-surface" options={SURFACES} value={f.surface} onChange={(e) => set("surface", e.target.value)} />
+        </Field>
+        <Field label="Por hora (S/)" optional htmlFor="av-price" error={tried && bad.price && "Entre 0 y 5000."}>
+          <Input id="av-price" type="number" inputMode="decimal" min={0} max={5000} value={f.pricePerHour} onChange={(e) => set("pricePerHour", e.target.value)} />
+        </Field>
       </div>
-      <AdminField label="Teléfono" optional htmlFor="av-phone">
-        <AdminInput id="av-phone" type="tel" inputMode="tel" value={f.phone} maxLength={VENUE_LIMITS.phone.max} onChange={(e) => set("phone", e.target.value)} />
-      </AdminField>
+      <Field label="Teléfono" optional htmlFor="av-phone">
+        <Input id="av-phone" type="tel" inputMode="tel" value={f.phone} maxLength={VENUE_LIMITS.phone.max} onChange={(e) => set("phone", e.target.value)} />
+      </Field>
           {venue && (onToggleActive || onDelete) && (
         <div className="flex flex-wrap gap-2" aria-label="Acciones de la cancha">
           {onToggleActive && <Button variant="secondary" onClick={onToggleActive}>{venue.isActive ? "Desactivar" : "Aprobar"}</Button>}
@@ -234,7 +238,7 @@ export function AdminPlayerForm({ open, kind = "player", player, saving, onClose
       <div className="flex items-center gap-4" data-testid="admin-player-photo">
         <UserAvatar name={f.name || "Jugador"} avatar={photo} size="xl" />
         <div className="space-y-1">
-          <NightInput ref={photoInput} id="ap-photo" type="file" accept={IMAGE_ACCEPT} className="sr-only" data-testid="input-player-photo" onChange={(e) => void changePhoto(e.target.files?.[0])} />
+          <Input ref={photoInput} id="ap-photo" type="file" accept={IMAGE_ACCEPT} className="sr-only" data-testid="input-player-photo" onChange={(e) => void changePhoto(e.target.files?.[0])} />
           {player ? (
             <Button variant="secondary" onClick={() => photoInput.current?.click()} isLoading={uploading}><Camera className="size-icon-md" aria-hidden />{uploading ? "Subiendo…" : "Cambiar foto"}</Button>
           ) : (
@@ -243,47 +247,47 @@ export function AdminPlayerForm({ open, kind = "player", player, saving, onClose
           {player && <p className="text-caption text-night-muted">JPG, PNG o WebP · máx. {IMAGE_SOURCE_MAX_MB} MB</p>}
         </div>
       </div>
-      <AdminField label="Nombre" required htmlFor="ap-name" error={tried && badName && "Mínimo 2 caracteres."}>
-        <AdminInput id="ap-name" value={f.name} maxLength={USER_NAME_MAX} onChange={(e) => setF({ ...f, name: e.target.value })} />
-      </AdminField>
-      <AdminField label="Email" required htmlFor="ap-email" error={tried && badEmail && "Escribe un email válido."}>
-        <AdminInput id="ap-email" type="email" value={f.email} maxLength={EMAIL_MAX} onChange={(e) => setF({ ...f, email: e.target.value })} />
-      </AdminField>
-      <AdminField label="WhatsApp" optional htmlFor="ap-wa" error={tried && badPhone && "Solo números (6 a 15 dígitos), por ejemplo 51987654321."} hint={player ? undefined : "La cuenta se crea sin contraseña: el jugador la define al activarla."}>
-        <AdminInput id="ap-wa" type="tel" inputMode="tel" value={f.whatsapp} maxLength={PHONE_DIGITS.max + 1} onChange={(e) => setF({ ...f, whatsapp: e.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "") })} />
-      </AdminField>
+      <Field label="Nombre" required htmlFor="ap-name" error={tried && badName && "Mínimo 2 caracteres."}>
+        <Input id="ap-name" value={f.name} maxLength={USER_NAME_MAX} onChange={(e) => setF({ ...f, name: e.target.value })} />
+      </Field>
+      <Field label="Email" required htmlFor="ap-email" error={tried && badEmail && "Escribe un email válido."}>
+        <Input id="ap-email" type="email" value={f.email} maxLength={EMAIL_MAX} onChange={(e) => setF({ ...f, email: e.target.value })} />
+      </Field>
+      <Field label="WhatsApp" optional htmlFor="ap-wa" error={tried && badPhone && "Solo números (6 a 15 dígitos), por ejemplo 51987654321."} hint={player ? undefined : "La cuenta se crea sin contraseña: el jugador la define al activarla."}>
+        <Input id="ap-wa" type="tel" inputMode="tel" value={f.whatsapp} maxLength={PHONE_DIGITS.max + 1} onChange={(e) => setF({ ...f, whatsapp: e.target.value.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "") })} />
+      </Field>
       {isHostProfile ? (
         <>
-        <AdminField label="Perfil de anfitrión" htmlFor="ap-type" hint="Un anfitrión puede crear y organizar partidos. Es un perfil distinto al de jugador.">
-          <AdminSelect id="ap-type" value={f.isHost} onChange={(e) => setF({ ...f, isHost: e.target.value })} options={[{ value: "host", label: "Activo" }, { value: "player", label: "Desactivado" }]} />
-        </AdminField>
+        <Field label="Perfil de anfitrión" htmlFor="ap-type" hint="Un anfitrión puede crear y organizar partidos. Es un perfil distinto al de jugador.">
+          <SelectField id="ap-type" value={f.isHost} onChange={(e) => setF({ ...f, isHost: e.target.value })} options={[{ value: "host", label: "Activo" }, { value: "player", label: "Desactivado" }]} />
+        </Field>
         </>
       ) : (
         <>
-        <AdminField label="Fecha de nacimiento" optional htmlFor="ap-age" error={tried && badAge && `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años.`}>
-            <AdminInput id="ap-age" type="date" min={dates.min} max={dates.max} value={f.birthDate} onChange={(e) => setF({ ...f, birthDate: e.target.value })} />
-        </AdminField>
-        <AdminField label="Posición" optional htmlFor="ap-pos">
-          <AdminSelect id="ap-pos" value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} options={[{ value: "none", label: "Sin posición" }, ...POSITION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
-        </AdminField>
-        <AdminField label="Alias" optional htmlFor="ap-alias">
-          <AdminInput id="ap-alias" value={f.alias} maxLength={ALIAS_MAX} onChange={(e) => setF({ ...f, alias: e.target.value })} />
-        </AdminField>
-        <AdminField label="Sexo" optional htmlFor="ap-sex">
-          <AdminSelect id="ap-sex" value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })} options={[{ value: "none", label: "Sin especificar" }, ...SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
-        </AdminField>
-        <AdminField label="Región" optional htmlFor="ap-region">
-          <AdminInput id="ap-region" value={f.region} maxLength={GEO_NAME_MAX} onChange={(e) => setF({ ...f, region: e.target.value })} />
-        </AdminField>
-        <AdminField label="Provincia" optional htmlFor="ap-province">
-          <AdminInput id="ap-province" value={f.province} maxLength={GEO_NAME_MAX} onChange={(e) => setF({ ...f, province: e.target.value })} />
-        </AdminField>
-        <AdminField label="Distrito" optional htmlFor="ap-district">
-          <AdminInput id="ap-district" value={f.district} maxLength={GEO_NAME_MAX} onChange={(e) => setF({ ...f, district: e.target.value })} />
-        </AdminField>
-        <AdminField label="Bio" optional htmlFor="ap-bio">
-          <AdminTextarea id="ap-bio" rows={4} maxLength={BIO_MAX} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />
-        </AdminField>
+        <Field label="Fecha de nacimiento" optional htmlFor="ap-age" error={tried && badAge && `La edad debe estar entre ${PLAYER_AGE_MIN} y ${PLAYER_AGE_MAX} años.`}>
+            <Input id="ap-age" type="date" min={dates.min} max={dates.max} value={f.birthDate} onChange={(e) => setF({ ...f, birthDate: e.target.value })} />
+        </Field>
+        <Field label="Posición" optional htmlFor="ap-pos">
+          <SelectField id="ap-pos" value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} options={[{ value: "none", label: "Sin posición" }, ...POSITION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
+        </Field>
+        <Field label="Alias" optional htmlFor="ap-alias">
+          <Input id="ap-alias" value={f.alias} maxLength={ALIAS_MAX} onChange={(e) => setF({ ...f, alias: e.target.value })} />
+        </Field>
+        <Field label="Sexo" optional htmlFor="ap-sex">
+          <SelectField id="ap-sex" value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })} options={[{ value: "none", label: "Sin especificar" }, ...SEX_OPTIONS.map((o) => ({ value: o.value, label: o.label }))]} />
+        </Field>
+        <Field label="Región" optional htmlFor="ap-region">
+          <Input id="ap-region" value={f.region} maxLength={GEO_NAME_MAX} onChange={(e) => setF({ ...f, region: e.target.value })} />
+        </Field>
+        <Field label="Provincia" optional htmlFor="ap-province">
+          <Input id="ap-province" value={f.province} maxLength={GEO_NAME_MAX} onChange={(e) => setF({ ...f, province: e.target.value })} />
+        </Field>
+        <Field label="Distrito" optional htmlFor="ap-district">
+          <Input id="ap-district" value={f.district} maxLength={GEO_NAME_MAX} onChange={(e) => setF({ ...f, district: e.target.value })} />
+        </Field>
+        <Field label="Bio" optional htmlFor="ap-bio">
+          <Textarea id="ap-bio" rows={4} maxLength={BIO_MAX} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />
+        </Field>
         </>
       )}
     </AdminFormDialog>
