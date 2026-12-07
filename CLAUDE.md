@@ -304,6 +304,15 @@ Los plurales usan `pluralizeEs`; `check:field-rules` lo vigila tambien en `pages
 El dominio (`pichanguito.com`) sale de `shared/site.ts`; no escribirlo en otro archivo (excepcion: `AndroidManifest.xml`). Clarity y
 Meta Pixel se activan con `VITE_CLARITY_ID` y `VITE_META_PIXEL_ID`; estan **en pausa** (sin ID) hasta tener cuentas nuevas.
 
+## Archivos subidos (Cloudflare R2)
+
+Comprobantes, portadas y fotos van al bucket privado `pichanguito-uploads` de Cloudflare R2 cuando existen las variables `R2_*`
+(`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT` sin el nombre del bucket, `R2_BUCKET_NAME`), en Railway y en `.env`. El
+servidor los entrega por `/objects/uploads/<id>` (`server/object_storage`), asi que el bucket no necesita acceso publico. Sin esas
+variables se escriben en `uploads/` del disco: en Railway ese disco se borra en cada despliegue (asi se perdieron comprobantes el
+2026-12-06) y, como la base es compartida, un archivo subido en una maquina no existe en la otra. El bucket `miltareas-storage` y su
+token son del proyecto anterior: no usarlos.
+
 ## Chats de pichangas
 
 El modulo antiguo `client/src/components/chat/` (y su README) se elimino con el modulo de tutorias. Los chats vigentes son uno por pichanga
