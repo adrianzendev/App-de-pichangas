@@ -20,10 +20,12 @@ interface MatchChatProps {
   me: ChatUser;
   /** Ocupa todo el alto de su contenedor (pagina de Chats); si no, la lista de mensajes tiene alto propio. */
   fill?: boolean;
+  /** Sin borde ni radio (movil). */
+  flush?: boolean;
 }
 
 // Chat del equipo de UNA pichanga: lo leen y escriben solo quienes tienen cupo (confirmado y pagado) y el organizador.
-export function MatchChat({ matchId, me, fill }: MatchChatProps) {
+export function MatchChat({ matchId, me, fill, flush }: MatchChatProps) {
   const { data: match, isError, refetch, isRefetching } = useMatch(matchId);
   // Sin datos: error con "Reintentar" (nunca un esqueleto infinito) o esqueleto mientras carga.
   if (!match && isError) return <LoadError title="No pudimos cargar el chat" onRetry={() => void refetch()} retrying={isRefetching} />;
@@ -42,6 +44,7 @@ export function MatchChat({ matchId, me, fill }: MatchChatProps) {
       enabled={isMember}
       organizerId={match.organizerId}
       fill={fill}
+      flush={flush}
       ariaLabel="Chat del equipo"
       placeholder="Escribe al equipo…"
       emptyHint="Saluda al equipo y coordinen la llegada."
@@ -72,12 +75,13 @@ export function MatchChat({ matchId, me, fill }: MatchChatProps) {
 }
 
 /** Chat general: lo ven y escriben todos los jugadores con sesion. */
-export function GeneralChat({ me, fill }: { me: ChatUser; fill?: boolean }) {
+export function GeneralChat({ me, fill, flush }: { me: ChatUser; fill?: boolean; flush?: boolean }) {
   return (
     <ChatPanel
       path="/api/chat/general"
       me={me}
       fill={fill}
+      flush={flush}
       ariaLabel="Chat general"
       emptyTitle="Todavía no hay mensajes"
       emptyHint="Aquí hablan todos los jugadores: busca gente para armar una pichanga."

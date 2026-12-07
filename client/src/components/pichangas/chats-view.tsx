@@ -87,8 +87,8 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
   const chat = notAvailable
     ? <NightEmpty icon={<ChatsIcon />} title="Ese chat no está disponible" description="Solo ves los chats de las pichangas en las que estás inscrito." action={<Button onClick={() => setLocation(PLAY_ROUTES.chats)}>Ver mis chats</Button>} />
     : showGeneral
-      ? <GeneralChat me={me} fill />
-      : selected && <MatchChat key={selected.id} matchId={selected.id} me={me} fill />;
+      ? <GeneralChat me={me} fill flush={!isDesktop} />
+      : selected && <MatchChat key={selected.id} matchId={selected.id} me={me} fill flush={!isDesktop} />;
 
   let body;
   if (isLoading && !generalOpen) {
@@ -119,7 +119,7 @@ export function ChatsView({ selectedId, me, isDesktop }: ChatsViewProps) {
     return (
       <div className="flex h-dvh flex-col">
         <MobileSubHeader title={title} onBack={() => setLocation(PLAY_ROUTES.chats)} />
-        <div className="flex min-h-0 flex-1 flex-col px-page-h py-3">{body}</div>
+        <div className="flex min-h-0 flex-1 flex-col">{body}</div>
       </div>
     );
   }

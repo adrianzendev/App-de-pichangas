@@ -27,6 +27,8 @@ export interface ChatPanelProps {
   organizerId?: string;
   /** Ocupa todo el alto de su contenedor (pagina de Chats); si no, la lista de mensajes tiene alto propio. */
   fill?: boolean;
+  /** Sin borde ni radio: el chat llega a los bordes de la pantalla (movil, para aprovechar el ancho). */
+  flush?: boolean;
   emptyTitle?: string;
   emptyHint?: string;
   placeholder?: string;
@@ -34,7 +36,7 @@ export interface ChatPanelProps {
 
 // Tarjeta de chat: cabecera + mensajes + caja de envio. UN solo origen para el chat del equipo, el chat general y las preguntas.
 export function ChatPanel({
-  path, me, header, ariaLabel, enabled = true, organizerId, fill,
+  path, me, header, ariaLabel, enabled = true, organizerId, fill, flush,
   emptyTitle = "Todavía no hay mensajes", emptyHint = "Saluda y coordinen la llegada al camerino.", placeholder = "Comenta algo a la gente…",
 }: ChatPanelProps) {
   const { data: messages, isLoading, isError, refetch, isRefetching } = useChatMessages(path, enabled);
@@ -64,7 +66,7 @@ export function ChatPanel({
   };
 
   return (
-    <section className={cn(surfaceClass(), "flex flex-col overflow-hidden border border-night-border bg-night-lowest", fill && "h-full")} aria-label={ariaLabel}>
+    <section className={cn("flex flex-col overflow-hidden bg-night-lowest", flush ? "" : cn(surfaceClass(), "border border-night-border"), fill && "h-full")} aria-label={ariaLabel}>
       <header className="flex items-center justify-between gap-3 px-3 py-3">{header}</header>
 
       <div
