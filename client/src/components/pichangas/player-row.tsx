@@ -18,6 +18,8 @@ export interface PlayerRowProps {
   highlight?: boolean;
   /** Texto atenuado (acompañante: ocupa cupo pero no tiene cuenta). */
   muted?: boolean;
+  /** Cupo libre sin marcar ("Disponible"): contorno punteado y texto gris de peso normal, mas callado que las filas ocupadas. */
+  empty?: boolean;
   /** Acompañante o invitado: en lugar de avatar lleva el ícono de invitado. */
   guest?: boolean;
   /** Accion al final de la fila (ej. "Separar ahora"). */
@@ -50,7 +52,7 @@ export function GuestAvatar({ className = "size-8" }: { className?: string }) {
 
 // Fila de jugador de la plantilla. La usan el detalle (confirmados, suplentes y el cupo libre) para que todas
 // las filas midan y se lean igual. Una fila seleccionable lleva un <button> dentro del <li> (no role=button en el <li>).
-export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, muted, guest, action, index = 0, onSelect, selected, disabled, goalkeeper, className, title }: PlayerRowProps) {
+export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, muted, empty, guest, action, index = 0, onSelect, selected, disabled, goalkeeper, className, title }: PlayerRowProps) {
   const reduce = useReducedMotion();
   const content = (
     <>
@@ -63,7 +65,7 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
           {goalkeeper && <AvatarBadge><GoalkeeperIcon className="size-icon-sm text-brand-on" /></AvatarBadge>}
         </span>
       )}
-      <span className={cn("min-w-0 flex-1 truncate text-label", highlight ? "font-bold text-night-text" : muted ? "text-night-muted" : "text-night-text")}>
+      <span className={cn("min-w-0 flex-1 truncate text-label", empty ? "text-night-muted" : highlight ? "font-bold text-night-text" : muted ? "text-night-muted" : "text-night-text")}>
         {isMe ? `${name} (tú)` : name}
       </span>
       {action && (
@@ -87,7 +89,9 @@ export function PlayerRow({ number, name, avatar, isMe, placeholder, highlight, 
       transition={{ duration: 0.25, delay: Math.min(index, 14) * 0.03, ease: "easeOut" }}
       className={cn(
         // Contorno sin fondo: todas las filas iguales (la marcada no cambia de borde ni lleva check).
-        "rounded-lg bg-transparent ring-1 ring-inset ring-night-border",
+        // Todas con borde de 1px (mismo alto); el cupo libre lo lleva punteado.
+        "rounded-lg border border-night-border bg-transparent",
+        empty && "border-dashed",
         onSelect && !disabled && "transition-colors duration-fast hover:bg-night-low",
         className,
       )}

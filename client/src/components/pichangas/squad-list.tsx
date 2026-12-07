@@ -157,6 +157,7 @@ export function SquadList({
               placeholder={!mineSeat}
               guest={guestSeat}
               muted={guestSeat}
+              empty={!picked}
               highlight={showJoin}
               onSelect={showJoin ? () => onToggle?.(i) : undefined}
               disabled={busy || blocked}
