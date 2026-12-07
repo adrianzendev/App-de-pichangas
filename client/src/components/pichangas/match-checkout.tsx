@@ -1,3 +1,4 @@
+import { LinkButton } from "@/components/ui/link-button";
 import { Chip } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -6,7 +7,7 @@ import { CalendarDays, Check, Clock, Copy, Info, MapPin, Smartphone, Ticket, Use
 import { MatchWhen } from "@/components/pichangas/match-bits";
 import { AttachField } from "@/components/ui/attach-field";
 import { NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
-import { NightLinkButton } from "@/components/pichangas/night-controls";
+
 import { DetailSkeleton, LoadError, NightSkeleton, NightScreen } from "@/components/pichangas/night-states";
 import { SectionCard } from "@/components/pichangas/detail-cards";
 import { InfoRow } from "@/components/pichangas/match-info";
@@ -226,7 +227,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
             <img src={preview} alt="Vista previa del comprobante" className="h-20 w-16 shrink-0 rounded-thumb bg-night-high object-contain" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-label font-bold text-night-text">{file.name}</p>
-              <NightLinkButton onClick={() => receiptInput.current?.click()}>Cambiar imagen</NightLinkButton>
+              <LinkButton onClick={() => receiptInput.current?.click()}>Cambiar imagen</LinkButton>
             </div>
             <IconButton aria-label="Quitar comprobante" onClick={() => setFile(null)}><X className="size-icon-md" aria-hidden /></IconButton>
           </div>

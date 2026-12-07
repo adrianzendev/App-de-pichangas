@@ -1,3 +1,5 @@
+import { LinkButton, BackLink } from "@/components/ui/link-button";
+import { Tabs } from "@/components/ui/tabs";
 import { Chip } from "@/components/ui/chip";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -20,7 +22,7 @@ import { MatchPassView } from "@/components/pichangas/match-pass";
 import { CitySelect, NightEmpty, NightHeading, NightMenu } from "@/components/pichangas/night-ui";
 import { DetailSkeleton, LoadError, NightScreen, NightSkeleton, TicketRowSkeleton } from "@/components/pichangas/night-states";
 import { pluralizeEs } from "@/lib/pluralize";
-import { NightBackLink, NightLinkButton, NightTabs } from "@/components/pichangas/night-controls";
+
 import { PlayerShell } from "@/components/pichangas/player-shell";
 import { HostMatchPage } from "@/components/pichangas/host-match-page";
 import { HostView } from "@/components/pichangas/host-view";
@@ -220,7 +222,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
                 <X className="size-icon-sm" aria-hidden />
               </Chip>
             ))}
-            <NightLinkButton className="px-1 text-caption hover:text-night-text" onClick={clearAll}>Limpiar filtros</NightLinkButton>
+            <LinkButton className="px-1 text-caption hover:text-night-text" onClick={clearAll}>Limpiar filtros</LinkButton>
           </div>
         )}
 
@@ -252,7 +254,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
         <NightHeading level={2} className="sr-only"><span id="feed-heading">{view === "history" ? "Pichangas pasadas" : "Pichangas próximas"}</span></NightHeading>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <NightTabs ariaLabel="Pichangas" tabs={FEED_VIEWS.map((v) => ({ ...v, count: v.id === view && !isLoading && !isError ? visible.length : undefined }))} value={view} onChange={setView} panelId="feed-panel" />
+            <Tabs ariaLabel="Pichangas" tabs={FEED_VIEWS.map((v) => ({ ...v, count: v.id === view && !isLoading && !isError ? visible.length : undefined }))} value={view} onChange={setView} panelId="feed-panel" />
             {/* role=status: un lector de pantalla anuncia el nuevo conteo al cambiar un filtro, sin mover el foco. */}
             <span role="status" className="sr-only">{isLoading || isError ? "" : `${visible.length} ${pluralizeEs(visible.length, "pichanga encontrada", "pichangas encontradas")}`}</span>
           </div>
@@ -290,7 +292,7 @@ function FeedScreen({ selectedId, userId, isDesktop }: { selectedId?: string; us
     return (
       <PlayerShell active="feed">
         <div className="flex w-full flex-1 flex-col space-y-3 py-6">
-          <NightBackLink label="Volver a las pichangas" onClick={() => leaveWith(() => setLocation(PLAY_ROUTES.feed))} />
+          <BackLink label="Volver a las pichangas" onClick={() => leaveWith(() => setLocation(PLAY_ROUTES.feed))} />
           <MatchDetailView key={selectedId} matchId={selectedId} currentUserId={userId} />
         </div>
       </PlayerShell>
@@ -330,7 +332,7 @@ function MineView() {
   return (
     <NightScreen>
       <NightHeading>Mis entradas</NightHeading>
-      <NightTabs ariaLabel="Mis entradas" panelId={panelId} tabs={MINE_TABS.map((m) => ({ ...m, count: isLoading || isError ? undefined : counts[m.id] }))} value={tab} onChange={setTab} />
+      <Tabs ariaLabel="Mis entradas" panelId={panelId} tabs={MINE_TABS.map((m) => ({ ...m, count: isLoading || isError ? undefined : counts[m.id] }))} value={tab} onChange={setTab} />
       {/* role=status: un lector de pantalla anuncia el conteo al cambiar de pestana, sin mover el foco. */}
       <span role="status" className="sr-only">
         {isLoading || isError ? "" : `${list.length} ${pluralizeEs(list.length, "entrada")} ${tab === "upcoming" ? pluralizeEs(list.length, "próxima") : pluralizeEs(list.length, "pasada")}`}
@@ -494,7 +496,7 @@ export default function PlayPage() {
     return (
       <PlayerShell active="feed">
         <div className="flex w-full flex-1 flex-col space-y-3 py-6">
-          <NightBackLink label="Volver al partido" onClick={() => setLocation(PLAY_ROUTES.match(payId))} />
+          <BackLink label="Volver al partido" onClick={() => setLocation(PLAY_ROUTES.match(payId))} />
           <MatchCheckoutView matchId={payId} me={user} />
         </div>
       </PlayerShell>
@@ -509,7 +511,7 @@ export default function PlayPage() {
         <div className="flex flex-1 flex-col space-y-3 py-6 xl:space-y-5 xl:py-12">
           <h1 className="sr-only">Mi entrada</h1>
           {/* Un anfitrion no tiene "Mis entradas": su panel es "Mis partidos" (ver el redirect de PLAY_ROUTES.mine). */}
-          <NightBackLink
+          <BackLink
             label={hostProfile?.isHost ? "Volver a mis partidos" : "Volver a mis entradas"}
             onClick={() => setLocation(hostProfile?.isHost ? PLAY_ROUTES.host : PLAY_ROUTES.mine)}
           />

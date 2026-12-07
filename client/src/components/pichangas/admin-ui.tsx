@@ -1,9 +1,10 @@
+import { BackLink } from "@/components/ui/link-button";
 import { type HTMLAttributes, type KeyboardEvent, type ReactNode, type TdHTMLAttributes, type ThHTMLAttributes } from "react";
 import { surfaceClass } from "@/components/pichangas/surface";
 import type { LucideIcon } from "lucide-react";
 import { ListChecks } from "lucide-react";
 import { useLocation } from "wouter";
-import { NightBackLink } from "@/components/pichangas/night-controls";
+
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -160,7 +161,7 @@ export function AdminFormDialog({ open, title, testId, children, onCancel, onSub
       className={cn(PAGE_NARROW, "mx-0 space-y-field-gap")}
     >
       <div className="space-y-2">
-        <NightBackLink label="Volver a la lista" onClick={onCancel} />
+        <BackLink label="Volver a la lista" onClick={onCancel} />
         <NightHeading level={2}><span id="admin-form-title">{title}</span></NightHeading>
       </div>
       {children}

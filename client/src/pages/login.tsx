@@ -1,3 +1,4 @@
+import { LinkButton } from "@/components/ui/link-button";
 import { Field } from "@/components/ui/field";
 import { STALE_DEFAULT_MS } from "@/lib/timings";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
@@ -19,7 +20,7 @@ import { AuthBackLink } from '@/components/auth/auth-back-link';
 import { AuthPasswordInput } from '@/components/auth/auth-password-field';
 import { DevQuickLogin } from '@/components/auth/dev-quick-login';
 import { LegalLinks } from '@/components/auth/legal-links';
-import { NightLinkButton } from '@/components/pichangas/night-controls';
+
 import { ADMIN_ROUTES, AUTH_ROUTES, ROUTES } from "@/lib/routes";
 import { supabase } from '@/lib/supabase';
 import { authFetch } from '@/lib/auth-fetch';
@@ -209,9 +210,9 @@ export default function LoginPage() {
             </div>
 
             {/* El correo viaja en el estado del historial, no en la URL: no queda en analitica ni en registros. */}
-            <NightLinkButton className="self-end" onClick={() => setLocation(AUTH_ROUTES.forgotPassword, { state: { email: form.getValues('email').trim() } })}>
+            <LinkButton className="self-end" onClick={() => setLocation(AUTH_ROUTES.forgotPassword, { state: { email: form.getValues('email').trim() } })}>
               ¿Olvidaste tu contraseña?
-            </NightLinkButton>
+            </LinkButton>
 
             {error && <AuthAlert>{error}</AuthAlert>}
 

@@ -1,9 +1,10 @@
+import { BackLink } from "@/components/ui/link-button";
 import { invalidateMatches } from "@/lib/query-keys";
 import { useLocation } from "wouter";
 import { UserCog } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { MatchFormPage } from "@/components/pichangas/match-form";
-import { NightBackLink } from "@/components/pichangas/night-controls";
+
 import { LoadError, NightScreen, NightSkeleton } from "@/components/pichangas/night-states";
 import { NightEmpty, NightHeading, PAGE_NARROW } from "@/components/pichangas/night-ui";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -32,7 +33,7 @@ export function HostMatchPage() {
 
   const header = (
     <div className="space-y-2">
-      <NightBackLink label="Volver a mis partidos" onClick={back} />
+      <BackLink label="Volver a mis partidos" onClick={back} />
       <NightHeading>Nuevo partido</NightHeading>
     </div>
   );

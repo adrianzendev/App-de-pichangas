@@ -1,3 +1,4 @@
+import { Tabs } from "@/components/ui/tabs";
 import { Field } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { invalidateMatches } from "@/lib/query-keys";
@@ -9,7 +10,7 @@ import { CalendarPlus, UserCog } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { AdminFormDialog } from "@/components/pichangas/admin-ui";
 import { MatchCard } from "@/components/pichangas/match-card";
-import { NightTabs } from "@/components/pichangas/night-controls";
+
 import { NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
 import { LoadError, NightScreen, NightSkeleton } from "@/components/pichangas/night-states";
 import { surfaceClass } from "@/components/pichangas/surface";
@@ -138,7 +139,7 @@ export function HostView() {
         <StatTile label="Cobrado" value={stats ? priceLabel(stats.revenue) : "–"} hint="entradas pagadas × cuota" />
       </section>
 
-      <NightTabs ariaLabel="Mis partidos" tabs={TABS.map((t) => ({ ...t, count: lists[t.id].length }))} value={tab} onChange={setTab} />
+      <Tabs ariaLabel="Mis partidos" tabs={TABS.map((t) => ({ ...t, count: lists[t.id].length }))} value={tab} onChange={setTab} />
 
       {isLoading ? (
         <NightSkeleton className="h-64 w-full" />

@@ -1,6 +1,7 @@
+import { LinkButton } from "@/components/ui/link-button";
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { NightLinkButton } from '@/components/pichangas/night-controls';
+
 import { NightEmpty } from '@/components/pichangas/night-ui';
 import { Button } from "@/components/ui/button";
 
@@ -61,9 +62,9 @@ export class ErrorBoundary extends Component<Props, State> {
                   <Button onClick={this.handleRetry}>Reintentar</Button>
                   <Button variant="secondary" onClick={() => window.location.reload()}>Recargar página</Button>
                 </div>
-                <NightLinkButton onClick={this.toggleDetails} aria-expanded={showDetails} className="underline">
+                <LinkButton onClick={this.toggleDetails} aria-expanded={showDetails} className="underline">
                   {showDetails ? 'Ocultar detalles' : 'Ver detalles del error'}
-                </NightLinkButton>
+                </LinkButton>
                 {showDetails && error && (
                   <div className="max-h-48 w-full overflow-auto rounded-sm bg-night-high p-3 text-left">
                     <p className="mb-2 break-words text-label text-crimson">{error.message}</p>

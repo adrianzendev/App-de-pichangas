@@ -1,3 +1,4 @@
+import { LinkButton } from "@/components/ui/link-button";
 import { Field } from "@/components/ui/field";
 import { CURRENT_USER_KEY, CURRENT_USER_PATH } from "@/lib/query-keys";
 import { PASSWORD_MIN } from "@shared/limits";
@@ -24,7 +25,7 @@ import { AuthBackLink } from "@/components/auth/auth-back-link";
 import { emailSchema, newPasswordSchema } from "@/lib/auth-schemas";
 import { AuthPasswordInput } from "@/components/auth/auth-password-field";
 import { LegalLinks } from "@/components/auth/legal-links";
-import { NightLinkButton } from "@/components/pichangas/night-controls";
+
 
 import { authFetch } from "@/lib/auth-fetch";
 import { trackEvent } from "@/lib/pixel";
@@ -166,9 +167,9 @@ export default function Register() {
             </div>
 
             {duplicateEmail && (
-              <NightLinkButton className="self-start" onClick={() => setLocation(ROUTES.login)}>
+              <LinkButton className="self-start" onClick={() => setLocation(ROUTES.login)}>
                 Ya tengo cuenta: iniciar sesión
-              </NightLinkButton>
+              </LinkButton>
             )}
 
             {error && <AuthAlert>{error}</AuthAlert>}

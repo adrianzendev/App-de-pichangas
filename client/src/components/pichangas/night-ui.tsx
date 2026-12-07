@@ -1,7 +1,8 @@
+import { LinkButton } from "@/components/ui/link-button";
 import { type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { NightLinkButton } from "@/components/pichangas/night-controls";
+
 import { cn } from "@/lib/utils";
 import { coverOf } from "@/lib/pichangas";
 import { VenueGallery } from "@/components/pichangas/venue-gallery";
@@ -34,9 +35,9 @@ export function NightMenu<T extends string>({ value, options, onSelect, trigger,
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <NightLinkButton aria-label={ariaLabel} className={cn("gap-1", className)} data-testid={testId}>
+        <LinkButton aria-label={ariaLabel} className={cn("gap-1", className)} data-testid={testId}>
           {trigger}
-        </NightLinkButton>
+        </LinkButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align={align}>
         {options.map((o) => (

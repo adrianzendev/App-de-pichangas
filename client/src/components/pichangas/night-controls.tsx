@@ -1,6 +1,6 @@
-import { forwardRef, useId, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowLeft, type LucideIcon } from "lucide-react";
-import { RING } from "@/components/ui/control-styles";
+import { type ButtonHTMLAttributes, type ReactNode } from "react";
+import { type LucideIcon } from "lucide-react";
+import { PRESS, RING } from "@/components/ui/control-styles";
 import { cn } from "@/lib/utils";
 
 // Controles del tema "Pichanga Black" (jugador y host). Son la UNICA fuente de botones y campos de /play: las pantallas no
@@ -8,81 +8,6 @@ import { cn } from "@/lib/utils";
 
 // El foco de botones, chips y enlaces vive en components/ui/control-styles (fuente unica).
 export { RING };
-
-// ───────────── Botones ─────────────
-
-/** Accion de texto sin caja ("Limpiar", "Ordenar", la ciudad). Tambien es el disparador de los menus. La zona tactil mide 40px aunque el texto sea mas bajo. */
-export const NightLinkButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(function NightLinkButton({ className, type = "button", ...props }, ref) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      className={cn("relative inline-flex shrink-0 items-center gap-2 text-label font-bold text-night-muted transition-colors duration-fast before:absolute before:-inset-y-3 before:inset-x-0 hover:text-pitch disabled:pointer-events-none disabled:opacity-50", RING, className)}
-      data-ui="NightLinkButton"
-      {...props}
-    />
-  );
-});
-
-/** "← Volver a ...": enlace de regreso de las pantallas de escritorio. Queda FIJO arriba al hacer scroll (sticky) sobre un fondo liso. */
-export function NightBackLink({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <div className="sticky top-0 z-sticky bg-night py-3">
-      <NightLinkButton onClick={onClick}>
-        <ArrowLeft className="size-icon-lg" aria-hidden />
-        {label}
-      </NightLinkButton>
-    </div>
-  );
-}
-
-// ───────────── Pestanas ─────────────
-
-export interface NightTab<T extends string> { id: T; label: string; count?: number }
-
-/**
- * Pestanas en pildoras sueltas ("Proximas" / "Pasadas", "Yape" / "Manual"): la activa va rellena en negro, las demas en gris, como los chips de filtro.
- * Teclado: flechas, Inicio y Fin mueven la seleccion (solo la activa entra con Tab). `panelId` enlaza cada pestana con el contenido que muestra.
- */
-export function NightTabs<T extends string>({ tabs, value, onChange, ariaLabel, panelId }: { tabs: readonly NightTab<T>[]; value: T; onChange: (id: T) => void; ariaLabel: string; panelId?: string }) {
-  const base = useId();
-  const move = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = tabs.findIndex((t) => t.id === value);
-    const next = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
-    if (next < 0) return;
-    e.preventDefault();
-    onChange(tabs[next].id);
-    document.getElementById(`${base}-${tabs[next].id}`)?.focus();
-  };
-  return (
-    <div role="tablist" aria-label={ariaLabel} onKeyDown={move} className="flex flex-wrap gap-2">
-      {tabs.map((t) => {
-        const on = value === t.id;
-        return (
-          <button
-            key={t.id}
-            id={`${base}-${t.id}`}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            aria-controls={panelId}
-            tabIndex={on ? 0 : -1}
-            onClick={() => onChange(t.id)}
-            data-ui="NightTab"
-            className={cn(
-              "inline-flex h-10 items-center gap-2 rounded-full px-4 text-label font-bold transition-colors duration-fast",
-              RING,
-              on ? "bg-pitch text-pitch-on" : "bg-night-high text-night-text hover:bg-night-highest",
-            )}
-          >
-            {t.label}
-            {t.count !== undefined && <span className={cn("rounded-full px-2 text-caption", on ? "bg-pitch-on/20" : "bg-night-lowest")}>{t.count}</span>}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 // ───────────── Navegacion ─────────────
 
@@ -135,7 +60,7 @@ export function NightListRow({ active, expanded, icon, title, subtitle, meta, me
       aria-expanded={expanded}
       onClick={onClick}
       data-ui="NightListRow"
-      className={cn("flex w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-fast", RING, active ? "bg-gray-100" : "hover:bg-gray-50")}
+      className={cn("flex w-full items-center gap-3 rounded-row px-3 py-3 text-left transition-colors duration-fast", RING, PRESS, active ? "bg-gray-100" : "hover:bg-gray-50")}
     >
       {icon && <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-night-high text-pitch" aria-hidden>{icon}</span>}
       <span className="min-w-0 flex-1">
@@ -156,8 +81,9 @@ export function NightListRow({ active, expanded, icon, title, subtitle, meta, me
 
 export function NightTile({ icon, label, onClick, href }: { icon: ReactNode; label: string; onClick?: () => void; href?: string }) {
   const className = cn(
-    "flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-lg border px-2 py-3 text-center text-label font-bold transition-colors duration-fast active:scale-95 xl:gap-3",
+    "flex min-h-14 min-w-0 items-center justify-center gap-2 rounded-lg border px-2 py-3 text-center text-label font-semibold transition-colors duration-fast xl:gap-3",
     "border-night-border bg-night-lowest text-night-text hover:bg-night-low",
+    PRESS,
     RING,
   );
   const content = (
