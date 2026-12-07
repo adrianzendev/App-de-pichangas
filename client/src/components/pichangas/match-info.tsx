@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarDays, Clock, Layers, MapPin, Timer, Users } from "lucide-react";
+import { AlarmClock, CalendarDays, Grid2x2, MapPin, Timer, Users } from "lucide-react";
 import { DirectionsButton } from "@/components/pichangas/directions-button";
 import { InfoTitle, InfoValue, OrganizerCard } from "@/components/pichangas/detail-cards";
 import { cn } from "@/lib/utils";
@@ -50,7 +50,7 @@ export function MatchInfo({ match, organizer, className, layout = "detail" }: {
         <InfoRow icon={CalendarDays} title="Fecha" className={isPass ? "xl:col-span-3" : undefined}>
           {dateText(match.startsAt)}
         </InfoRow>
-        <InfoRow icon={Clock} title="Hora" className={isPass ? "xl:col-span-3" : undefined}>
+        <InfoRow icon={AlarmClock} title="Hora" className={isPass ? "xl:col-span-3" : undefined}>
           {timeRange12(match.startsAt, match.durationMinutes)}
         </InfoRow>
         <InfoRow
@@ -72,7 +72,7 @@ export function MatchInfo({ match, organizer, className, layout = "detail" }: {
         <InfoRow icon={Users} title="Formato" className={isPass ? "xl:col-span-2 xl:border-l xl:border-night-border xl:pl-3" : undefined}>
           {FORMAT_LABEL[match.format] ?? match.format}
         </InfoRow>
-        <InfoRow icon={Layers} title="Superficie" className={cn("col-span-2", isPass && "xl:border-l xl:border-night-border xl:pl-3")}>
+        <InfoRow icon={Grid2x2} title="Superficie" className={cn("col-span-2", isPass && "xl:border-l xl:border-night-border xl:pl-3")}>
           {SURFACE_LABEL[match.venue.surface] ?? match.venue.surface}
         </InfoRow>
       </div>
