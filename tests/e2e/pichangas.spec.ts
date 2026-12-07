@@ -81,7 +81,9 @@ test.describe("Feed y tarjetas", () => {
     await page.goto("/play", { waitUntil: "networkidle" });
     const card = page.locator('[data-testid^="match-card-"]').first();
     await expect(card).toBeVisible();
-    await expect(card.getByRole("button")).toHaveCount(0);
+    // Un solo boton: la capa que cubre la tarjeta entera ("Ver <partido>, <cancha>"); no hay acciones sueltas dentro.
+    await expect(card.getByRole("button")).toHaveCount(1);
+    await expect(card.getByRole("button", { name: /^Ver / })).toHaveCount(1);
   });
 
   test("el feed tiene pildoras Próximos / Historial y el historial trae las pichangas ya terminadas", async ({ page, context }) => {
