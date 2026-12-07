@@ -21,7 +21,7 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
           <BackButton onClick={goBack} />
           <NightHeading>{title}</NightHeading>
         </div>
-        <p className="text-caption text-gray-700">Última actualización: {UPDATED}</p>
+        <p className="text-caption text-night-muted">Última actualización: {UPDATED}</p>
         {children}
       </Container>
     </main>
@@ -32,7 +32,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
       <NightHeading level={2}>{title}</NightHeading>
-      <div className="space-y-2 text-body text-gray-700">{children}</div>
+      <div className="space-y-2 text-body text-night-muted">{children}</div>
     </section>
   );
 }

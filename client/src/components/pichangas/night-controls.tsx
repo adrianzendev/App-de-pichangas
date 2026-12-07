@@ -25,17 +25,17 @@ export interface NightNavButtonProps extends Omit<ButtonHTMLAttributes<HTMLButto
 export function NightNavButton({ variant, active, icon: Icon, label, children, className, ...props }: NightNavButtonProps) {
   const bottom = variant === "bottom";
   const base = bottom
-    ? cn("group flex flex-1 flex-col items-center justify-center gap-1 text-caption font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pitch", active ? "text-night-text" : "text-night-muted")
+    ? cn("group flex flex-1 flex-col items-center justify-center gap-1 text-caption font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pitch", active ? "text-night-text" : "text-night-muted")
     : cn(
         // text-nav (18px) es solo del menu lateral de escritorio; la hoja movil usa el texto de cuerpo (16px).
         "flex h-12 items-center gap-3 rounded-full px-3 font-medium text-night-text transition-colors duration-fast hover:bg-night-low",
         variant === "drawer" ? "text-body" : "text-nav",
         RING,
         variant === "side" ? "whitespace-nowrap" : "w-full text-left",
-        // Como X/Twitter: el activo solo va en negrita (sin pastilla); el fondo gris queda para el hover.
-        active && "font-bold",
+        // El activo se marca con fondo gris (mismo peso que los demas: el texto no cambia de ancho); el hover usa un gris mas suave.
+        active && "bg-night-high hover:bg-night-high",
       );
-  // Menu lateral: el icono activo lleva trazo grueso, igual que el texto en negrita.
+  // Menu lateral: el icono activo lleva trazo grueso, junto al fondo gris.
   const icon = Icon && <Icon className="size-icon-nav shrink-0" strokeWidth={active && !bottom ? 2.75 : undefined} aria-hidden />;
   return (
     <button type="button" aria-current={active ? "page" : undefined} data-ui="NightNavButton" className={cn(base, className)} {...props}>

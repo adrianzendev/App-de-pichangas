@@ -77,8 +77,8 @@ export function ProfileMenuButton({ className = "", align = "right", placement =
             <div className="flex items-center gap-3 px-3 pb-4 pt-3">
               <UserAvatar name={user?.name || "Usuario"} avatar={user?.avatar || undefined} size="mdl" />
               <div className="min-w-0">
-                <p className="truncate text-body font-semibold text-gray-900">{displayName}</p>
-                <p className="text-caption text-gray-700">{roleLabel}</p>
+                <p className="truncate text-body font-semibold text-night-text">{displayName}</p>
+                <p className="text-caption text-night-muted">{roleLabel}</p>
               </div>
             </div>
             {actions.map((a) => (

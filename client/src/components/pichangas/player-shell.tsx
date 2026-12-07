@@ -52,7 +52,7 @@ function NavGroup({ item, active, go, variant }: { item: ShellItem; active: stri
     <div>
       <NightNavButton
         variant={variant} icon={item.icon} label={item.label} aria-expanded={open} aria-controls={`submenu-${item.id}`}
-        className={cn("w-full gap-2 pr-2", childActive && "font-bold")}
+        className="w-full gap-2 pr-2"
         onClick={() => setOpen((v) => !v)}
       >
         <ChevronDown className={cn("ml-auto size-icon-md shrink-0 transition-transform duration-fast", open && "rotate-180")} aria-hidden />
@@ -133,7 +133,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
 
   return (
     <div className="min-h-dvh bg-night font-satoshi text-night-text">
-      <a href="#contenido-principal" className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-toast focus-visible:rounded-full focus-visible:bg-brand focus-visible:px-4 focus-visible:py-3 focus-visible:text-label focus-visible:font-bold focus-visible:text-brand-on focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch focus-visible:ring-offset-2 focus-visible:ring-offset-night">
+      <a href="#contenido-principal" className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-toast focus-visible:rounded-full focus-visible:bg-brand focus-visible:px-4 focus-visible:py-3 focus-visible:text-label focus-visible:font-semibold focus-visible:text-brand-on focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch focus-visible:ring-offset-2 focus-visible:ring-offset-night">
         Saltar al contenido
       </a>
       <div className="shell-grid flex min-h-dvh flex-col lg:mx-auto lg:grid lg:w-full lg:max-w-shell lg:grid-cols-12 lg:gap-6 lg:px-6">

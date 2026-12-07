@@ -29,7 +29,7 @@ export default function DeleteAccountPage() {
           <NightHeading>Eliminar cuenta</NightHeading>
         </div>
 
-        <div className="space-y-2 text-body text-gray-700">
+        <div className="space-y-2 text-body text-night-muted">
           <p>Al eliminar tu cuenta se borran su nombre, email, WhatsApp, foto y los dispositivos con avisos activados. No podrás volver a entrar con ella.</p>
           <p>Tus inscripciones, pagos y mensajes se conservan sin tu nombre, para no alterar el historial de los partidos.</p>
           <p>Con la sesión iniciada también puedes hacerlo desde Mi perfil, en «Ajustes de cuenta».</p>
@@ -37,7 +37,7 @@ export default function DeleteAccountPage() {
 
         {isLoading ? null : !user ? (
           <div className="space-y-3">
-            <p className="text-body text-gray-700">Inicia sesión para eliminar tu cuenta.</p>
+            <p className="text-body text-night-muted">Inicia sesión para eliminar tu cuenta.</p>
             <Button className="w-full" onClick={() => setLocation(ROUTES.login)} data-testid="button-login-to-delete">
               Iniciar sesión
             </Button>
