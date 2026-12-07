@@ -76,7 +76,7 @@ export function TicketRow({ match, onOpen, className }: { match: MatchSummary; o
       </div>
       {/* Datos de la entrada */}
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 p-4">
-        <ItemTitle as="p" truncate muted={over}>{match.title}</ItemTitle>
+        <ItemTitle as="p" size="lg" truncate muted={over}>{match.title}</ItemTitle>
         <p className="flex items-center gap-1 text-label text-night-muted">
           <MapPin className="size-icon-sm shrink-0" aria-hidden />
           <span className="truncate">{match.venue.name}</span>

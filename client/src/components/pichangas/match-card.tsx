@@ -80,7 +80,7 @@ export function MatchCard({ match, paid, onOpen, row }: MatchCardProps) {
             {ended && !cancelled && <Badge variant="muted" size="sm">Finalizado</Badge>}
             {cancelled && <Badge variant="danger" size="sm">Cancelado</Badge>}
           </div>
-          <ItemTitle>{match.title}</ItemTitle>
+          <ItemTitle size="lg">{match.title}</ItemTitle>
           <p className="flex items-start gap-1 text-label text-night-muted">
             <MapPin className="size-icon-md shrink-0 fill-current text-night-muted [&_circle]:fill-night-lowest" aria-hidden />
             <span className="min-w-0 break-words">{match.venue.name} · {match.venue.district}</span>

@@ -239,7 +239,7 @@ cambia de tamano (breakpoint 768px):
 |---|---|---|---|---|
 | Titulo de pagina | `NightHeading` (h1), `AuthHeader` | `text-heading` | bold | "Pichangas" |
 | Titulo de seccion | `NightHeading level={2}` | `text-subheading` | semibold | "Reserva tu cupo", "Chats" |
-| Titulo de item | `ItemTitle` (`ui/item-title.tsx`; `muted`, `truncate`, `lines`) | `text-body` | semibold | partido del feed, entrada, fila de chat, regla |
+| Titulo de item | `ItemTitle` (`ui/item-title.tsx`; `muted`, `truncate`, `lines`; `size="lg"` sube a 20px desde `lg:` en las tarjetas anchas del feed y de Mis entradas) | `text-body` | semibold | partido del feed, entrada, fila de chat, regla |
 | Rotulo de dato | `InfoTitle` (`detail-cards.tsx`) | `text-label` | semibold | "Fecha", "Total" |
 | Sobretitulo | `Overline` (`ui/overline.tsx`, mayusculas), `AdminTh` | `text-caption` | semibold | "Región", cabecera de tabla |
 | Monto | `PriceTag` (`match-bits.tsx`) | `text-subheading` / `text-heading` | bold | "S/ 7" |
