@@ -210,8 +210,8 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   ) : canPick || reservedUnpaid ? (
     <SeatStepper className="w-full" label="Entradas" value={seatCount} min={minSeats} max={maxSeats} onAdd={addSeat} onRemove={removeSeat} />
   ) : null;
-  const joinLabel = left > 0 ? pluralizeEs(seatCount, "Comprar entrada", "Comprar entradas") : "Inscribirme de suplente";
-  const payLabel = pluralizeEs(seatCount, "Comprar entrada", "Comprar entradas");
+  const joinLabel = left > 0 ? "Inscribirme" : "Inscribirme de suplente";
+  const payLabel = "Inscribirme";
   // Con el pago en verificacion: reserva las entradas extra; se pagan apenas se confirme el pago actual.
   const buyMoreWhileVerifying = () => {
     if (picks.length === 0) {
@@ -233,7 +233,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     if (seatCount > baseSeats) {
       join.mutate({ paid: false, guests: seatCount - 1, requireSpots: true }, {
         onSuccess: go,
-        onError: (e) => { void refetch(); toast({ variant: "destructive", title: "No pudimos comprar tus entradas", description: e instanceof Error ? e.message : undefined }); },
+        onError: (e) => { void refetch(); toast({ variant: "destructive", title: "No pudimos inscribirte", description: e instanceof Error ? e.message : undefined }); },
       });
     } else go();
   };
@@ -246,7 +246,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const verifyingBlock = (seats: number) => (
     <div className="space-y-2 lg:contents">
       <SeatStepper className="w-full" label="Entradas" value={seats} min={seats} max={seats} onAdd={() => undefined} onRemove={() => undefined} />
-      <PitchButton className="w-full lg:order-2" disabled>{pluralizeEs(seats, "Comprar entrada", "Comprar entradas")}</PitchButton>
+      <PitchButton className="w-full lg:order-2" disabled>{pluralizeEs(seats, "Inscribir acompañante", "Inscribir acompañantes")}</PitchButton>
     </div>
   );
   if (cancelled) {
@@ -275,7 +275,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
             onAdd={() => changeHeld(1)}
             onRemove={() => changeHeld(-1)}
           />
-          <PitchButton className="w-full lg:order-2" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pluralizeEs(pending, "Comprar entrada", "Comprar entradas")}</PitchButton>
+          <PitchButton className="w-full lg:order-2" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pluralizeEs(pending, "Inscribir acompañante", "Inscribir acompañantes")}</PitchButton>
         </div>
       );
     } else if (!me.paid && me.receiptStatus === "pending") {
@@ -283,7 +283,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         <div className="space-y-2 lg:contents">
           {stepper}
           <PitchButton className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={buyMoreWhileVerifying}>
-            {pluralizeEs(Math.max(1, picks.length), "Comprar entrada", "Comprar entradas")}
+            {pluralizeEs(Math.max(1, picks.length), "Inscribir acompañante", "Inscribir acompañantes")}
           </PitchButton>
         </div>
       );
@@ -307,10 +307,10 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
                 await qc.refetchQueries({ queryKey: matchKey });
                 setLocation(PLAY_ROUTES.pay(match));
               },
-              onError: (e) => toast({ variant: "destructive", title: "No pudimos comprar las entradas", description: e instanceof Error ? e.message : undefined }),
+              onError: (e) => toast({ variant: "destructive", title: "No pudimos inscribir a tus acompañantes", description: e instanceof Error ? e.message : undefined }),
             })}
           >
-            {join.isPending ? "Reservando tu entrada…" : pluralizeEs(n, "Comprar entrada", "Comprar entradas")}
+            {join.isPending ? "Inscribiendo…" : pluralizeEs(n, "Inscribir acompañante", "Inscribir acompañantes")}
           </PitchButton>
         </div>
       );
@@ -321,7 +321,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     cta = (
       <div className="space-y-2 lg:contents">
         {stepper}
-        <PitchButton className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={requestJoin}>{join.isPending ? "Reservando tu entrada…" : joinLabel}</PitchButton>
+        <PitchButton className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={requestJoin}>{join.isPending ? "Inscribiendo…" : joinLabel}</PitchButton>
       </div>
     );
   }

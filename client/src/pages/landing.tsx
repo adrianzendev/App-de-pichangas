@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowUpRight, ChevronDown, Download, MapPin } from "lucide-react";
+import { ChevronDown, Download, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MatchCard, MatchCardSkeleton } from "@/components/pichangas/match-card";
 import { CollapsibleCard } from "@/components/pichangas/detail-cards";
@@ -43,7 +43,7 @@ function InstallButton() {
       });
     }
   };
-  return <Button variant="outline" size="sm" onClick={onClick} className="hidden border-white/70 bg-transparent text-white hover:bg-white/15 lg:inline-flex" data-testid="install-app"><Download aria-hidden />Instalar app</Button>;
+  return <Button variant="outline" size="lg" onClick={onClick} className="border-white/70 bg-transparent text-white hover:bg-white/15" data-testid="install-app"><Download aria-hidden />Instalar app</Button>;
 }
 
 function Header({ c }: { c: LandingCity }) {
@@ -59,19 +59,20 @@ function Header({ c }: { c: LandingCity }) {
   const linkClass = "whitespace-nowrap text-label font-semibold text-white underline-offset-4 hover:underline focus-visible:underline";
 
   return (
-    // Barra normal de ancho completo: logo y enlaces a la izquierda, acciones a la derecha.
+    // Barra normal de ancho completo: logo a la izquierda; ciudad, enlaces y acciones a la derecha.
     <header className={`fixed inset-x-0 top-0 z-sticky transition-colors duration-200 ${solid ? "bg-night-text" : "bg-gradient-to-b from-black/50 to-transparent"}`}>
       <div className={SHELL}>
         <div className="flex h-16 items-center gap-6 md:h-20">
           <Link href={ROUTES.root} aria-label="Pichanguito, inicio" className="shrink-0"><img src={LANDING_IMAGES.logo} alt="Pichanguito" width={480} height={154} className="h-10 w-auto brightness-0 invert" /></Link>
-          <CityChip c={c} />
-          <nav aria-label="Secciones" className="hidden items-center gap-6 md:flex">
-            {LANDING_NAV.map((item) => (
-              <a key={item.href} href={item.href} className={linkClass}>{item.label}</a>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <InstallButton />
+          <div className="ml-auto flex items-center gap-6">
+            <CityChip c={c} />
+            <nav aria-label="Secciones" className="hidden items-center gap-6 md:flex">
+              {LANDING_NAV.map((item) => (
+                <a key={item.href} href={item.href} className={linkClass}>{item.label}</a>
+              ))}
+            </nav>
+          </div>
+          <div className="flex items-center gap-2">
             {/* Con sesion: su foto (menu de cuenta) en vez de Ingresar / Crear cuenta. Mientras se consulta no se muestra nada (sin parpadeo). */}
             {userLoading ? null : user ? (
               <ProfileMenuButton avatarSize="sm" />
@@ -88,7 +89,6 @@ function Header({ c }: { c: LandingCity }) {
   );
 }
 
-const PILL = "inline-flex h-14 w-full max-w-sm items-center justify-between gap-3 rounded-full bg-white px-5 text-body font-semibold text-night-text hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2";
 
 // Selector de ciudad del hero: abre la lista de ciudades con canchas; con una sola, lleva a sus pichangas.
 const CHIP = "hidden h-9 items-center gap-2 rounded-full bg-white/15 px-3 text-label font-semibold text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white lg:inline-flex";
@@ -100,18 +100,6 @@ function CityChip({ c }: { c: LandingCity }) {
   const inner = <><MapPin className="size-icon-md shrink-0" aria-hidden />{city}<ChevronDown className="size-icon-md shrink-0" aria-hidden /></>;
   if (cities.length < 2) return <a href="#pichangas" className={CHIP}>{inner}</a>;
   return <NightMenu value={city} options={cities.map((x) => ({ id: x, label: x }))} onSelect={setCity} align="start" ariaLabel={`Ciudad: ${city}`} testId="header-city" className={CHIP} trigger={inner} />;
-}
-
-function CityPill({ c }: { c: LandingCity }) {
-  const { city, setCity, cities } = c;
-  const inner = (
-    <>
-      <span className="flex min-w-0 items-center gap-3"><MapPin className="size-icon-lg shrink-0" aria-hidden /><span className="truncate">{city || "Elige tu ciudad"}</span></span>
-      <ChevronDown className="size-icon-md shrink-0 text-night-muted" aria-hidden />
-    </>
-  );
-  if (cities.length < 2) return <a href="#pichangas" className={PILL} aria-label={`Ver pichangas en ${city || "tu ciudad"}`}>{inner}</a>;
-  return <NightMenu value={city} options={cities.map((x) => ({ id: x, label: x }))} onSelect={setCity} align="start" ariaLabel={`Ciudad: ${city}`} testId="hero-city" className={PILL} trigger={inner} />;
 }
 
 // Ciudad de la landing: la del jugador segun su ubicacion (el navegador pide permiso). Sin permiso o sin respuesta: Cusco si existe
@@ -141,24 +129,16 @@ function useLandingCity() {
 }
 type LandingCity = ReturnType<typeof useLandingCity>;
 
-const Eyebrow = ({ children }: { children: ReactNode }) => <p className="text-label font-medium opacity-80">{"// "}{children}</p>;
 
-// Boton de la landing: pastilla de marca + circulo con flecha, uno al lado del otro.
+// Boton de la landing: una sola pastilla (sin circulo con flecha al lado, que parecia un segundo boton).
 function CtaLink({ href, to, children, tone = "brand" }: { href?: string; to?: string; children: ReactNode; tone?: "brand" | "dark" }) {
   const cls = tone === "brand" ? "bg-brand text-brand-on hover:bg-brand-strong" : "bg-night-text text-white hover:bg-gray-800";
-  const label = (
-    <>{children}</>
-  );
-  const pill = to
-    ? <Button asChild size="lg" className={cls}><Link href={to}>{label}</Link></Button>
-    : <Button asChild size="lg" className={cls}><a href={href}>{label}</a></Button>;
-  const circle = to
-    ? <Button asChild size="icon-lg" className={`size-12 ${cls}`} aria-hidden tabIndex={-1}><Link href={to}><ArrowUpRight aria-hidden /></Link></Button>
-    : <Button asChild size="icon-lg" className={`size-12 ${cls}`} aria-hidden tabIndex={-1}><a href={href}><ArrowUpRight aria-hidden /></a></Button>;
-  return <span className="inline-flex items-center gap-1">{pill}{circle}</span>;
+  return to
+    ? <Button asChild size="lg" className={cls}><Link href={to}>{children}</Link></Button>
+    : <Button asChild size="lg" className={cls}><a href={href}>{children}</a></Button>;
 }
 
-function Hero({ c, count }: { c: LandingCity; count: number }) {
+function Hero() {
   const [activePhoto, setActivePhoto] = useState(0);
   const photo = LANDING_HERO_PHOTOS[activePhoto];
 
@@ -180,18 +160,12 @@ function Hero({ c, count }: { c: LandingCity; count: number }) {
       />
       <div className="absolute inset-0 bg-scrim/60" aria-hidden />
       <div className={`${SHELL} relative flex flex-col justify-end gap-8 pb-16 pt-32 text-white md:pb-20 md:pt-40`} style={{ minHeight: "70dvh" }}>
-        <div className="space-y-5">
-          <Eyebrow>Fútbol entre amigos</Eyebrow>
-          <h1 id="landing-title" className="max-w-2xl text-h1">Tu próxima pichanga empieza aquí</h1>
-        </div>
-        <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-          <div className="max-w-sm space-y-6">
-            <p className="text-body">Encuentra un partido cerca de ti y reserva tu cupo.</p>
+        <h1 id="landing-title" className="max-w-2xl text-h1">Tu próxima pichanga empieza aquí</h1>
+        <div className="max-w-sm space-y-6">
+          <p className="text-body">Encuentra pichangas cerca de ti, inscríbete y juega.</p>
+          <div className="flex flex-wrap items-center gap-3">
             <CtaLink href="#pichangas">Ver pichangas</CtaLink>
-          </div>
-          <div className="w-full max-w-sm space-y-3 rounded-lg bg-white p-4 text-night-text md:w-80">
-            <p className="text-label text-night-muted">{count > 0 ? `${count} ${pluralizeEs(count, "pichanga")} ${pluralizeEs(count, "próxima")}` : "Pichangas"}{c.city ? ` en ${c.city}` : ""}</p>
-            <CityPill c={c} />
+            <InstallButton />
           </div>
         </div>
       </div>
@@ -209,10 +183,7 @@ function Hero({ c, count }: { c: LandingCity; count: number }) {
 function About({ c, count }: { c: LandingCity; count: number }) {
   return (
     <section className="space-y-8" aria-label="Qué es Pichanguito">
-      <div className="space-y-4">
-        <Eyebrow>Qué es Pichanguito</Eyebrow>
-        <h2 className="max-w-2xl text-h2 font-semibold">Pichanguito reúne a quienes quieren jugar: elige un partido, reserva tu cupo y llega a la cancha.</h2>
-      </div>
+      <h2 className="max-w-2xl text-h2 font-semibold">Pichanguito reúne a quienes quieren jugar: elige un partido, reserva tu cupo y llega a la cancha.</h2>
       <div className="grid gap-4 md:grid-cols-3">
         <img src={LANDING_IMAGES.friends} alt="Cancha vista desde arriba" width={1200} height={600} loading="lazy" decoding="async" className="aspect-video h-full min-h-56 w-full rounded-lg object-cover" />
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg bg-gray-50 p-6 text-center">
@@ -236,10 +207,7 @@ function UpcomingMatches({ c, matches, loading }: { c: LandingCity; matches: Mat
   return (
     <section className="space-y-8" aria-label="Próximas pichangas">
       <div id="pichangas" className="flex scroll-mt-28 flex-wrap items-end justify-between gap-4">
-        <div className="space-y-4">
-          <Eyebrow>Próximas pichangas</Eyebrow>
-          <h2 className="max-w-lg text-h2 font-semibold">{city ? <>Partidos abiertos en {city}</> : "Partidos abiertos"}</h2>
-        </div>
+        <h2 className="max-w-lg text-h2 font-semibold">{city ? <>Partidos abiertos en {city}</> : "Partidos abiertos"}</h2>
         {city ? <CitySelect value={city} cities={cities} onChange={setCity} /> : undefined}
       </div>
       {venuesLoading || loading || (!city && cities.length > 0) ? (
@@ -269,7 +237,6 @@ function HowItWorks() {
   return (
     <section className="space-y-10" aria-label="Cómo funciona">
       <div id="como-funciona" className="mx-auto max-w-lg scroll-mt-28 space-y-4 text-center">
-        <Eyebrow>Cómo funciona</Eyebrow>
         <h2 className="text-h2 font-semibold">Reserva tu cupo en tres pasos</h2>
       </div>
       <ol className="grid gap-4 md:grid-cols-3">
@@ -291,7 +258,6 @@ function Faq() {
   return (
     <section className="grid gap-10 md:grid-cols-2" aria-label="Preguntas frecuentes">
       <div id="faq" className="scroll-mt-28 space-y-4">
-        <Eyebrow>Preguntas frecuentes</Eyebrow>
         <h2 className="text-h2 font-semibold">Lo que más nos preguntan</h2>
         <p className="max-w-sm text-body text-night-muted">¿Otra duda? Escríbela a tu anfitrión desde el chat de la pichanga.</p>
       </div>
@@ -358,7 +324,7 @@ export default function Landing() {
     <div className="landing-page relative min-h-dvh bg-white font-sans text-night-text">
       <Header c={city} />
       <main>
-        <Hero c={city} count={matches.length} />
+        <Hero />
         <Band><About c={city} count={matches.length} /></Band>
         <Band tone="soft"><UpcomingMatches c={city} matches={matches} loading={isLoading} /></Band>
         <Band tone="dark"><HowItWorks /></Band>

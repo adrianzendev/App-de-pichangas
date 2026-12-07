@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "wouter";
-import { Check, Clock, Copy, Info, Smartphone, Ticket, User, Wallet, X } from "lucide-react";
+import { CalendarDays, Check, Clock, Copy, Info, MapPin, Smartphone, Ticket, User, Wallet, X } from "lucide-react";
+import { MatchWhen } from "@/components/pichangas/match-bits";
 import { AttachField } from "@/components/ui/attach-field";
 import { NightChip, NightEmpty, NightHeading, PitchButton } from "@/components/pichangas/night-ui";
 import { NightCompactOutlineButton, NightIconButton, NightInput, NightLinkButton } from "@/components/pichangas/night-controls";
@@ -15,7 +16,7 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { MQ } from "@/lib/breakpoints";
 import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
-import { hasStarted, priceLabel, seatsFromSearch, spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt } from "@/lib/pichangas";
+import { hasStarted, priceLabel, seatsFromSearch, spotsLeft, useJoinLeave, useMatch, usePaymentAccounts, useSendReceipt, venueAddressText } from "@/lib/pichangas";
 import { copyWithToast } from "@/lib/clipboard";
 import { pluralizeEs } from "@/lib/pluralize";
 import { IMAGE_ACCEPT, IMAGE_MIME_TYPES, IMAGE_SOURCE_MAX_BYTES, IMAGE_SOURCE_MAX_MB } from "@shared/limits";
@@ -194,9 +195,9 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
                   icon={Smartphone}
                   title={account.bankName}
                   action={(
-                    <NightCompactOutlineButton onClick={copyNumber}>
+                    <NightCompactOutlineButton onClick={copyNumber} aria-label="Copiar número">
                       <Copy aria-hidden />
-                      Copiar número
+                      Copiar
                     </NightCompactOutlineButton>
                   )}
                 >
@@ -239,6 +240,27 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
     </PitchButton>
   );
 
+  // Que se esta pagando: partido, cuando, donde y cuanto (escritorio a la derecha; movil arriba de los pasos).
+  const summary = (
+    <SectionCard title="Resumen de la reserva" className="border border-night-border bg-transparent">
+      <div className="space-y-4">
+        <InfoRow icon={Ticket} title={match.title}>
+          {seats} {pluralizeEs(seats, "entrada")} × {priceLabel(Number(match.pricePerPlayer))}
+        </InfoRow>
+        <InfoRow icon={CalendarDays} title="Fecha y hora">
+          <MatchWhen match={match} />
+        </InfoRow>
+        <InfoRow icon={MapPin} title={match.venue.name}>
+          {venueAddressText(match.venue) ? `${venueAddressText(match.venue)}, ` : ""}{match.venue.district}
+        </InfoRow>
+        <div className="flex items-baseline justify-between border-t border-night-border pt-3">
+          <span className="text-label font-bold text-night-muted">Total</span>
+          <span className="text-subheading font-bold text-night-text">{priceLabel(total)}</span>
+        </div>
+      </div>
+    </SectionCard>
+  );
+
   // Escritorio: misma rejilla que el detalle (SplitLayout). Pasos y envio a la izquierda; plazo y resumen a la derecha.
   if (isDesktop) {
     return (
@@ -254,11 +276,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
         aside={(
           <>
             {timer}
-            <SectionCard title="Resumen de la reserva" className="border border-night-border bg-transparent">
-              <InfoRow icon={Ticket} title={match.title}>
-                {seats} {pluralizeEs(seats, "entrada")} × {priceLabel(Number(match.pricePerPlayer))}
-              </InfoRow>
-            </SectionCard>
+            {summary}
             <p className="flex items-start gap-2 text-label text-night-muted">
               <Info className="size-icon-md shrink-0" aria-hidden />
               Tus cupos se mantienen reservados mientras revisamos tu comprobante.
@@ -274,6 +292,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
       <div className="flex-1 space-y-section-gap px-page-h py-4">
         {timer}
         {rejected}
+        {summary}
         {steps}
       </div>
 

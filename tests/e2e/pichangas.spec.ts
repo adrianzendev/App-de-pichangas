@@ -179,7 +179,7 @@ test.describe("Compra adicional (como el cine)", () => {
       const reservedBefore = await page.getByText(/Reservado ·/).count(); // reservas de otros jugadores que ya hubiera
       await page.getByRole("button", { name: "Agregar una entrada" }).click();
       await expect(page.getByText(/Reservado · \d\d:\d\d/)).toHaveCount(reservedBefore + 2);
-      await page.getByRole("button", { name: "Comprar entradas" }).click();
+      await page.getByRole("button", { name: "Inscribir acompañantes" }).click();
       await expect(page).toHaveURL(/\/pay/);
       // Recién comprada la extra, el pago muestra el comprobante (no «Ya tienes tu entrada»)
       await expect(page.getByText("Ya tienes tu entrada")).toHaveCount(0);
