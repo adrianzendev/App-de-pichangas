@@ -326,7 +326,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
   const seatsBlock = (
     <section className="space-y-section-gap" aria-label="Entradas">
       {isDesktop || seats.length === 1 ? (
-        <div className="grid grid-cols-2 gap-section-gap">
+        <div className={cn("grid gap-section-gap", seats.length > 1 && "xl:grid-cols-2")}>
           {seats.map((s) => (
             <section key={s.key} aria-label={`Entrada de ${s.label}`} className="flex flex-col items-center gap-4 rounded-lg border border-night-border bg-night-lowest p-5">
               <div className="flex w-full items-center gap-3">{seatHead(s)}</div>
@@ -381,9 +381,9 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     return (
       <div className="mx-auto w-full max-w-content lg:max-w-none px-page-h py-4 lg:px-0">
         {isDesktop ? (
-          <div className="grid grid-cols-3 items-start gap-section-gap">
+          <div className="grid grid-cols-2 items-start gap-section-gap">
             <div className="space-y-section-gap">{summary}{actionsSection(false, true)}</div>
-            <div className="col-span-2">{seatsBlock}</div>
+            <div>{seatsBlock}</div>
           </div>
         ) : (
           <div className="space-y-section-gap">{summary}{seatsBlock}{actionsSection(false)}</div>

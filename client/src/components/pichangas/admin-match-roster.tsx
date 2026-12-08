@@ -1,7 +1,6 @@
 import { ItemTitle } from "@/components/ui/item-title";
 import { useState } from "react";
 import { AdminConfirm } from "@/components/pichangas/admin-ui";
-import { RING } from "@/components/pichangas/night-controls";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { toast } from "@/hooks/use-toast";
@@ -9,7 +8,7 @@ import { removeMatchPlayerRequest, reviewReceiptRequest, useAdminAction, useAdmi
 import { errorText } from "@/lib/mutation-toasts";
 import { HOLD_MINUTES } from "@/lib/pichangas";
 import { pluralizeEs } from "@/lib/pluralize";
-import { cn } from "@/lib/utils";
+import { ImageViewerTrigger } from "@/components/ui/image-viewer";
 import { Button } from "@/components/ui/button";
 
 const statusBadge = (p: AdminMatchPlayer) => p.status === "waitlist" ? <Badge variant="muted">Suplente</Badge>
@@ -76,24 +75,13 @@ export function AdminMatchRoster({ matchId }: { matchId: string }) {
                   </div>
                   {statusBadge(p)}
                 </div>
-                {p.guests > 0 && (
-                  <ul className="space-y-2 pl-11" aria-label={`Acompañantes de ${p.name}`}>
-                    {guestList(p).map((g, i) => (
-                      <li key={i} className="flex items-center gap-3">
-                        <UserAvatar name={g ?? "?"} size="xs" />
-                        <span className="min-w-0 flex-1 truncate text-body">{g ?? <span className="text-night-muted">Sin nombre</span>}</span>
-                        <span className="text-caption text-night-muted">Acompañante</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
                 <div className="flex flex-wrap items-center gap-2 pl-11">
                   {p.receiptStatus === "pending" && (
                     <>
                       {p.receiptUrl && (
-                        <a href={p.receiptUrl} target="_blank" rel="noreferrer" className={cn("rounded-sm text-caption font-semibold text-night-text underline", RING)}>
+                        <ImageViewerTrigger src={p.receiptUrl} title={`Comprobante de ${p.name}`} label={`Ver el comprobante de ${p.name}`} className="rounded-sm text-caption font-semibold text-night-text underline">
                           Ver comprobante
-                        </a>
+                        </ImageViewerTrigger>
                       )}
                       <Button variant="primary" size="xs" disabled={busy} onClick={() => runReview(p, "approve")} aria-label={`Aprobar pago de ${p.name}`}>Aprobar pago</Button>
                       <Button variant="danger-outline" size="xs" disabled={busy} onClick={() => setToReject(p)} aria-label={`Rechazar pago de ${p.name}`}>Rechazar</Button>
@@ -101,6 +89,17 @@ export function AdminMatchRoster({ matchId }: { matchId: string }) {
                   )}
                   <Button variant="danger-outline" size="xs" disabled={busy} onClick={() => setToRemove(p)} aria-label={`Quitar a ${p.name} del partido`}>Quitar</Button>
                 </div>
+                {p.guests > 0 && (
+                  <ul className="space-y-4 pt-2" aria-label={`Acompañantes de ${p.name}`}>
+                    {guestList(p).map((g, i) => (
+                      <li key={i} className="flex items-center gap-3">
+                        <UserAvatar name={g ?? "?"} size="sm" />
+                        <span className="min-w-0 flex-1 truncate text-body">{g ?? <span className="text-night-muted">Sin nombre</span>}</span>
+                        <span className="text-caption text-night-muted">Acompañante</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

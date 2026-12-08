@@ -12,6 +12,7 @@ import { RING } from "@/components/pichangas/night-controls";
 import { ADMIN_ROUTES } from "@/lib/routes";
 import { errorText } from "@/lib/mutation-toasts";
 import { Button } from "@/components/ui/button";
+import { ImageViewerTrigger } from "@/components/ui/image-viewer";
 
 type Filter = "pending" | "all";
 const FILTERS = [{ id: "pending", label: "Por revisar" }, { id: "all", label: "Todos" }] as const;
@@ -62,9 +63,9 @@ export function AdminPaymentsView() {
                 <AdminTd>{r.matchTitle}<AdminSub>{dayLabel(r.startsAt)} {time12Label(r.startsAt)}</AdminSub></AdminTd>
                 <AdminTd align="right" tone="primary">{priceLabel(r.amount)}<AdminSub>{1 + r.guests} {pluralizeEs(1 + r.guests, "entrada")}</AdminSub></AdminTd>
                 <AdminTd>
-                  <a href={r.receiptUrl} target="_blank" rel="noreferrer" className={cn("inline-block rounded-thumb", RING)} aria-label={`Abrir el comprobante de ${r.playerName}`}>
+                  <ImageViewerTrigger src={r.receiptUrl} title={`Comprobante de ${r.playerName}`} label={`Ver el comprobante de ${r.playerName}`} className="inline-block rounded-thumb">
                     <img src={r.receiptUrl} alt="" loading="lazy" className="h-16 w-12 rounded-thumb border border-night-border bg-night-high object-contain" />
-                  </a>
+                  </ImageViewerTrigger>
                 </AdminTd>
                 <AdminTd><Badge size="sm" variant={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></AdminTd>
                 <AdminActionsTd>
