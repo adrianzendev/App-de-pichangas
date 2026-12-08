@@ -43,7 +43,7 @@ function InstallButton() {
       });
     }
   };
-  return <Button variant="outline" size="md" onClick={onClick} className="border-white/70 bg-transparent text-white hover:bg-white/15" data-testid="install-app"><Download aria-hidden />Instalar app</Button>;
+  return <Button variant="outline" size="md" onClick={onClick} className="border-white/70 bg-transparent text-white hover:bg-white/15" data-testid="install-app"><Download className="size-icon-md" aria-hidden />Instalar app</Button>;
 }
 
 function Header({ c }: { c: LandingCity }) {

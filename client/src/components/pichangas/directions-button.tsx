@@ -8,7 +8,7 @@ export function DirectionsButton({ venue, link, className }: { venue: Venue; /**
   return (
     <Button variant="outline" size="xs" asChild className={className}>
       <a href={link || mapsUrl(venue)} target="_blank" rel="noreferrer">
-        <Navigation aria-hidden />
+        <Navigation className="size-icon-md" aria-hidden />
         Cómo llegar
         <span className="sr-only"> (se abre en una pestaña nueva)</span>
       </a>

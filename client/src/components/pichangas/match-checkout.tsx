@@ -201,7 +201,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
                   title={account.bankName}
                   action={(
                     <Button variant="outline" size="xs" onClick={copyNumber} aria-label="Copiar número">
-                      <Copy aria-hidden />
+                      <Copy className="size-icon-md" aria-hidden />
                       Copiar
                     </Button>
                   )}
