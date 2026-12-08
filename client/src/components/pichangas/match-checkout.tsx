@@ -258,7 +258,7 @@ export function MatchCheckoutView({ matchId, me }: MatchCheckoutViewProps) {
         <InfoRow icon={MapPin} title={match.venue.name}>
           {venueAddressText(match.venue) ? `${venueAddressText(match.venue)}, ` : ""}{match.venue.district}
         </InfoRow>
-        <div className="flex items-baseline justify-between border-t border-night-border pt-3">
+        <div className="flex items-baseline justify-between pt-3">
           <InfoTitle>Total</InfoTitle>
           <PriceTag as="span">{priceLabel(total)}</PriceTag>
         </div>

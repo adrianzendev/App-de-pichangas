@@ -353,7 +353,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
           <NightHeading level={2}>Reserva tu cupo</NightHeading>
         )}
         {(isDesktop ? buying : !statusOnly) && (
-          <div className="order-first flex items-baseline justify-between lg:order-1 lg:border-t lg:border-night-border lg:pt-3">
+          <div className="order-first flex items-baseline justify-between lg:order-1 lg:pt-3">
             <InfoTitle>Total</InfoTitle>
             <PriceTag as="span">{verifying && totalSeats === 0 ? "—" : priceLabel(Number(match.pricePerPlayer) * totalSeats)}</PriceTag>
           </div>
