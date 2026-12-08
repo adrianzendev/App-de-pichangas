@@ -232,6 +232,15 @@ async function ensureMatchMapsUrlColumn() {
   }
 }
 
+/** Contador de vistas por partido (aditivo e idempotente). */
+async function ensureMatchViewCountColumn() {
+  try {
+    await db.execute(sql`ALTER TABLE matches ADD COLUMN IF NOT EXISTS view_count integer NOT NULL DEFAULT 0`);
+  } catch (error) {
+    console.error("[Pichangas] no se pudo agregar matches.view_count:", error);
+  }
+}
+
 /** id corto (8 caracteres) -> id completo. Los ids no cambian: se recuerdan para no consultar la base en cada /api/matches/<id8>/... */
 const shortIds = new Map<string, string>();
 const rememberMatchIds = (rows: { id: string }[]) => { for (const r of rows) shortIds.set(r.id.slice(0, 8), r.id); };
@@ -360,6 +369,7 @@ export function registerPichangas(app: Express) {
     void ensurePlayerProfilesTable();
     void ensureMatchPhotosColumn();
     void ensureMatchMapsUrlColumn();
+    void ensureMatchViewCountColumn();
     void ensureOpenMessagesTable();
   }
   // Las reservas vencidas tambien se liberan solas, sin esperar a que alguien abra la pantalla.
@@ -588,6 +598,21 @@ export function registerPichangas(app: Express) {
     } catch (error) {
       console.error("[GET /api/matches/:id] error:", error);
       res.status(500).json({ message: "No se pudo cargar el partido" });
+    }
+  });
+
+  // Una vista de la pagina del partido. El cliente la envia una vez por pestana; el equipo interno no cuenta.
+  // ponytail: sin deduplicar por IP en el servidor; abrir otra pestana suma otra vista.
+  app.post("/api/matches/:id/view", async (req, res) => {
+    try {
+      const type = getAuthUser(req)?.userType;
+      if (type !== "admin" && type !== "agent") {
+        await db.update(matches).set({ viewCount: sql`${matches.viewCount} + 1` }).where(eq(matches.id, req.params.id));
+      }
+      res.status(204).end();
+    } catch (error) {
+      console.error("[POST /api/matches/:id/view] error:", error);
+      res.status(500).json({ message: "No se pudo registrar la vista" });
     }
   });
 

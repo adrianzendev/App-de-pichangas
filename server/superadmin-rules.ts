@@ -46,6 +46,7 @@ const SILENT_WHILE_IMPERSONATING = [
   /^\/api\/chat\/mark-read(\/[^/]+\/[^/]+)?$/,
   /^\/api\/chat\/messages\/[^/]+\/downloaded$/,
   /^\/api\/tasks\/[^/]+\/view$/,
+  /^\/api\/matches\/[^/]+\/view$/, // el admin mirando como otro no suma vistas
   /^\/api\/tasks\/[^/]+\/mark-proposals-viewed$/,
   /^\/api\/client-errors\/attachment$/, // un fallo del admin mirando no debe quedar a nombre del usuario
 ];

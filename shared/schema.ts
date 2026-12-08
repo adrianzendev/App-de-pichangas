@@ -326,6 +326,8 @@ export const matches = pgTable("matches", {
   photos: text("photos").array(),
   // Enlace de Google Maps propio del partido ("Como llegar"); NULL = se usa el de la cancha.
   mapsUrl: text("maps_url"),
+  // Veces que se abrio la pagina del partido (una por pestana; no cuenta al equipo interno). Se muestra en el panel.
+  viewCount: integer("view_count").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

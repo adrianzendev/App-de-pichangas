@@ -22,6 +22,7 @@ export interface AdminOverview {
 }
 
 export interface AdminMatch extends MatchSummary {
+  viewCount: number;
   waitlistCount: number;
 }
 

@@ -1,3 +1,4 @@
+import { authFetch } from "@/lib/auth-fetch";
 import { DAY_MS } from "@shared/time";
 import { useEffect, useState } from "react";
 
@@ -40,3 +41,13 @@ export function useSeenMatches(): Set<string> {
 
 export const isRecent = (createdAt: string | null | undefined, days = NEW_FOR_DAYS) =>
   !!createdAt && Date.now() - Date.parse(createdAt) < days * DAY_MS;
+
+/** Suma una vista al contador del partido, una sola vez por pestana (recargar no cuenta de nuevo). */
+export function countMatchView(id: string) {
+  const key = `match-viewed:${id}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+  } catch { /* sin almacenamiento: cuenta igual */ }
+  void authFetch(`/api/matches/${id}/view`, { method: "POST", keepalive: true }).catch(() => {});
+}

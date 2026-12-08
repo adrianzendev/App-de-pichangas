@@ -6,7 +6,7 @@ import { SEATS_PER_PERSON_MAX } from "@shared/limits";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { apiRequest } from "@/lib/queryClient";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { markMatchSeen } from "@/lib/seen-matches";
+import { countMatchView, markMatchSeen } from "@/lib/seen-matches";
 import { useLocation } from "wouter";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -78,7 +78,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const matchKey = [`/api/matches/${matchId}`];
   const [confirmLeave, setConfirmLeave] = useState(false);
   // Abrir el partido lo marca como visto: se apaga su etiqueta "Nuevo" en el feed.
-  useEffect(() => { if (match?.id) markMatchSeen(match.id); }, [match?.id]);
+  useEffect(() => { if (match?.id) { markMatchSeen(match.id); countMatchView(match.id); } }, [match?.id]);
   // Cupos libres que marque en la plantilla (indices 0..left-1); se pueden marcar varios, tambien con el selector de abajo.
   const [picked, setPicked] = useState<number[]>([]);
   // Compra adicional (quien ya pago): cuantos entradas extra quiere agregar.
