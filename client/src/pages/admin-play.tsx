@@ -223,12 +223,12 @@ function MatchesView() {
         </div>
         <Button variant="primary" onClick={() => setForm(null)} data-testid="admin-match-new">Nuevo partido</Button>
       </div>
-      <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={7} onRetry={() => refetch()} retrying={isRefetching}
+      <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={8} onRetry={() => refetch()} retrying={isRefetching}
         emptyTitle={query || filter !== "all" ? "No hay partidos con este filtro" : "Aún no hay partidos"}
         emptyAction={query || filter !== "all" ? <Button variant="secondary" onClick={() => { setQuery(""); setFilter("all"); }}>Ver todos</Button> : <Button variant="primary" onClick={() => setForm(null)}>Nuevo partido</Button>}>
         <AdminTable minWidth={960}>
           <AdminThead>
-            <tr><AdminTh>Partido</AdminTh><AdminTh>Cancha</AdminTh><AdminTh>Anfitrión</AdminTh><AdminTh align="center">Entradas</AdminTh><AdminTh align="right">Cuota</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
+            <tr><AdminTh>Partido</AdminTh><AdminTh>Cancha</AdminTh><AdminTh>Anfitrión</AdminTh><AdminTh align="center">Entradas</AdminTh><AdminTh align="center">Vistas</AdminTh><AdminTh align="right">Cuota</AdminTh><AdminTh>Estado</AdminTh><AdminActionsTh /></tr>
           </AdminThead>
           <AdminTbody>
             {rows.map((m) => {
@@ -247,6 +247,7 @@ function MatchesView() {
                     {m.confirmedCount}/{m.maxPlayers}
                     {m.waitlistCount > 0 && <AdminSub>+{m.waitlistCount} {pluralizeEs(m.waitlistCount, "suplente")}</AdminSub>}
                   </AdminTd>
+                  <AdminTd align="center" tone="secondary">{m.viewCount}</AdminTd>
                   <AdminTd align="right" tone="secondary">{priceLabel(m.pricePerPlayer)}</AdminTd>
                   <AdminTd><MatchStatusBadge m={m} /></AdminTd>
                   <AdminActionsTd>
@@ -518,17 +519,19 @@ type SectionId = keyof typeof SECTIONS;
 
 export default function AdminPlayPage() {
   const [location, setLocation] = useLocation();
-  const { data: user, isLoading } = useQuery<{ id: string; userType?: string } | null>({ queryKey: CURRENT_USER_KEY });
+  // La sesion guardada en IndexedDB puede ser de otra cuenta (p. ej. la de "Ver como"): se confirma con el servidor
+  // antes de expulsar, si no una recarga mandaba al admin a /play con la copia vieja.
+  const { data: user, isLoading, isFetchedAfterMount } = useQuery<{ id: string; userType?: string } | null>({ queryKey: CURRENT_USER_KEY, refetchOnMount: "always" });
   const isAdmin = user?.userType === "admin";
   // Comprobantes por revisar: contador junto a "Pagos" (se actualiza solo cada SLOW_POLL_MS y al aprobar o rechazar).
   const { data: receipts } = useAdminReceipts(isAdmin);
   const pendingReceipts = receipts?.filter((r) => r.status === "pending").length ?? 0;
 
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !isFetchedAfterMount) return;
     if (!user) setLocation(ROUTES.login, { replace: true });
     else if (!isAdmin) setLocation(PLAY_ROUTES.feed, { replace: true });
-  }, [isLoading, user, isAdmin, setLocation]);
+  }, [isLoading, isFetchedAfterMount, user, isAdmin, setLocation]);
 
   if (isLoading || !isAdmin) return <PageLoader />;
 
