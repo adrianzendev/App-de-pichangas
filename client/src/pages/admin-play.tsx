@@ -1,4 +1,4 @@
-import { ChipGroup } from "@/components/ui/chip";
+import { Tabs } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { type AdminSettableStatus } from "@shared/status";
@@ -216,7 +216,7 @@ function MatchesView() {
   return (
     <div className="flex flex-1 flex-col space-y-section-gap">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ChipGroup ariaLabel="Filtrar partidos" options={MATCH_FILTERS} value={filter} onChange={setFilter} />
+        <Tabs ariaLabel="Filtrar partidos" tabs={MATCH_FILTERS} value={filter} onChange={setFilter} />
         <div className="relative w-full lg:ml-auto lg:w-80">
           <Search className="pointer-events-none absolute left-4 top-1/2 size-icon-lg -translate-y-1/2 text-night-muted" aria-hidden />
           <Input shape="pill" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por id, título o cancha" aria-label="Buscar partidos" className="pl-11" data-testid="admin-match-search" />

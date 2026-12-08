@@ -1,4 +1,4 @@
-import { ChipGroup } from "@/components/ui/chip";
+import { Tabs } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { ImageOff } from "lucide-react";
@@ -56,7 +56,7 @@ export function AdminPaymentsView() {
           Administrar cuentas de pago (Perú)
         </Link>
       </div>
-      <ChipGroup ariaLabel="Filtrar comprobantes" options={FILTERS.map((f) => (f.id === "pending" ? { ...f, label: `Por revisar (${pending})` } : f))} value={filter} onChange={setFilter} />
+      <Tabs ariaLabel="Filtrar comprobantes" tabs={FILTERS.map((f) => (f.id === "pending" ? { ...f, count: pending } : f))} value={filter} onChange={setFilter} />
       <AdminTableState isLoading={isLoading} isError={isError} empty={rows.length === 0} columns={6} onRetry={() => refetch()} retrying={isRefetching}
         emptyTitle={filter === "pending" ? "No hay comprobantes por revisar" : "Aún no hay comprobantes"}
         emptyDescription="Aparecen aquí cuando un jugador envía su pago por transferencia."
