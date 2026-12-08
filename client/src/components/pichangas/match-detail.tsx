@@ -242,6 +242,9 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
     } else go();
   };
 
+  // Ya inscrito: el boton dice solo "Inscribir"; al tocarlo se aclara que compra entradas extra.
+  const alreadyIn = (extra: number) => toast({ title: "Ya estás inscrito", description: `Ahora compras ${extra} ${pluralizeEs(extra, "entrada")} más para tus acompañantes.` });
+
   let cta: ReactNode;
   // cta de solo estado (sin accion): la barra no muestra el total.
   let statusOnly = false;
@@ -250,7 +253,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
   const verifyingBlock = (seats: number) => (
     <div className="space-y-2 lg:contents">
       <SeatStepper className="w-full" label="Entradas" value={seats} min={seats} max={seats} onAdd={() => undefined} onRemove={() => undefined} />
-      <Button className="w-full lg:order-2" disabled>{pluralizeEs(seats, "Inscribir acompañante", "Inscribir acompañantes")}</Button>
+      <Button className="w-full lg:order-2" disabled>Inscribir</Button>
     </div>
   );
   if (cancelled) {
@@ -279,7 +282,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
             onAdd={() => changeHeld(1)}
             onRemove={() => changeHeld(-1)}
           />
-          <Button className="w-full lg:order-2" disabled={busy} onClick={() => setLocation(PLAY_ROUTES.pay(match))}>{pluralizeEs(pending, "Inscribir acompañante", "Inscribir acompañantes")}</Button>
+          <Button className="w-full lg:order-2" disabled={busy} onClick={() => { alreadyIn(pending); setLocation(PLAY_ROUTES.pay(match)); }}>Inscribir</Button>
         </div>
       );
     } else if (!me.paid && me.receiptStatus === "pending") {
@@ -287,7 +290,7 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
         <div className="space-y-2 lg:contents">
           {stepper}
           <Button className="w-full lg:order-2" isLoading={join.isPending} disabled={busy} onClick={buyMoreWhileVerifying}>
-            {pluralizeEs(Math.max(1, picks.length), "Inscribir acompañante", "Inscribir acompañantes")}
+            Inscribir
           </Button>
         </div>
       );
@@ -306,15 +309,15 @@ export function MatchDetailView({ matchId, currentUserId, titleLevel = 1 }: Matc
           <SeatStepper className="w-full" label="Entradas extra" value={n} min={1} max={extraMax} onAdd={() => setExtraCount(n + 1)} onRemove={() => setExtraCount(Math.max(1, n - 1))} />
           <Button
             className="w-full lg:order-2" isLoading={join.isPending} disabled={busy}
-            onClick={() => join.mutate({ extra: n }, {
+            onClick={() => { alreadyIn(n); join.mutate({ extra: n }, {
               onSuccess: async () => {
                 await qc.refetchQueries({ queryKey: matchKey });
                 setLocation(PLAY_ROUTES.pay(match));
               },
               onError: (e) => toast({ variant: "destructive", title: "No pudimos inscribir a tus acompañantes", description: e instanceof Error ? e.message : undefined }),
-            })}
+            }); }}
           >
-            {join.isPending ? "Inscribiendo…" : pluralizeEs(n, "Inscribir acompañante", "Inscribir acompañantes")}
+            {join.isPending ? "Inscribiendo…" : "Inscribir"}
           </Button>
         </div>
       );
