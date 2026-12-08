@@ -1,6 +1,7 @@
 import { ChipGroup } from "@/components/ui/chip";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
+import { ImageOff } from "lucide-react";
 import { Link } from "wouter";
 import { AdminActionsTd, AdminActionsTh, AdminConfirm, AdminSub, AdminTable, AdminTableState, AdminTbody, AdminTd, AdminTh, AdminThead, AdminTr } from "@/components/pichangas/admin-ui";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,14 @@ const STATUS: Record<AdminReceipt["status"], { label: string; tone: "info" | "su
   rejected: { label: "Rechazado", tone: "danger" },
 };
 
+
+// Miniatura del comprobante; si el archivo ya no existe (subidas viejas al disco) muestra un aviso en vez de la imagen rota.
+function ReceiptThumb({ src }: { src: string }) {
+  const [broken, setBroken] = useState(false);
+  return broken
+    ? <span className="flex h-16 w-12 items-center justify-center rounded-thumb border border-night-border bg-night-high text-night-muted" title="El archivo ya no existe"><ImageOff className="size-icon-md" aria-hidden /><span className="sr-only">Sin imagen</span></span>
+    : <img src={src} alt="" loading="lazy" onError={() => setBroken(true)} className="h-16 w-12 rounded-thumb border border-night-border bg-night-high object-contain" />;
+}
 
 /** Pagos manuales: comprobantes que enviaron los jugadores. Aprobar confirma el cupo; rechazar le da unos minutos (HOLD_MINUTES) para reenviarlo. */
 export function AdminPaymentsView() {
@@ -64,7 +73,7 @@ export function AdminPaymentsView() {
                 <AdminTd align="right" tone="primary">{priceLabel(r.amount)}<AdminSub>{1 + r.guests} {pluralizeEs(1 + r.guests, "entrada")}</AdminSub></AdminTd>
                 <AdminTd>
                   <ImageViewerTrigger src={r.receiptUrl} title={`Comprobante de ${r.playerName}`} label={`Ver el comprobante de ${r.playerName}`} className="inline-block rounded-thumb">
-                    <img src={r.receiptUrl} alt="" loading="lazy" className="h-16 w-12 rounded-thumb border border-night-border bg-night-high object-contain" />
+                    <ReceiptThumb src={r.receiptUrl} />
                   </ImageViewerTrigger>
                 </AdminTd>
                 <AdminTd><Badge size="sm" variant={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></AdminTd>

@@ -140,7 +140,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
         {isDesktop && (
           <aside className="flex flex-col gap-1 p-4 lg:sticky lg:top-0 lg:z-sticky lg:col-span-2 lg:h-dvh" aria-label="Barra lateral">
             <div className="px-4 pb-4 pt-2">
-              <Link href={isHost ? PLAY_ROUTES.host : PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
+              <Link href={isHost ? PLAY_ROUTES.host : PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
                 <BrandLogo size="md" />
               </Link>
               {brand && <p className="mt-1 text-label font-semibold text-night-muted">{brand}</p>}
@@ -184,7 +184,7 @@ export function PlayerShell({ active, items: itemsProp = PLAYER_NAV, brand, acco
                     </SheetContent>
                   </Sheet>
                 )}
-                <Link href={mobileSidebar ? items[0]?.path ?? PLAY_ROUTES.feed : PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
+                <Link href={mobileSidebar ? items[0]?.path ?? PLAY_ROUTES.feed : PLAY_ROUTES.feed} aria-label="Ir al inicio" className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch">
                   <BrandLogo size="sm" />
                 </Link>
               </div>

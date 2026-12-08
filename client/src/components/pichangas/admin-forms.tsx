@@ -238,7 +238,7 @@ export function AdminPlayerForm({ open, kind = "player", player, saving, onClose
       <div className="flex items-center gap-4" data-testid="admin-player-photo">
         <UserAvatar name={f.name || "Jugador"} avatar={photo} size="xl" />
         <div className="space-y-1">
-          <Input ref={photoInput} id="ap-photo" type="file" accept={IMAGE_ACCEPT} className="sr-only" data-testid="input-player-photo" onChange={(e) => void changePhoto(e.target.files?.[0])} />
+          <Input ref={photoInput} id="ap-photo" type="file" aria-label="Foto del jugador" accept={IMAGE_ACCEPT} className="sr-only" data-testid="input-player-photo" onChange={(e) => void changePhoto(e.target.files?.[0])} />
           {player ? (
             <Button variant="secondary" onClick={() => photoInput.current?.click()} isLoading={uploading}><Camera className="size-icon-md" aria-hidden />{uploading ? "Subiendo…" : "Cambiar foto"}</Button>
           ) : (

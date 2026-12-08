@@ -13,7 +13,6 @@ import { Link, Redirect, useLocation, useRoute } from "wouter";
 import { BrandLogo } from "@/components/brand-logo";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpDown, Search, SlidersHorizontal, Ticket, X } from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { MatchCard, MatchCardSkeleton } from "@/components/pichangas/match-card";
 import { TicketRow } from "@/components/pichangas/ticket-row";
@@ -445,7 +444,7 @@ function PayPage({ matchId, user }: { matchId: string; user: CurrentUser }) {
 
 function PassPage({ matchId, user }: { matchId: string; user: CurrentUser }) {
   const [, setLocation] = useLocation();
-  const { data: hostProfile } = usePlayerProfile();
+  const { data: hostProfile } = usePlayerProfile(!!user);
   return (
     <div className="flex min-h-dvh flex-col bg-night font-satoshi text-night-text">
       <MobileSubHeader title="Mi entrada" onBack={() => setLocation(hostProfile?.isHost ? PLAY_ROUTES.host : PLAY_ROUTES.mine)} />
@@ -464,7 +463,7 @@ export default function PlayPage() {
   const [, payParams] = useRoute<{ id: string }>(PLAY_PATTERNS.pay);
   const [, chatParams] = useRoute<{ id: string }>(PLAY_PATTERNS.chat);
   const { data: user, isLoading } = useQuery<CurrentUser | null>({ queryKey: CURRENT_USER_KEY });
-  const { data: hostProfile } = usePlayerProfile();
+  const { data: hostProfile } = usePlayerProfile(!!user);
 
   // Recuerda la ultima pantalla de lista para que "Volver" del detalle regrese ahi.
   useEffect(() => { rememberListRoute(location); }, [location]);

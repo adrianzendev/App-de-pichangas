@@ -47,7 +47,8 @@ export function AdminMetric({ title, value, icon: Icon, subtitle, testId }: { ti
 /** Tarjeta de la tabla: llena el alto libre de la pantalla (su borde inferior siempre llega al final, con 0, 3 o 300 filas). */
 export function AdminTableCard({ children }: { children: ReactNode }) {
   // Sin fondo propio: la tabla va sobre el blanco de la pagina; el gris queda para la cabecera y el hover.
-  return <div className="flex-1 overflow-x-auto">{children}</div>;
+  // Con scroll lateral (celular) el contenedor recibe foco para desplazarlo con el teclado (WCAG scrollable-region-focusable).
+  return <div className="flex-1 overflow-x-auto" tabIndex={0} role="region" aria-label="Tabla">{children}</div>;
 }
 
 export function AdminTable({ minWidth, className, style, ...props }: HTMLAttributes<HTMLTableElement> & { minWidth?: number }) {

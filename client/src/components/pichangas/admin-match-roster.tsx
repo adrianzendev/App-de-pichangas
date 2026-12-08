@@ -79,7 +79,7 @@ export function AdminMatchRoster({ matchId }: { matchId: string }) {
                   {p.receiptStatus === "pending" && (
                     <>
                       {p.receiptUrl && (
-                        <ImageViewerTrigger src={p.receiptUrl} title={`Comprobante de ${p.name}`} label={`Ver el comprobante de ${p.name}`} className="rounded-sm text-caption font-semibold text-night-text underline">
+                        <ImageViewerTrigger src={p.receiptUrl} title={`Comprobante de ${p.name}`} label={`Ver el comprobante de ${p.name}`} className="relative rounded-sm text-caption font-semibold text-night-text underline before:absolute before:-inset-y-3 before:inset-x-0">
                           Ver comprobante
                         </ImageViewerTrigger>
                       )}

@@ -66,7 +66,7 @@ function Header({ c }: { c: LandingCity }) {
           <Link href={ROUTES.root} aria-label="Pichanguito, inicio" className="shrink-0"><img src={LANDING_IMAGES.logo} alt="Pichanguito" width={480} height={154} className="h-10 w-auto brightness-0 invert" /></Link>
           <div className="ml-auto flex items-center gap-6">
             <CityChip c={c} />
-            <nav aria-label="Secciones" className="hidden items-center gap-6 md:flex">
+            <nav aria-label="Secciones" className="hidden items-center gap-6 lg:flex">
               {LANDING_NAV.map((item) => (
                 <a key={item.href} href={item.href} className={linkClass}>{item.label}</a>
               ))}
@@ -155,7 +155,7 @@ function Hero() {
     <section className="relative isolate w-full overflow-hidden bg-scrim" aria-labelledby="landing-title">
       <img
         src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}
-        fetchPriority={activePhoto === 0 ? "high" : "auto"}
+        {...{ fetchpriority: activePhoto === 0 ? "high" : "auto" }}
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="absolute inset-0 bg-scrim/60" aria-hidden />

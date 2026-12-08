@@ -67,8 +67,8 @@ export interface PlayerProfile {
 }
 
 /** Fecha de nacimiento y posicion del jugador (guardadas en la base, tabla player_profiles). */
-export function usePlayerProfile() {
-  return useQuery<PlayerProfile>({ queryKey: ["/api/player/profile"] });
+export function usePlayerProfile(enabled = true) {
+  return useQuery<PlayerProfile>({ queryKey: ["/api/player/profile"], enabled });
 }
 
 export interface MatchSummary {
