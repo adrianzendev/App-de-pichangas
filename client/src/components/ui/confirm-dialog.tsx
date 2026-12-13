@@ -16,7 +16,7 @@ export interface ConfirmOptions {
   description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
-  /** Accion destructiva (cancelar pedido, eliminar): boton de confirmar en coral. */
+  /** Accion destructiva (cancelar pedido, eliminar): boton de confirmar con la variante danger. */
   destructive?: boolean;
 }
 

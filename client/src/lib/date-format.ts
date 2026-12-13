@@ -25,6 +25,12 @@ const toDate = (d: DateInput) => (d instanceof Date ? d : new Date(d));
 /** Parte suelta de una fecha en español y hora de Lima (dia de la semana, mes largo...). */
 export const fmtLima = (d: DateInput, options: Intl.DateTimeFormatOptions) => toDate(d).toLocaleDateString("es-PE", { timeZone: LIMA_TZ, ...options });
 
+/** Hora de Lima ("8:30 PM", sin cero a la izquierda). */
+export const fmtLimaTime = (d: DateInput) => toDate(d).toLocaleTimeString("en-US", { timeZone: LIMA_TZ, hour: "numeric", minute: "2-digit", hour12: true });
+
+/** Clave AAAA-MM-DD del dia en Lima: para comparar dias. */
+export const limaDayKey = (d: DateInput) => toDate(d).toLocaleDateString("en-CA", { timeZone: LIMA_TZ });
+
 // Propios (no Intl): el locale es-PE devuelve el mes corto con guion ("17-jun.").
 const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 

@@ -30,7 +30,7 @@ const config: CapacitorConfig = {
     // - style LIGHT = iconos oscuros sobre fondo claro (la app no tiene modo oscuro).
     SystemBars: { insetsHandling: "css", style: "LIGHT", initialViewportFitValueHint: "cover" },
     PushNotifications: { presentationOptions: ["badge", "sound", "alert"] },
-    // El WebView se redimensiona con el teclado; hooks/use-visual-viewport-height queda inerte.
+    // El WebView se redimensiona con el teclado.
     Keyboard: { resize: "native" },
   },
 };

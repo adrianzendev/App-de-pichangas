@@ -1,8 +1,8 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
-// Superficies del tema F7: UN solo origen para el fondo, el radio y la sombra de tarjetas y cajas.
-// - card:  tarjeta sobre el fondo de la app (blanca en claro, azul noche en oscuro).
+// Superficies del jugador y del panel: UN solo origen para el fondo y el radio de tarjetas y cajas.
+// - card:  tarjeta blanca sobre el canvas de la app.
 // - inset: caja interna dentro de una tarjeta (datos, celdas, resumenes).
 export type SurfaceLevel = "card" | "inset";
 

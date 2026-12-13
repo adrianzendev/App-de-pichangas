@@ -2,12 +2,11 @@ import { HOUR_MS } from "@shared/time";
 import * as React from "react";
 import { useState, useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { IconButton } from "@/components/ui/icon-button";
 import { RING } from "@/components/ui/control-styles";
 import { nowLimaWall } from "@/lib/date-format";
-import { DAYS_ES, MONTHS_ES, TIME_SLOTS, parseTimeSlot, formatTimeSlot, roundUpToQuarterHour, minAllowedNow, DEADLINE_QUICK } from "./deadline-utils";
+import { DAYS_ES, MONTHS_ES, TIME_SLOTS, parseTimeSlot, formatTimeSlot, roundUpToQuarterHour, minAllowedNow, DEADLINE_QUICK } from "@/lib/deadline-utils";
 
 /* ─── Inline Date+Time picker ─── */
 /** `hideQuick`: oculta los plazos rapidos ("3 horas", "24 horas", "7 dias"), que solo tienen sentido en plazos de entrega, no al programar un partido. */
@@ -116,8 +115,7 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
     // se acota el ancho total del picker. w-full: dentro de un Dialog (grid) el mx-auto solo lo encogeria a su
     // contenido y dejaria huecos a los lados.
     <div className="mx-auto w-full max-w-lg space-y-4">
-      {/* border-0: el Card lleva borde gris en movil/tablet (fondo de pagina blanco); dentro del dialogo no debe enmarcar el calendario. */}
-      <Card className="overflow-hidden border-0">
+      <div className="overflow-hidden rounded-lg bg-white">
         <div className="flex">
           <div className="min-w-0 flex-1 py-3 pl-0 pr-3 border-r border-field">
             <div className="flex items-center justify-between mb-3">
@@ -162,7 +160,7 @@ export function InlineDateTimePicker({ value, onChange, hideQuick }: { value: st
             </div>
           </div>
         </div>
-      </Card>
+      </div>
       {!hideQuick && <div className="grid grid-cols-3 gap-x-1 gap-y-3">
         {QUICK.map((qd) => (
           <Chip size="sm" key={qd.hours} active={activeQuickDuration === qd.hours} onClick={() => handleQuickDuration(qd.hours)}>

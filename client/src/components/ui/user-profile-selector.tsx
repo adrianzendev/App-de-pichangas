@@ -12,7 +12,7 @@ interface UserProfileSelectorProps {
   isOpen: boolean;
   onClick: () => void;
   className?: string;
-  /** Color/estilo extra del nombre (tema oscuro del jugador); por defecto gris oscuro. */
+  /** Color/estilo extra del nombre; por defecto el color de texto de la superficie. */
   nameClassName?: string;
   "data-testid"?: string;
 }

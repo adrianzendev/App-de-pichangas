@@ -8,7 +8,7 @@ import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { CalendarPlus, UserCog } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { AdminFormDialog } from "@/components/pichangas/admin-ui";
+import { AdminFormDialog, AdminMetric } from "@/components/pichangas/admin-ui";
 import { MatchCard } from "@/components/pichangas/match-card";
 
 import { NightEmpty, NightHeading } from "@/components/pichangas/night-ui";
@@ -34,16 +34,6 @@ const TABS = [
   { id: "cancelled", label: "Cancelados" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
-
-function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className={cn(surfaceClass(), "p-card-pad")}>
-      <p className="text-caption font-semibold text-night-text">{label}</p>
-      <p className="mt-1 text-heading font-bold text-night-text">{value}</p>
-      {hint && <p className="text-caption text-night-muted">{hint}</p>}
-    </div>
-  );
-}
 
 // Inicio del anfitrion: sus partidos con inscritos, entradas pagadas / por pagar y lo cobrado. Sin el perfil de anfitrion no hay panel.
 export function HostView() {
@@ -133,10 +123,10 @@ export function HostView() {
       </div>
 
       <section aria-label="Resumen" className="grid grid-cols-2 gap-grid-gap lg:grid-cols-4" data-testid="host-stats">
-        <StatTile label="Próximos" value={stats ? String(stats.upcoming) : "–"} hint={stats ? `${stats.live} en juego · ${stats.played} jugados` : undefined} />
-        <StatTile label="Jugadores" value={stats ? String(stats.players) : "–"} hint="distintos que se inscribieron" />
-        <StatTile label="Entradas pagadas" value={stats ? String(stats.seatsPaid) : "–"} hint={stats ? `ocupación media ${stats.occupancy}%` : undefined} />
-        <StatTile label="Cobrado" value={stats ? priceLabel(stats.revenue) : "–"} hint="entradas pagadas × cuota" />
+        <AdminMetric title="Próximos" value={stats ? String(stats.upcoming) : "–"} subtitle={stats ? `${stats.live} en juego · ${stats.played} jugados` : undefined} />
+        <AdminMetric title="Jugadores" value={stats ? String(stats.players) : "–"} subtitle="distintos que se inscribieron" />
+        <AdminMetric title="Entradas pagadas" value={stats ? String(stats.seatsPaid) : "–"} subtitle={stats ? `ocupación media ${stats.occupancy}%` : undefined} />
+        <AdminMetric title="Cobrado" value={stats ? priceLabel(stats.revenue) : "–"} subtitle="entradas pagadas × cuota" />
       </section>
 
       <Tabs ariaLabel="Mis partidos" tabs={TABS.map((t) => ({ ...t, count: lists[t.id].length }))} value={tab} onChange={setTab} />

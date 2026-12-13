@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { PAGE_NARROW } from "@/components/pichangas/night-ui";
+import { NightHeading, PAGE_NARROW } from "@/components/pichangas/night-ui";
 import { cn } from "@/lib/utils";
 
 interface SplitLayoutProps {
@@ -41,7 +41,7 @@ export function MatchScreen({ title, titleAs: Title = "h1", badges, main, aside,
   return (
     <div className={cn(PAGE_NARROW, "flex-1 space-y-section-gap px-page-h py-4 lg:max-w-none lg:px-0 lg:pb-6", className)}>
       <div className="space-y-2">
-        <Title className="text-heading font-bold text-night-text">{title}</Title>
+        <NightHeading as={Title}>{title}</NightHeading>
         <div className="flex flex-wrap gap-2 empty:hidden">{badges}</div>
       </div>
       <SplitLayout main={main} aside={aside} />

@@ -1,3 +1,4 @@
+import { NightHeading } from "@/components/pichangas/night-ui";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
@@ -18,7 +19,6 @@ interface AuthNoticeProps {
 // Estado terminal de un formulario de acceso (correo enviado, contraseña lista, enlace invalido): icono + titulo + texto + nota + acciones.
 // Un solo espaciado y una sola tipografia; reemplaza los bloques que cada pantalla armaba a mano.
 export function AuthNotice({ icon: Icon, title, pageTitle, children, hint, actions }: AuthNoticeProps) {
-  const TitleTag = pageTitle ? "h1" : "p";
   return (
     <div className="flex flex-col items-center gap-6 text-center">
       {Icon && (
@@ -27,7 +27,7 @@ export function AuthNotice({ icon: Icon, title, pageTitle, children, hint, actio
         </div>
       )}
       <div className="flex flex-col gap-1">
-        <TitleTag className={pageTitle ? "text-heading font-bold text-night-text" : "text-subheading font-semibold text-night-text"}>{title}</TitleTag>
+        <NightHeading level={pageTitle ? 1 : 2} as={pageTitle ? "h1" : "p"}>{title}</NightHeading>
         {children && <div className="text-body text-night-muted">{children}</div>}
       </div>
       {hint && <div className="flex flex-col gap-1 text-caption text-night-muted">{hint}</div>}

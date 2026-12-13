@@ -10,10 +10,10 @@ import { VenueGallery } from "@/components/pichangas/venue-gallery";
 // Piezas del tema "Pichanga Black" (jugador). Los colores salen de los tokens night/pitch de index.css.
 
 /** Titulo de pantalla (h1, "Pichangas") o de seccion (h2, "Plantilla"): un solo origen de tamano y peso. */
-export function NightHeading({ level = 1, className, children }: { level?: 1 | 2; className?: string; children: ReactNode }) {
-  return level === 1
-    ? <h1 className={cn("text-heading font-bold text-night-text", className)}>{children}</h1>
-    : <h2 className={cn("text-subheading font-semibold text-night-text", className)}>{children}</h2>;
+export function NightHeading({ level = 1, as, className, children }: { level?: 1 | 2; /** Etiqueta distinta de la del nivel (p. ej. un h2 con el estilo de pantalla). */ as?: "h1" | "h2" | "p"; className?: string; children: ReactNode }) {
+  const isPage = level !== 2;
+  const Tag = as ?? (isPage ? "h1" : "h2");
+  return <Tag className={cn(isPage ? "text-heading font-bold text-night-text" : "text-subheading font-semibold text-night-text", className)}>{children}</Tag>;
 }
 
 /** Portada de una pichanga: UNA foto de la cancha (la primera) o, si no hay o no carga, la portada por defecto. Es `VenueGallery` con una sola foto: un solo origen para fallback y encuadre. */

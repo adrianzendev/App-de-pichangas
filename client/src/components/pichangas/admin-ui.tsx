@@ -29,15 +29,15 @@ export function AdminPanel({ className, ...props }: HTMLAttributes<HTMLElement>)
   return <section data-ui="AdminPanel" className={cn(surfaceClass(), "p-card-pad", className)} {...props} />;
 }
 
-export function AdminMetric({ title, value, icon: Icon, subtitle, testId }: { title: string; value: string | number; icon: LucideIcon; subtitle: string; testId: string }) {
+export function AdminMetric({ title, value, icon: Icon, subtitle, testId }: { title: string; value: string | number; icon?: LucideIcon; subtitle?: string; testId?: string }) {
   return (
     <div className={cn(surfaceClass(), "flex flex-col gap-2 p-card-pad")} data-testid={testId}>
       <div className="flex items-center justify-between gap-2">
         <Overline>{title}</Overline>
-        <Icon className="size-icon-lg text-pitch" aria-hidden />
+        {Icon && <Icon className="size-icon-lg text-pitch" aria-hidden />}
       </div>
-      <p className="text-heading font-bold text-night-text" data-testid={`${testId}-value`}>{value}</p>
-      <p className="text-caption text-night-muted">{subtitle}</p>
+      <p className="text-heading font-bold text-night-text" data-testid={testId && `${testId}-value`}>{value}</p>
+      {subtitle && <p className="text-caption text-night-muted">{subtitle}</p>}
     </div>
   );
 }

@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { pluralizeEs } from "@/lib/pluralize";
 import { copyWithToast } from "@/lib/clipboard";
-import { LIMA_TZ } from "@/lib/date-format";
+import { fmtLima } from "@/lib/date-format";
 import {
   googleCalendarUrl, inviteMessage,
   passNumber, timeRange12, useMatch, venueAddressText, type MatchDetail,
@@ -195,7 +195,7 @@ export function MatchPassView({ matchId, me }: MatchPassViewProps) {
     venue: match.venue.name,
     // Sin repetir: la direccion suele traer ya el distrito.
     address: Array.from(new Set([venueAddressText(match.venue), match.venue.district].filter(Boolean).flatMap((s) => String(s).split(",").map((p) => p.trim())).filter(Boolean))).join(", "),
-    date: new Date(match.startsAt).toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    date: fmtLima(match.startsAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
     time: timeRange12(match.startsAt, match.durationMinutes),
     role: guestSeat || !isOrganizer ? "Inscrito" : "Anfitrión",
     name,

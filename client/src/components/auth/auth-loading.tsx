@@ -1,3 +1,4 @@
+import { NightHeading } from "@/components/pichangas/night-ui";
 import type { ReactNode } from "react";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -12,12 +13,11 @@ interface AuthLoadingProps {
 
 /** Espera de las pantallas de acceso: indicador, texto y salida opcional. */
 export function AuthLoading({ title, pageTitle, hint, children }: AuthLoadingProps) {
-  const TitleTag = pageTitle ? "h1" : "p";
   return (
     <div className="flex flex-col items-center gap-6 text-center">
       <Spinner size="lg" />
       <div className="flex flex-col gap-1">
-        <TitleTag className={pageTitle ? "text-heading font-bold text-night-text" : "text-body text-night-muted"}>{title}</TitleTag>
+        {pageTitle ? <NightHeading>{title}</NightHeading> : <p className="text-body text-night-muted">{title}</p>}
         {hint && <p className="text-caption text-night-muted">{hint}</p>}
       </div>
       {children}

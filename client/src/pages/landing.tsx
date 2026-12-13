@@ -156,7 +156,7 @@ function Hero() {
       <img
         src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}
         {...{ fetchpriority: activePhoto === 0 ? "high" : "auto" }}
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover md:object-top"
       />
       <div className="absolute inset-0 bg-scrim/60" aria-hidden />
       <div className={`${SHELL} relative flex flex-col justify-end gap-8 pb-16 pt-32 text-white md:pb-20 md:pt-40`} style={{ minHeight: "70dvh" }}>

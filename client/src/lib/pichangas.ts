@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { PLAY_ROUTES } from "@/lib/routes";
 import { seatNumber } from "@/lib/squad";
-import { LIMA_TZ } from "@/lib/date-format";
+import { fmtLima, fmtLimaTime, limaDayKey } from "@/lib/date-format";
 import { HOLD_MINUTES, PLAYER_AGE_MAX, PLAYER_AGE_MIN } from "@shared/limits";
 
 // Tipos y textos de las pichangas. Los valores (futbol_7, recreativo...) son los del servidor (shared/schema.ts).
@@ -219,18 +219,16 @@ export function useDisabledFilters(): Set<string> {
   return useMemo(() => new Set((data?.disabled ?? []).map((d) => `${d.kind}:${d.value}`)), [data]);
 }
 
-const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: LIMA_TZ });
-
 /** "Hoy", "Mañana" o el día corto ("Sáb 28"): lo que la gente dice al convocar. Con `long`, el día completo ("Sábado 28"). */
 export function dayLabel(iso: string, now = new Date(), long = false): string {
   const d = new Date(iso);
-  const today = dayKey(now);
-  const tomorrow = dayKey(new Date(now.getTime() + DAY_MS));
-  const key = dayKey(d);
+  const today = limaDayKey(now);
+  const tomorrow = limaDayKey(new Date(now.getTime() + DAY_MS));
+  const key = limaDayKey(d);
   if (key === today) return "Hoy";
   if (key === tomorrow) return "Mañana";
-  const wd = d.toLocaleDateString("es-PE", { timeZone: LIMA_TZ, weekday: long ? "long" : "short" }).replace(".", "");
-  const day = d.toLocaleDateString("es-PE", { timeZone: LIMA_TZ, day: "numeric" });
+  const wd = fmtLima(d, { weekday: long ? "long" : "short" }).replace(".", "");
+  const day = fmtLima(d, { day: "numeric" });
   return `${wd.charAt(0).toUpperCase()}${wd.slice(1)} ${day}`;
 }
 
@@ -242,7 +240,7 @@ export const hasStarted = (m: { startsAt: string }): boolean => Date.parse(m.sta
 
 /** "8:30 PM": la hora como se dice en Lima en los avisos de partido. */
 export function time12Label(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-US", { timeZone: LIMA_TZ, hour: "numeric", minute: "2-digit", hour12: true });
+  return fmtLimaTime(iso);
 }
 
 /** "8:30 PM - 9:30 PM" segun la duracion del partido. */
